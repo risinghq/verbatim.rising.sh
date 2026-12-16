@@ -7,7 +7,7 @@ import {
   previewInvite,
   setConsent,
   setRole,
-} from "../src/functions/account";
+} from "../src/data/account";
 import {
   addAgendaItem,
   lessons,
@@ -17,8 +17,8 @@ import {
   renameLesson,
   review,
   search,
-} from "../src/functions/lessons";
-import { addNote } from "../src/functions/study";
+} from "../src/data/lessons";
+import { addNote } from "../src/data/study";
 import { audioBytes, type Client, ok, ORIGIN, pair, recordedLesson, send, signUp } from "./helpers";
 import { exports } from "cloudflare:workers";
 
@@ -43,7 +43,7 @@ describe("pairing", () => {
     expect(await student.refused(acceptInvite, "nope")).toBe(400);
     await student.run(acceptInvite, code);
 
-    expect((await student.run(me)).partner).toEqual({
+    expect((await student.run(me))?.partner).toEqual({
       id: tutor.id,
       name: "Tina Tutor",
       role: "tutor",
@@ -56,7 +56,7 @@ describe("pairing", () => {
     expect((await start(tutor)).status).toBe(400);
     await tutor.run(setConsent, "yes");
     await student.run(setConsent, "no");
-    expect((await tutor.run(me)).partner?.recordingConsent).toBe("no");
+    expect((await tutor.run(me))?.partner?.recordingConsent).toBe("no");
     expect((await start(tutor)).status).toBe(400);
     await student.run(setConsent, "yes");
     expect((await start(student)).status).toBe(201);

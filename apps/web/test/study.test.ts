@@ -1,16 +1,9 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import { MAX_SCORED_TEXT_LENGTH, readingParts, type Grade } from "@verbatim/contract";
-import {
-  addAgendaItem,
-  planLesson,
-  removePlan,
-  removePractice,
-  review,
-  trends,
-} from "../src/functions/lessons";
-import { addNote, editNote, grade, queue, removeModelTake, removeNote } from "../src/functions/study";
-import { audioBytes, ok, pair, recordedLesson, runJob, type Client } from "./helpers";
+import { addAgendaItem, planLesson, removePlan, removePractice, review, trends } from "../src/data/lessons";
+import { addNote, editNote, grade, queue, removeModelTake, removeNote } from "../src/data/study";
+import { audioBytes, pair, recordedLesson, runJob, type Client } from "./helpers";
 
 const DAY = 86_400_000;
 
@@ -106,17 +99,13 @@ describe("retry takes", () => {
       note: "Past tense is right here.",
       correction: "   ",
     });
-    const grammarCard = (await dueCards(student)).find(
-      (card) => card.annotation.type === "grammar",
-    )!;
+    const grammarCard = (await dueCards(student)).find((card) => card.annotation.type === "grammar")!;
     expect(grammarCard.annotation.correction).toBeNull();
 
     expect((await recordRetry(student, grammarCard.id, "durationMs=3000")).status).toBe(400);
     await tutor.run(editNote, grammarId, { note: "  ", correction: "I went to the library." });
     expect((await recordRetry(student, grammarCard.id, "durationMs=3000")).status).toBe(201);
-    const corrected = (await dueCards(student)).find(
-      (card) => card.id === grammarCard.id,
-    )!;
+    const corrected = (await dueCards(student)).find((card) => card.id === grammarCard.id)!;
     expect(corrected.annotation).toMatchObject({ note: "", correction: "I went to the library." });
     expect((await recordRetry(student, cardId, "durationMs=120001")).status).toBe(400);
     expect((await recordRetry(student, cardId, "durationMs=3000", 10_000_001)).status).toBe(413);
@@ -190,9 +179,7 @@ describe("retry takes", () => {
       charStart: 0,
       charEnd: 21,
     });
-    const card = (await dueCards(student)).find(
-      (due) => due.annotation.type === "word-choice",
-    )!;
+    const card = (await dueCards(student)).find((due) => due.annotation.type === "word-choice")!;
     expect(card.annotation.correction).toBe("I went to the public library.");
     const sent: unknown[] = [];
     vi.stubGlobal("fetch", async (input: RequestInfo, init?: RequestInit) => {

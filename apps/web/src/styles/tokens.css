@@ -1,0 +1,218 @@
+/* The page follows the system theme. */
+:root {
+  color-scheme: light dark;
+}
+
+:root {
+  /* Type. Every font size and weight in the app is one of these. */
+  font-family: "Inter Variable", system-ui, sans-serif;
+  font-feature-settings: "cv11", "ss01";
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-title: 1.5rem;
+  /* A text field's size. Touch screens raise it to 16px in the media query below. */
+  --text-field: var(--text-sm);
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-strong: 600;
+  --leading: 1.5;
+  --leading-tight: 1.25;
+
+  /* Space. One unit of 4px, in rem so the browser's text size scales it. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-card: 8px;
+  --radius-lg: 12px;
+  --radius-list: 8px;
+  --radius-overlay: 12px;
+  --radius-full: 9999px;
+
+  --control: 1.75rem;
+  --field: 2rem;
+  --icon-button: 1.5rem;
+  --header-height: 2.4375rem;
+  --sidebar-width: 13.75rem;
+  --list-width: 17rem;
+  --menu-width: 14rem;
+  --popover-width: 19rem;
+  --dialog-width: 40rem;
+  --dialog-narrow-width: 26rem;
+  --reading-width: 42rem;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --duration-fast: 120ms;
+  --duration: 180ms;
+  --duration-slow: 250ms;
+
+  /* Stacking. The body isolates the app, so these only compete with each other. */
+  --layer-overlay: 20;
+  --layer-popover: 30;
+  --layer-toast: 40;
+
+  /* The accent hue, for links, focus and the playing line. */
+  --hue: 255;
+
+  /* Neutral. Pure grey. Light first, dark second. */
+  --neutral-1: light-dark(oklch(1 0 0), oklch(0.19 0 0));
+  --neutral-2: light-dark(oklch(0.976 0 0), oklch(0.215 0 0));
+  --neutral-3: light-dark(oklch(0.961 0 0), oklch(0.24 0 0));
+  --neutral-4: light-dark(oklch(0.945 0 0), oklch(0.265 0 0));
+  --neutral-5: light-dark(oklch(0.922 0 0), oklch(0.29 0 0));
+  --neutral-6: light-dark(oklch(0.89 0 0), oklch(0.32 0 0));
+  --neutral-7: light-dark(oklch(0.839 0 0), oklch(0.38 0 0));
+  --neutral-8: light-dark(oklch(0.75 0 0), oklch(0.48 0 0));
+  --neutral-9: light-dark(oklch(0.6 0 0), oklch(0.58 0 0));
+  --neutral-10: light-dark(oklch(0.55 0 0), oklch(0.66 0 0));
+  --neutral-11: light-dark(oklch(0.4 0 0), oklch(0.76 0 0));
+  --neutral-12: light-dark(oklch(0.2 0 0), oklch(0.94 0 0));
+
+  /* Accent. Lighter steps lean toward cyan, darker toward blue. */
+  --accent-1: light-dark(oklch(0.99 0.004 calc(var(--hue) - 10)), oklch(0.195 0.02 calc(var(--hue) - 5)));
+  --accent-2: light-dark(oklch(0.972 0.014 calc(var(--hue) - 10)), oklch(0.225 0.03 calc(var(--hue) - 5)));
+  --accent-3: light-dark(oklch(0.95 0.025 calc(var(--hue) - 8)), oklch(0.27 0.06 calc(var(--hue) - 3)));
+  --accent-4: light-dark(oklch(0.91 0.046 calc(var(--hue) - 8)), oklch(0.31 0.09 calc(var(--hue) - 3)));
+  --accent-5: light-dark(oklch(0.875 0.064 calc(var(--hue) - 5)), oklch(0.35 0.11 var(--hue)));
+  --accent-6: light-dark(oklch(0.83 0.089 calc(var(--hue) - 5)), oklch(0.4 0.13 var(--hue)));
+  --accent-7: light-dark(oklch(0.77 0.12 calc(var(--hue) - 3)), oklch(0.45 0.15 var(--hue)));
+  --accent-8: light-dark(oklch(0.68 0.16 calc(var(--hue) - 2)), oklch(0.51 0.17 var(--hue)));
+  --accent-9: light-dark(oklch(0.54 0.18 var(--hue)), oklch(0.56 0.185 var(--hue)));
+  --accent-10: light-dark(oklch(0.49 0.165 var(--hue)), oklch(0.61 0.19 var(--hue)));
+  --accent-11: light-dark(oklch(0.47 0.178 calc(var(--hue) + 3)), oklch(0.78 0.116 calc(var(--hue) - 5)));
+  --accent-12: light-dark(oklch(0.3 0.08 calc(var(--hue) + 5)), oklch(0.92 0.04 calc(var(--hue) - 8)));
+
+  /* Danger. Appears only on errors and on the confirmation of a delete. */
+  --danger-1: light-dark(oklch(0.99 0.004 30), oklch(0.2 0.02 28));
+  --danger-2: light-dark(oklch(0.975 0.012 30), oklch(0.23 0.03 28));
+  --danger-3: light-dark(oklch(0.95 0.025 30), oklch(0.27 0.06 27));
+  --danger-4: light-dark(oklch(0.925 0.039 29), oklch(0.31 0.08 27));
+  --danger-5: light-dark(oklch(0.895 0.055 28), oklch(0.35 0.1 26));
+  --danger-6: light-dark(oklch(0.85 0.08 27), oklch(0.4 0.12 26));
+  --danger-7: light-dark(oklch(0.79 0.115 26), oklch(0.46 0.14 25));
+  --danger-8: light-dark(oklch(0.7 0.15 25), oklch(0.53 0.17 25));
+  --danger-9: light-dark(oklch(0.56 0.21 25), oklch(0.58 0.2 25));
+  --danger-10: light-dark(oklch(0.51 0.2 24), oklch(0.63 0.19 25));
+  --danger-11: light-dark(oklch(0.48 0.18 24), oklch(0.78 0.128 27));
+  --danger-12: light-dark(oklch(0.3 0.08 24), oklch(0.92 0.04 28));
+
+  /* Success. Appears only on done cards and a finished checklist. */
+  --success-1: light-dark(oklch(0.99 0.005 160), oklch(0.2 0.02 160));
+  --success-2: light-dark(oklch(0.975 0.012 160), oklch(0.23 0.03 160));
+  --success-3: light-dark(oklch(0.95 0.03 159), oklch(0.27 0.05 159));
+  --success-4: light-dark(oklch(0.925 0.05 158), oklch(0.31 0.06 158));
+  --success-5: light-dark(oklch(0.895 0.07 157), oklch(0.35 0.07 157));
+  --success-6: light-dark(oklch(0.85 0.09 156), oklch(0.4 0.09 156));
+  --success-7: light-dark(oklch(0.79 0.11 155), oklch(0.46 0.1 155));
+  --success-8: light-dark(oklch(0.7 0.13 155), oklch(0.53 0.12 155));
+  --success-9: light-dark(oklch(0.56 0.14 154), oklch(0.58 0.14 154));
+  --success-10: light-dark(oklch(0.51 0.13 154), oklch(0.63 0.14 154));
+  --success-11: light-dark(oklch(0.46 0.12 153), oklch(0.78 0.14 156));
+  --success-12: light-dark(oklch(0.3 0.06 153), oklch(0.92 0.05 158));
+
+  /* Text. Three neutral tones and the accent. */
+  --text: var(--neutral-12);
+  --text-muted: var(--neutral-11);
+  --text-subtle: var(--neutral-9);
+  --text-accent: var(--accent-11);
+  --text-danger: var(--danger-11);
+  --text-on-solid: oklch(0.985 0 0);
+  --text-success: var(--success-11);
+
+  /* Surfaces. The app sits on --board; the page is a --card panel on it. */
+  --board: light-dark(var(--neutral-2), oklch(0.16 0 0));
+  --list: var(--neutral-2);
+  --card: var(--neutral-1);
+  --card-hover: light-dark(var(--neutral-2), var(--neutral-3));
+  --overlay: light-dark(oklch(1 0 0), var(--neutral-3));
+  --field-background: light-dark(oklch(1 0 0), oklch(0.16 0 0));
+  --border: var(--neutral-5);
+  --border-control: var(--neutral-7);
+  --focus: light-dark(var(--accent-9), var(--accent-11));
+  --focus-ring: light-dark(
+    oklch(from var(--accent-9) l c h / 0.3),
+    oklch(from var(--accent-11) l c h / 0.45)
+  );
+  --line: light-dark(var(--neutral-4), oklch(1 0 0 / 0.07));
+  --line-strong: light-dark(var(--neutral-7), oklch(1 0 0 / 0.16));
+
+  /* Interaction. Alpha layers of the text colour work on every surface. */
+  --hover: oklch(from var(--neutral-12) l c h / 0.04);
+  --pressed: oklch(from var(--neutral-12) l c h / 0.08);
+  --chip: oklch(from var(--neutral-12) l c h / 0.06);
+  --placeholder: oklch(from var(--neutral-12) l c h / 0.1);
+  --inverse: var(--neutral-12);
+  --inverse-text: var(--neutral-1);
+  --inverse-hover: light-dark(oklch(0.32 0 0), oklch(0.84 0 0));
+  --scrim: light-dark(oklch(0 0 0 / 0.2), oklch(0 0 0 / 0.5));
+
+  --accent: var(--accent-9);
+  --accent-hover: light-dark(var(--accent-10), var(--accent-8));
+  --accent-wash: var(--accent-3);
+  --success: var(--success-9);
+  --danger: var(--danger-9);
+  --danger-hover: light-dark(var(--danger-10), var(--danger-8));
+  --danger-wash: var(--danger-3);
+
+  /* Label colours: a pastel fill and the coloured text on it, per theme. */
+  --label-green-bg: light-dark(color(srgb 0.913 0.964 0.925), color(srgb 0.09 0.2 0.13));
+  --label-green-text: light-dark(color(srgb 0.19 0.5 0.32), color(srgb 0.55 0.86 0.64));
+  --label-yellow-bg: light-dark(color(srgb 0.997 0.982 0.749), color(srgb 0.24 0.2 0.04));
+  --label-yellow-text: light-dark(color(srgb 0.6 0.44 0), color(srgb 0.95 0.84 0.4));
+  --label-orange-bg: light-dark(color(srgb 0.989 0.938 0.85), color(srgb 0.27 0.16 0.05));
+  --label-orange-text: light-dark(color(srgb 0.76 0.34 0), color(srgb 1 0.72 0.45));
+  --label-red-bg: light-dark(color(srgb 0.985 0.925 0.925), color(srgb 0.28 0.1 0.1));
+  --label-red-text: light-dark(color(srgb 0.744 0.234 0.222), color(srgb 1 0.62 0.6));
+  --label-purple-bg: light-dark(color(srgb 0.963 0.931 0.989), color(srgb 0.2 0.12 0.28));
+  --label-purple-text: light-dark(color(srgb 0.473 0.281 0.687), color(srgb 0.8 0.68 1));
+  --label-blue-bg: light-dark(color(srgb 0.933 0.948 0.992), color(srgb 0.105 0.141 0.275));
+  --label-blue-text: light-dark(color(srgb 0.256 0.354 0.755), color(srgb 0.63 0.69 1));
+
+  /* Depth. Sections use a hairline border; shadows are for what floats. */
+  --shadow-color: light-dark(oklch(0 0 0 / 0.04), oklch(0 0 0 / 0.3));
+  --shadow-raised: 0 0 0 1px var(--line), 0 1px 2px var(--shadow-color);
+  --shadow-raised-hover: 0 0 0 1px var(--border), 0 2px 4px var(--shadow-color);
+  --shadow-overlay:
+    0 0 0 1px var(--border), 0 2px 4px light-dark(oklch(0 0 0 / 0.08), oklch(0 0 0 / 0.3)),
+    2px 4px 16px light-dark(oklch(0 0 0 / 0.16), oklch(0 0 0 / 0.45));
+  --shadow-modal:
+    0 0 0 1px var(--border), 0 4px 8px light-dark(oklch(0 0 0 / 0.08), oklch(0 0 0 / 0.3)),
+    0 24px 48px -12px light-dark(oklch(0 0 0 / 0.22), oklch(0 0 0 / 0.55));
+}
+
+/* A control is 44px on touch, and a text field is 16px so iOS does not zoom
+   the page into it. */
+@media (pointer: coarse) {
+  :root {
+    --control: 2.75rem;
+    --icon-button: 2.75rem;
+    --field: 2.75rem;
+    --text-field: 1rem;
+  }
+}
+
+/* Elevation is a state, so a component names the level it is at and never
+   writes a shadow of its own. */
+[data-elevation="raised"] {
+  box-shadow: var(--shadow-raised);
+}
+
+[data-elevation="overlay"] {
+  box-shadow: var(--shadow-overlay);
+}
+
+[data-elevation="modal"] {
+  box-shadow: var(--shadow-modal);
+}

@@ -1,11 +1,11 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import type { AccountExport } from "@verbatim/contract";
-import { acceptInvite, createInvite, deleteAccount, leavePartner, me, rename } from "../src/functions/account";
-import { addAgendaItem, planLesson, review } from "../src/functions/lessons";
-import { addNote, editNote, grade, queue } from "../src/functions/study";
-import { connect } from "../src/worker/db/client";
-import { findOrCreateUser } from "../src/worker/users";
+import { acceptInvite, createInvite, deleteAccount, leavePartner, me, rename } from "../src/data/account";
+import { addAgendaItem, planLesson, review } from "../src/data/lessons";
+import { addNote, editNote, grade, queue } from "../src/data/study";
+import { connect } from "../src/server/db/client";
+import { findOrCreateUser } from "../src/server/users";
 import { audioBytes, ok, pair, recordedLesson, type Client } from "./helpers";
 
 /** A recorded lesson with a tutor's note, which gives the student a card. */
@@ -50,9 +50,9 @@ describe("leaving a partner", () => {
     expect(frozen.lesson.readOnly).toBe(true);
     expect(frozen.annotations).toEqual([expect.objectContaining({ id: noteId, isOwn: false })]);
     expect(await tutor.refused(editNote, noteId, { note: "changed" })).toBe(403);
-    expect(
-      await tutor.refused(addNote, lessonId, { lineId: lineIds[0]!, type: "filler", note: "x" }),
-    ).toBe(403);
+    expect(await tutor.refused(addNote, lessonId, { lineId: lineIds[0]!, type: "filler", note: "x" })).toBe(
+      403,
+    );
     expect(await tutor.refused(addAgendaItem, lessonId, { kind: "topic", text: "x" })).toBe(403);
     await student.run(grade, cardId, 4);
 
@@ -62,7 +62,7 @@ describe("leaving a partner", () => {
     // A new pairing does not reopen the old lesson.
     const { code } = await tutor.run(createInvite);
     await student.run(acceptInvite, code);
-    expect((await student.run(me)).partner?.id).toBe(tutor.id);
+    expect((await student.run(me))?.partner?.id).toBe(tutor.id);
     expect((await tutor.run(review, lessonId)).lesson.readOnly).toBe(false);
   });
 });
@@ -93,7 +93,7 @@ describe("deleting an account", () => {
 
     expect(await student.refused(deleteAccount, "someone@else.test")).toBe(400);
     await student.run(deleteAccount, `  ${student.id.toUpperCase()}@EXAMPLE.COM `);
-    expect(await student.refused(me)).toBe(401);
+    expect(await student.run(me)).toBeNull();
 
     const left = await tutor.run(review, lessonId);
     expect(left.lesson).toMatchObject({ studentName: "Former student", readOnly: true });
@@ -104,7 +104,7 @@ describe("deleting an account", () => {
     const speakers = tutorExport.lessons[0]?.lines.map((line) => line.speaker);
     expect(speakers).toContain("Former student");
     expect(speakers).not.toContain("Sam Student");
-    expect((await tutor.run(me)).partner).toBeNull();
+    expect((await tutor.run(me))?.partner).toBeNull();
     expect(await env.AUDIO.get(`retries/${retryId}`)).toBeNull();
     const cards = await env.DB.prepare("SELECT count(*) AS n FROM cards WHERE student_id = ?")
       .bind(student.id)
@@ -132,6 +132,6 @@ describe("profile", () => {
     expect(await student.refused(rename, "   ")).toBe(400);
     expect(await student.refused(rename, "x".repeat(81))).toBe(400);
     await student.run(rename, "  Sam S.  ");
-    expect((await student.run(me)).name).toBe("Sam S.");
+    expect((await student.run(me))?.name).toBe("Sam S.");
   });
 });

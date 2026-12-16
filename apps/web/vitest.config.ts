@@ -1,10 +1,10 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
-import solid from "@solidjs/vite-plugin";
 import { defineConfig } from "vitest/config";
+import { app } from "./vite.app";
 
 export default defineConfig(async () => ({
   plugins: [
-    solid({ serverFunctions: { devMiddleware: false } }),
+    ...app,
     cloudflareTest({
       wrangler: { configPath: "./wrangler.jsonc" },
       miniflare: {

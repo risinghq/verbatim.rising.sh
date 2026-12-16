@@ -1,0 +1,188 @@
+import { createSignal, For, onCleanup, refresh, Show } from "solid-js";
+import { useNavigate } from "@solidjs/router";
+import type { LessonSummary } from "@verbatim/contract";
+import { NextStep } from "../components/NextStep";
+import { lessons as loadLessons, planLesson, search } from "../data/lessons";
+import { useAccount } from "../lib/account";
+import { createPoll, createRead, createTask, type Read, type Task } from "../lib/data";
+import { count, formatDate, formatLength, formatTime } from "../lib/format";
+import { LESSON_STATUS, SEARCH_KIND } from "../lib/labels";
+import { Badge, Empty, ErrorText, PageHeader, Ready, WhenLoaded } from "../ui";
+const PROCESSING_POLL_MS = 10_000;
+const SEARCH_DELAY_MS = 250;
+const MIN_QUERY_LENGTH = 2;
+
+export default function LessonsPage() {
+  const { me } = useAccount();
+  const navigate = useNavigate();
+  const lessons = createRead(loadLessons);
+  const planning = createTask();
+  const plan = () =>
+    void planning.run(
+      () => planLesson(null),
+      ({ id }) => navigate(`/lessons/${id}`),
+    );
+
+  return (
+    <>
+      <PageHeader title="Lessons">
+        <WhenLoaded>
+          <Show when={lessons().length > 0 && me().partner}>
+            <button type="button" class="button primary" disabled={planning.busy()} onClick={plan}>
+              Plan next lesson
+            </button>
+          </Show>
+        </WhenLoaded>
+      </PageHeader>
+      <ErrorText>{planning.error()}</ErrorText>
+      <Ready>
+        <LessonsBody lessons={lessons} planning={planning} onPlan={plan} />
+      </Ready>
+    </>
+  );
+}
+
+function LessonsBody(props: { lessons: Read<LessonSummary[]>; planning: Task; onPlan: () => void }) {
+  const [query, setQuery] = createSignal("");
+  const wanted = () => query().trim();
+  const planned = () =>
+    props
+      .lessons()
+      .filter((lesson) => lesson.status === "planned")
+      .toReversed();
+  const past = () => props.lessons().filter((lesson) => lesson.status !== "planned");
+  createPoll(
+    () => refresh(props.lessons),
+    () =>
+      props.lessons().some((lesson) => lesson.status === "processing" || lesson.status === "recording")
+        ? PROCESSING_POLL_MS
+        : null,
+  );
+
+  return (
+    <>
+      <NextStep
+        hasPlan={planned().length > 0}
+        hasRecording={past().length > 0}
+        planning={props.planning.busy()}
+        onPlan={props.onPlan}
+      />
+      {/* With no lessons the next step above is the whole page: nothing to search or list. */}
+      <Show when={props.lessons().length > 0}>
+        <input
+          class="input"
+          type="search"
+          placeholder="Search what was said, notes and plans"
+          aria-label="Search lessons"
+          value={query()}
+          onInput={(event) => setQuery(event.currentTarget.value)}
+        />
+        <Show
+          when={wanted().length >= MIN_QUERY_LENGTH && wanted()}
+          keyed
+          fallback={
+            <div class="stack-lg">
+              <Show when={planned().length > 0}>
+                <section class="stack-sm">
+                  <h2>Up next</h2>
+                  <p class="muted">The next call the extension records picks up the first plan.</p>
+                  <LessonList lessons={planned()} />
+                </section>
+              </Show>
+              <Show when={past().length > 0}>
+                <section class="stack-sm">
+                  <Show when={planned().length > 0}>
+                    <h2>Past lessons</h2>
+                  </Show>
+                  <LessonList lessons={past()} />
+                </section>
+              </Show>
+            </div>
+          }
+        >
+          {(text) => (
+            <Ready>
+              <SearchResults query={text} />
+            </Ready>
+          )}
+        </Show>
+      </Show>
+    </>
+  );
+}
+
+function LessonList(props: { lessons: LessonSummary[] }) {
+  return (
+    <ul class="list">
+      <For each={props.lessons} keyed={(lesson) => lesson.id}>
+        {(lesson) => (
+          <li>
+            <LessonRow lesson={lesson()} />
+          </li>
+        )}
+      </For>
+    </ul>
+  );
+}
+
+function LessonRow(props: { lesson: LessonSummary }) {
+  const planned = () => props.lesson.status === "planned";
+  const date = () => formatDate(props.lesson.startedAt);
+  const details = () => {
+    const { title, startedAt, audioDurationMs, hasAudio } = props.lesson;
+    const when = planned() ? `Planned ${date()}` : `${title ? `${date()} · ` : ""}${formatTime(startedAt)}`;
+    const length = formatLength(audioDurationMs);
+    return [when, length, !planned() && !hasAudio && "no audio"].filter(Boolean).join(" · ");
+  };
+  return (
+    <a href={`/lessons/${props.lesson.id}`} class="list-row">
+      <span class="list-main">
+        <strong>{props.lesson.title ?? (planned() ? "Untitled plan" : date())}</strong>
+        <span class="muted">{details()}</span>
+        <Show when={props.lesson.agenda.length > 0}>
+          <span class="muted">{props.lesson.agenda.join(" · ")}</span>
+        </Show>
+      </span>
+      <Show when={!planned()}>
+        <span class="muted">{count(props.lesson.annotationCount, "note")}</span>
+      </Show>
+      <Badge tone={LESSON_STATUS[props.lesson.status].tone}>{LESSON_STATUS[props.lesson.status].label}</Badge>
+    </a>
+  );
+}
+
+/** Made anew for each query; one that is typed over within the delay is never sent. */
+function SearchResults(props: { query: string }) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const hits = createRead(async () => {
+    const { query } = props;
+    await new Promise((resolve) => {
+      timer = setTimeout(resolve, SEARCH_DELAY_MS);
+    });
+    return search(query);
+  });
+  onCleanup(() => clearTimeout(timer));
+
+  return (
+    <Show when={hits().length > 0} fallback={<Empty title={`Nothing matches “${props.query}”`} />}>
+      <ul class="list">
+        <For each={hits()}>
+          {(hit) => (
+            <li>
+              <a href={`/lessons/${hit.lessonId}${hit.lineId ? `?line=${hit.lineId}` : ""}`} class="list-row">
+                <span class="list-main">
+                  <span>{hit.text}</span>
+                  <span class="muted">
+                    {hit.lessonTitle ? `${hit.lessonTitle} · ` : ""}
+                    {formatDate(hit.lessonStartedAt)}
+                  </span>
+                </span>
+                <Badge tone={SEARCH_KIND[hit.kind].tone}>{SEARCH_KIND[hit.kind].label}</Badge>
+              </a>
+            </li>
+          )}
+        </For>
+      </ul>
+    </Show>
+  );
+}

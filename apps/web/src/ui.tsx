@@ -1,0 +1,110 @@
+import { createSignal, Errored, For, Loading, Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { errorMessage } from "./lib/api";
+import type { Tone } from "./lib/labels";
+import { splitByRanges } from "./lib/textRange";
+
+export function Badge(props: { tone: Tone; title?: string; children: JSX.Element }) {
+  return (
+    <span class="badge" data-tone={props.tone} title={props.title}>
+      {props.children}
+    </span>
+  );
+}
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase())
+    .join("");
+
+/** The Google photo, or the person's initials without one or when it fails to load. */
+export function Avatar(props: { name: string; picture: string | null; large?: boolean }) {
+  const [broken, setBroken] = createSignal<string | null>(null);
+  const photo = () => (props.picture === broken() ? null : props.picture);
+  const size = () => (props.large ? "avatar large" : "avatar");
+  return (
+    <Show
+      when={photo()}
+      fallback={
+        <span class={size()} aria-hidden="true">
+          {initials(props.name)}
+        </span>
+      }
+    >
+      {(src) => (
+        <img
+          class={size()}
+          src={src()}
+          alt=""
+          referrerpolicy="no-referrer"
+          onError={() => setBroken(props.picture)}
+        />
+      )}
+    </Show>
+  );
+}
+
+export function ErrorText(props: { children: JSX.Element }) {
+  return (
+    <Show when={props.children}>
+      {(text) => (
+        <p class="error" role="alert">
+          {text()}
+        </p>
+      )}
+    </Show>
+  );
+}
+
+/** Shows its children once the data they read has loaded, or why it did not load. */
+export function Ready(props: { children: JSX.Element }) {
+  return (
+    <Errored fallback={(cause) => <ErrorText>{errorMessage(cause())}</ErrorText>}>
+      <Loading fallback={<p class="muted">Loading…</p>}>{props.children}</Loading>
+    </Errored>
+  );
+}
+
+/** For a detail that stays out until its data is there. The page's own `Ready` reports a failure. */
+export function WhenLoaded(props: { children: JSX.Element }) {
+  return (
+    <Errored fallback={null}>
+      <Loading>{props.children}</Loading>
+    </Errored>
+  );
+}
+
+export function PageHeader(props: { title: string; children?: JSX.Element }) {
+  return (
+    <header class="page-header">
+      <h1>{props.title}</h1>
+      {props.children}
+    </header>
+  );
+}
+
+/** A transcript line with one noted stretch marked. */
+export function MarkedLine(props: { text: string; start: number | null; end: number | null }) {
+  const pieces = () =>
+    splitByRanges(
+      props.text,
+      props.start === null || props.end === null ? [] : [{ start: props.start, end: props.end }],
+    );
+  return (
+    <For each={pieces()}>
+      {(piece) => (piece.covering.length > 0 ? <mark>{piece.text}</mark> : piece.text)}
+    </For>
+  );
+}
+
+export function Empty(props: { title: string; children?: JSX.Element }) {
+  return (
+    <div class="empty">
+      <p class="empty-title">{props.title}</p>
+      {props.children}
+    </div>
+  );
+}

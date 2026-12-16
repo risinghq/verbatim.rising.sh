@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import type { HeardWord } from "@verbatim/contract";
-import { review } from "../src/functions/lessons";
-import { confirmSuggestion, dismissSuggestion, startRun } from "../src/functions/scoring";
-import { queue } from "../src/functions/study";
+import { review } from "../src/data/lessons";
+import { confirmSuggestion, dismissSuggestion, startRun } from "../src/data/scoring";
+import { queue } from "../src/data/study";
 import { audioBytes, ok, ORIGIN, pair, recordedLesson, runJob, send, signUp } from "./helpers";
 
 const REPLICATE = "https://api.replicate.com/v1/predictions";

@@ -1,16 +1,26 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
-import solid from "@solidjs/vite-plugin";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+import { app } from "./vite.app";
 
-export default defineConfig({
-  // The Worker answers /_server itself, in dev as in production.
-  plugins: [solid({ serverFunctions: { devMiddleware: false } }), cloudflare()],
-  builder: {
-    // The client build finds the server functions and the Worker build registers them, so the
-    // client goes first. The Cloudflare plugin builds whatever is left.
-    async buildApp(builder) {
-      const { client } = builder.environments;
-      if (client) await builder.build(client);
-    },
-  },
-});
+/**
+ * The build renders the page shell by loading the `ssr` bundle in Node, which
+ * has no `cloudflare:workers`. The shell reads no binding, so an empty module
+ * stands in. The deployed Worker is a bundle of its own and has the real one.
+ */
+const shellWithoutBindings: Plugin = {
+  name: "shell-without-bindings",
+  apply: "build",
+  enforce: "pre",
+  applyToEnvironment: (environment) => environment.name === "ssr",
+  resolveId: (id) => (id === "cloudflare:workers" ? "\0no-bindings" : undefined),
+  load: (id) => (id === "\0no-bindings" ? "export const env = {};" : undefined),
+};
+
+export default defineConfig(({ command }) => ({
+  plugins: [
+    ...app,
+    shellWithoutBindings,
+    // In dev the Worker is the one server environment, so all server code runs in workerd.
+    cloudflare({ viteEnvironment: { name: command === "build" ? "worker" : "ssr" } }),
+  ],
+}));

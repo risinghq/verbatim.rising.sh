@@ -4,7 +4,7 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "jsx": "preserve",
     "jsxImportSource": "@solidjs/web",
-    "types": ["./worker-configuration.d.ts", "@cloudflare/vitest-plugin/types", "node", "vite/client"]
+    "types": ["./worker-configuration.d.ts", "@cloudflare/vitest-plugin/types", "filesystem-routing/types", "node", "vite/client"]
   },
   "include": ["src", "test", "*.ts"]
 }

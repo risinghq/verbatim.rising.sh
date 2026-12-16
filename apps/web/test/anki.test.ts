@@ -3,10 +3,10 @@ import initSqlJs from "sql.js";
 import sqlWasmModule from "sql.js/dist/sql-wasm-browser.wasm";
 import { describe, expect, it, vi } from "vitest";
 import { cardStage, DAY_MS, formatInterval } from "@verbatim/contract";
-import { packAnkiApkg } from "../src/client/anki/package";
-import { ankiNoteGuid } from "../src/client/anki/format";
-import { renameLesson } from "../src/functions/lessons";
-import { addNote, deck as readDeck, grade, resetCard } from "../src/functions/study";
+import { packAnkiApkg } from "../src/anki/package";
+import { ankiNoteGuid } from "../src/anki/format";
+import { renameLesson } from "../src/data/lessons";
+import { addNote, deck as readDeck, grade, resetCard } from "../src/data/study";
 import { audioBytes, pair, recordedLesson, signUp } from "./helpers";
 
 /** Instantiates sql.js inside workerd using the precompiled WASM module. */

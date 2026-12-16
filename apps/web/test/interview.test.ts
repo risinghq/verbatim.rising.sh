@@ -6,8 +6,8 @@ import {
   removeQuestion,
   removeSegment,
   saveRubric,
-} from "../src/functions/interview";
-import { review } from "../src/functions/lessons";
+} from "../src/data/interview";
+import { review } from "../src/data/lessons";
 import { pair, recordedLesson } from "./helpers";
 
 describe("interview practice", () => {

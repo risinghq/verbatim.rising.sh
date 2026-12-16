@@ -1,5 +1,6 @@
 import { createExecutionContext, createMessageBatch, getQueueResult } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
+import { createRequestEvent } from "@solidjs/web";
 import { provideRequestEvent } from "@solidjs/web/storage";
 import { vi } from "vitest";
 import {
@@ -8,12 +9,12 @@ import {
   issueToken as issueSiteToken,
   setConsent,
   setRole,
-} from "../src/functions/account";
-import { review } from "../src/functions/lessons";
-import { Refused } from "../src/worker/errors";
-import worker from "../src/worker/index";
-import type { Job } from "../src/worker/jobs";
-import { SESSION_COOKIE, sessionCookieValue } from "../src/worker/session-cookie";
+} from "../src/data/account";
+import { review } from "../src/data/lessons";
+import { Refused } from "../src/server/errors";
+import type { Job } from "../src/server/jobs";
+import { SESSION_COOKIE, sessionCookieValue } from "../src/server/session-cookie";
+import worker from "../src/worker";
 
 /**
  * Runs one job through the Worker's queue handler. Tests send jobs to a queue
@@ -68,8 +69,8 @@ export function callWith<Args extends unknown[], Result>(
   fn: (...args: Args) => Promise<Result>,
   ...args: Args
 ): Promise<Result> {
-  const request = new Request(`${ORIGIN}/`, { method: "POST", headers });
-  return provideRequestEvent({ request, locals: {} }, () => fn(...args));
+  const event = createRequestEvent(new Request(`${ORIGIN}/`, { method: "POST", headers }));
+  return provideRequestEvent(event, () => fn(...args));
 }
 
 /** The status a call is refused with. Fails when the call succeeds. */

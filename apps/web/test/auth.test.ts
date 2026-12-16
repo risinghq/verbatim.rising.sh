@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import type { ServerFunction } from "@solidjs/web/server-functions/server";
-import { issueToken, me, revokeToken, tokens } from "../src/functions/account";
+import { issueToken, me, revokeToken, tokens } from "../src/data/account";
 import { callWith, ORIGIN, refusal, send, signUp } from "./helpers";
 
 const base64url = (value: unknown) =>
@@ -54,7 +54,9 @@ async function signInOnce() {
   expect(res.headers.get("Location")).toBe("/");
   const session = cookieValue(res, "verbatim_session");
   expect(session).toBeDefined();
-  return { user: await callWith({ Cookie: session! }, me), session: session! };
+  const user = await callWith({ Cookie: session! }, me);
+  expect(user).not.toBeNull();
+  return { user: user!, session: session! };
 }
 
 describe("Google sign-in", () => {
@@ -71,8 +73,8 @@ describe("Google sign-in", () => {
     const phone = await signInOnce();
     const out = await send("/logout", { method: "POST", cookie: laptop.session });
     expect(out.status).toBe(303);
-    expect(await refusal(callWith({ Cookie: laptop.session }, me))).toBe(401);
-    expect(await refusal(callWith({ Cookie: phone.session }, me))).toBe(401);
+    expect(await callWith({ Cookie: laptop.session }, me)).toBeNull();
+    expect(await callWith({ Cookie: phone.session }, me)).toBeNull();
     expect((await signInOnce()).user.id).toBe(laptop.user.id);
   });
 
@@ -94,11 +96,11 @@ describe("Google sign-in", () => {
   });
 });
 
-describe("API tokens", () => {
-  /** Finishes a lesson that does not exist: 404 for a token that is let in. */
-  const useToken = (bearer: string, address?: string) =>
-    send("/api/lessons/missing/finish", { method: "POST", bearer, address });
+/** Finishes a lesson that does not exist: 404 for a token that is let in. */
+const useToken = (bearer: string, address?: string) =>
+  send("/api/lessons/missing/finish", { method: "POST", bearer, address });
 
+describe("API tokens", () => {
   it("open the extension's API and nothing of the site", async () => {
     const ana = await signUp("Ana");
     const issued = await ana.run(issueToken, "Chrome");
@@ -134,12 +136,12 @@ describe("API tokens", () => {
   });
 });
 
-describe("server functions over the wire", () => {
-  const call = (headers: Record<string, string>) => {
-    const { id } = tokens as ServerFunction<[], unknown>;
-    return send(`/_server/data/${id}`, { method: "POST", headers: { Origin: ORIGIN, ...headers } });
-  };
+const call = (headers: Record<string, string>) => {
+  const { id } = tokens as ServerFunction<[], unknown>;
+  return send(`/_server/data/${id}`, { method: "POST", headers: { Origin: ORIGIN, ...headers } });
+};
 
+describe("server functions over the wire", () => {
   it("answer the site's own pages and refuse a stranger and another site", async () => {
     const ana = await signUp("Ana");
     expect((await call({ Cookie: ana.cookie })).status).toBe(200);
