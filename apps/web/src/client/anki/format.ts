@@ -1,8 +1,8 @@
-import type { AnnotationType, DeckCard } from "./index";
+import type { AnnotationType, DeckCard } from "@verbatim/contract";
 
 export const DEFAULT_ANKI_DECK = "Verbatim";
 
-export const ANKI_NOTE_LABELS: Record<AnnotationType, string> = {
+const NOTE_LABELS: Record<AnnotationType, string> = {
   pronunciation: "Pronunciation",
   grammar: "Grammar",
   "word-choice": "Word choice",
@@ -11,7 +11,7 @@ export const ANKI_NOTE_LABELS: Record<AnnotationType, string> = {
   technical: "Technical",
 };
 
-const ANKI_PROMPTS: Record<AnnotationType, string> = {
+const PROMPTS: Record<AnnotationType, string> = {
   pronunciation: "Say the highlighted words cleanly.",
   grammar: "Fix the grammar in this sentence.",
   "word-choice": "Phrase this more naturally.",
@@ -33,7 +33,6 @@ export type AnkiNoteFields = {
   front: string;
   back: string;
   tags: string[];
-  idTag: string;
 };
 
 export function escapeHtml(value: string): string {
@@ -65,13 +64,9 @@ export function ankiDeckForCard(card: DeckCard, options: AnkiFormatOptions = {})
   return `${root}::${segment}`;
 }
 
-/** Stable identifier so re-importing into Anki updates the existing note instead of duplicating it. */
+/** Stable identifier so re-importing an `.apkg` updates the existing note instead of duplicating it. */
 export function ankiNoteGuid(cardId: string): string {
   return `vbm-${cardId.replaceAll("-", "")}`;
-}
-
-export function ankiIdTag(cardId: string): string {
-  return `verbatim-id-${cardId}`;
 }
 
 export function ankiAudioFilename(annotationId: string, extension = "webm"): string {
@@ -103,8 +98,8 @@ export function formatAnkiNote(
   card: DeckCard,
   options: AnkiFormatOptions & { audioFilename?: string | null } = {},
 ): AnkiNoteFields {
-  const label = ANKI_NOTE_LABELS[card.annotation.type];
-  const prompt = ANKI_PROMPTS[card.annotation.type];
+  const label = NOTE_LABELS[card.annotation.type];
+  const prompt = PROMPTS[card.annotation.type];
   const lineHtml = formatLineHtml(card.line.text, card.annotation.charStart, card.annotation.charEnd);
 
   const front = [
@@ -131,13 +126,7 @@ export function formatAnkiNote(
   if (card.annotation.authorName) metaParts.push(`noted by ${escapeHtml(card.annotation.authorName)}`);
   backParts.push(`<div class="vbm-meta">${metaParts.join(" &middot; ")}</div>`);
 
-  const idTag = ankiIdTag(card.id);
-  const tags = [
-    "verbatim",
-    `verbatim::${card.annotation.type}`,
-    `lesson::${isoDay(card.lesson.startedAt)}`,
-    idTag,
-  ];
+  const tags = ["verbatim", `verbatim::${card.annotation.type}`, `lesson::${isoDay(card.lesson.startedAt)}`];
 
   return {
     guid: ankiNoteGuid(card.id),
@@ -145,35 +134,10 @@ export function formatAnkiNote(
     front,
     back: backParts.join(""),
     tags,
-    idTag,
   };
 }
 
-/** Sanitizes an HTML field so it fits safely on a single TSV row. */
-function tsvCell(value: string): string {
-  return value.replaceAll("\t", " ").replaceAll(/\r?\n/gu, "<br>");
-}
-
-/**
- * Formats cards as an Anki 2.1.54+ tab-separated text file with file headers.
- * Anki reads `#separator:tab`, `#html:true`, `#deck column:1`, `#tags column:4` automatically.
- */
-export function formatAnkiTsv(cards: DeckCard[], options: AnkiFormatOptions = {}): string {
-  const header = [
-    "#separator:tab",
-    "#html:true",
-    "#deck column:1",
-    "#tags column:4",
-    "#columns:Deck\tFront\tBack\tTags",
-  ];
-  const rows = cards.map((card) => {
-    const note = formatAnkiNote(card, options);
-    return [note.deck, note.front, note.back, note.tags.join(" ")].map(tsvCell).join("\t");
-  });
-  return `${[...header, ...rows].join("\n")}\n`;
-}
-
-/** CSS embedded in the Anki note type when building .apkg packages. */
+/** CSS embedded in the Verbatim Anki note type. */
 export const ANKI_CARD_CSS = `.card {
   font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
   font-size: 17px;

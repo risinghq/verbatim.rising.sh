@@ -50,35 +50,26 @@ mature cards (21+ day interval). Cards can be searched and filtered by schedule
 or note type. Clicking **Reset** (`POST /api/cards/:id/reset`) returns a
 reviewed card to its initial SM-2 state so it is due immediately.
 
-## Anki export and sync
+## Anki export
 
 The **Anki** tab ([`AnkiPanel.tsx`](../apps/web/src/client/pages/AnkiPanel.tsx))
-exports flashcards to Anki or syncs them directly with Anki Desktop:
+exports flashcards as a one-way `.apkg` package
+([`apkg.ts`](../apps/web/src/client/anki/apkg.ts),
+[`format.ts`](../apps/web/src/client/anki/format.ts)):
 
-- **`.apkg` package** ([`ankiApkg.ts`](../apps/web/src/client/lib/ankiApkg.ts)):
-  built in the browser with `sql.js`, embedding a styled `Verbatim` note type,
-  optional per-lesson subdecks, tutor model recordings (`[sound:…]`), and
-  optionally the card's current SM-2 interval and ease factor. Each note gets a
-  stable GUID derived from its card id so re-importing updates existing cards
-  without duplicating them. Individual lessons can also be exported from the
-  lesson's **Notes** tab.
-- **`.tsv` text file** (`GET /api/anki/export.tsv`, formatted by
-  [`anki.ts`](../packages/contract/src/anki.ts)): an Anki 2.1.54+ tab-separated
-  file with `#separator:tab`, `#html:true`, `#deck column:1` and
-  `#tags column:4` headers. Accepts optional `lessonId`, `deck` and
-  `groupByLesson=1` query parameters.
-- **AnkiConnect sync**
-  ([`ankiConnect.ts`](../apps/web/src/client/lib/ankiConnect.ts)): talks
-  directly from the browser to a local AnkiConnect instance
-  (`http://127.0.0.1:8765`, add-on `2055492159`). Pushing creates the `Verbatim`
-  note type and decks, uploads model audio, and updates or adds notes
-  idempotently using the `verbatim-id-<cardId>` tag. Pulling reads reviewed
-  cards back from Anki and updates Verbatim's SM-2 schedule via
-  `POST /api/cards/sync-anki`.
+- Built in the browser with `sql.js` (loaded on demand) and `fflate`, embedding
+  a styled `Verbatim` note type, optional per-lesson subdecks, tutor model
+  recordings (`[sound:…]`), and optionally the card's current SM-2 interval and
+  ease factor.
+- Each note gets a stable GUID derived from its card id so re-importing updates
+  existing cards without duplicating them.
+- Individual lessons can also be exported from the lesson's **Notes** tab.
+  Verbatim remains the sole owner of the study schedule.
 
 ## Scheduling
 
-[`scheduling.ts`](../apps/web/src/worker/scheduling.ts) implements SM-2:
+[`scheduling.ts`](../packages/contract/src/scheduling.ts) implements SM-2
+(re-exported by [`scheduling.ts`](../apps/web/src/worker/scheduling.ts)):
 
 - A pass (grade 3 or more) after zero passes schedules 1 day, after one pass 6
   days, and after that `round(interval × ease)`.

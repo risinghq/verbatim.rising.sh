@@ -42,10 +42,9 @@ function saveFlashcardMode(enabled: boolean) {
   }
 }
 
-/** Spaced-repetition flashcard study queue, full deck browser, and Anki export/sync. */
+/** Spaced-repetition flashcard study queue, full deck browser, and Anki export. */
 export function QueuePage({ me }: { me: Me }) {
   const queue = useResource(api.queue);
-  const deck = useResource(() => api.deck());
   const [tab, setTab] = useState<ReviewTab>("study");
   const [done, setDone] = useState(0);
   const [typeFilter, setTypeFilter] = useState<AnnotationType | "all">("all");
@@ -69,10 +68,6 @@ export function QueuePage({ me }: { me: Me }) {
   const scoring = card ? isScoring(card.retries) : false;
   usePoll(queue.reload, tab === "study" && scoring ? SCORING_POLL_MS : null);
 
-  const reloadAll = async () => {
-    await Promise.all([queue.reload(), deck.reload()]);
-  };
-
   const toggleFlashcardMode = () => {
     setFlashcardMode((prev) => {
       const next = !prev;
@@ -92,7 +87,7 @@ export function QueuePage({ me }: { me: Me }) {
 
   const total = done + queue.data.due.length;
   const { upcoming } = queue.data;
-  const deckTotal = deck.data?.counts.total ?? queue.data.due.length + upcoming.total;
+  const deckTotal = queue.data.due.length + upcoming.total;
 
   return (
     <>
@@ -185,7 +180,7 @@ export function QueuePage({ me }: { me: Me }) {
               flashcardMode={flashcardMode}
               reload={queue.reload}
               onGraded={async () => {
-                await reloadAll();
+                await queue.reload();
                 setDone((count) => count + 1);
               }}
             />
@@ -213,13 +208,32 @@ export function QueuePage({ me }: { me: Me }) {
         </>
       )}
 
-      {tab === "deck" &&
-        (deck.data ? <DeckPanel deck={deck.data} onReset={reloadAll} /> : <Pending error={deck.error} />)}
+      {tab === "deck" && <DeckTab onQueueChanged={queue.reload} />}
 
-      {tab === "anki" &&
-        (deck.data ? <AnkiPanel deck={deck.data} onSynced={reloadAll} /> : <Pending error={deck.error} />)}
+      {tab === "anki" && <AnkiTab />}
     </>
   );
+}
+
+/** Loads the full deck only when the Deck tab is opened. */
+function DeckTab({ onQueueChanged }: { onQueueChanged: () => Promise<void> }) {
+  const deck = useResource(() => api.deck());
+  if (!deck.data) return <Pending error={deck.error} />;
+  return (
+    <DeckPanel
+      deck={deck.data}
+      onReset={async () => {
+        await Promise.all([deck.reload(), onQueueChanged()]);
+      }}
+    />
+  );
+}
+
+/** Loads the full deck only when the Anki export tab is opened. */
+function AnkiTab() {
+  const deck = useResource(() => api.deck());
+  if (!deck.data) return <Pending error={deck.error} />;
+  return <AnkiPanel deck={deck.data} />;
 }
 
 function NextDue({ at, withinWeek }: { at: number; withinWeek: number }) {

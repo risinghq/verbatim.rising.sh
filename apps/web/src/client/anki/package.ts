@@ -1,31 +1,20 @@
-import initSqlJs from "sql.js";
-import sqlWasmUrl from "sql.js/dist/sql-wasm-browser.wasm?url";
-import {
-  ANKI_CARD_CSS,
-  ankiAudioFilename,
-  buildZip,
-  DAY_MS,
-  formatAnkiNote,
-  type AnkiFormatOptions,
-  type DeckCard,
-  type ZipEntry,
-} from "@verbatim/contract";
+import { zipSync, type Zippable } from "fflate";
+import type { SqlJsStatic } from "sql.js";
+import { DAY_MS, type DeckCard } from "@verbatim/contract";
+import { ANKI_CARD_CSS, ankiAudioFilename, formatAnkiNote, type AnkiFormatOptions } from "./format";
 
 const MODEL_ID = 1_704_067_200_100;
 const FIELD_SEP = "\x1f";
 const encoder = new TextEncoder();
 
-export type ApkgExportOptions = AnkiFormatOptions & {
+export type AudioFetcher = (url: string) => Promise<{ bytes: Uint8Array; contentType: string | null } | null>;
+
+export type PackApkgOptions = AnkiFormatOptions & {
   includeAudio?: boolean;
   preserveSchedule?: boolean;
   onProgress?: (done: number, total: number) => void;
+  fetchAudio?: AudioFetcher;
 };
-
-let sqlPromise: ReturnType<typeof initSqlJs> | null = null;
-function loadSql() {
-  sqlPromise ??= initSqlJs({ locateFile: () => sqlWasmUrl });
-  return sqlPromise;
-}
 
 /** Deterministic positive integer id derived from a string key. */
 function stableId(seed: string, base: number): number {
@@ -41,8 +30,7 @@ function stableId(seed: string, base: number): number {
 async function fieldChecksum(text: string): Promise<number> {
   const plain = text.replaceAll(/<[^>]+>/gu, "").trim();
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-1", encoder.encode(plain)));
-  const view = new DataView(digest.buffer);
-  return view.getUint32(0, false);
+  return new DataView(digest.buffer).getUint32(0, false);
 }
 
 function extensionForMime(contentType: string | null): string {
@@ -168,19 +156,19 @@ function createSchema(db: { run: (sql: string) => void }) {
   for (const sql of statements) db.run(sql);
 }
 
-/** Builds an Anki `.apkg` archive containing a SQLite deck and any tutor model recordings. */
-export async function buildAnkiApkg(
+/** Builds an Anki `.apkg` archive as raw bytes containing a SQLite deck and any tutor model recordings. */
+export async function packAnkiApkg(
+  sql: SqlJsStatic,
   cards: DeckCard[],
-  options: ApkgExportOptions = {},
-): Promise<{ blob: Blob; audioCount: number }> {
-  const SQL = await loadSql();
-  const db = new SQL.Database();
+  options: PackApkgOptions = {},
+): Promise<{ bytes: Uint8Array; audioCount: number }> {
+  const db = new sql.Database();
   const nowMs = Date.now();
   const nowSec = Math.floor(nowMs / 1000);
   const collectionDayStartSec = Math.floor(nowMs / DAY_MS) * (DAY_MS / 1000);
 
   const mediaMap: Record<string, string> = {};
-  const zipEntries: ZipEntry[] = [];
+  const mediaFiles: Zippable = {};
   const deckIds = new Map<string, number>();
   const decksObj: Record<string, ReturnType<typeof makeDeckEntry>> = {
     "1": makeDeckEntry(1, "Default", nowSec),
@@ -206,22 +194,21 @@ export async function buildAnkiApkg(
     csum: number;
   }[] = [];
 
-  const includeAudio = options.includeAudio ?? true;
+  const includeAudio = (options.includeAudio ?? true) && options.fetchAudio !== undefined;
   let audioIndex = 0;
 
   for (let i = 0; i < cards.length; i++) {
     const card = cards[i]!;
     let audioFilename: string | null = null;
-    if (includeAudio && card.annotation.model) {
+    if (includeAudio && card.annotation.model && options.fetchAudio) {
       try {
-        const res = await fetch(card.annotation.model.url, { credentials: "same-origin" });
-        if (res.ok) {
-          const bytes = new Uint8Array(await res.arrayBuffer());
-          const ext = extensionForMime(res.headers.get("Content-Type"));
+        const fetched = await options.fetchAudio(card.annotation.model.url);
+        if (fetched) {
+          const ext = extensionForMime(fetched.contentType);
           audioFilename = ankiAudioFilename(card.annotation.id, ext);
           const key = String(audioIndex++);
           mediaMap[key] = audioFilename;
-          zipEntries.push({ name: key, data: bytes });
+          mediaFiles[key] = [fetched.bytes, { level: 0 }];
         }
       } catch {
         // Skip unreachable audio so the card text still exports cleanly.
@@ -347,18 +334,13 @@ export async function buildAnkiApkg(
     insertNote.free();
     insertCard.free();
 
-    const sqliteBytes = db.export();
-    const mediaBytes = encoder.encode(JSON.stringify(mediaMap));
-    const archive = buildZip([
-      { name: "collection.anki2", data: sqliteBytes },
-      { name: "media", data: mediaBytes },
-      ...zipEntries,
-    ]);
+    const archive = zipSync({
+      "collection.anki2": db.export(),
+      media: encoder.encode(JSON.stringify(mediaMap)),
+      ...mediaFiles,
+    });
 
-    return {
-      blob: new Blob([archive.slice()], { type: "application/apkg" }),
-      audioCount: audioIndex,
-    };
+    return { bytes: archive, audioCount: audioIndex };
   } finally {
     db.close();
   }

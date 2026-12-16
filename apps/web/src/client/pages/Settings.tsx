@@ -242,12 +242,9 @@ function YourData() {
         One JSON file with your lessons, their agendas, transcripts and notes, your review cards and your
         takes. Recordings stay on the site to play.
       </p>
-      <div className="row wrap">
+      <div>
         <a href={api.exportUrl} className="button" download>
           Download your data
-        </a>
-        <a href={api.ankiTsvUrl()} className="button quiet" download>
-          Download Anki deck (.tsv)
         </a>
       </div>
     </section>

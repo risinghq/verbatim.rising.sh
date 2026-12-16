@@ -1,22 +1,31 @@
+import { unzipSync } from "fflate";
+import initSqlJs from "sql.js";
+import sqlWasmModule from "sql.js/dist/sql-wasm-browser.wasm";
 import { describe, expect, it, vi } from "vitest";
-import {
-  ankiNoteGuid,
-  buildZip,
-  cardStage,
-  crc32,
-  DAY_MS,
-  formatInterval,
-  type CardDeck,
-  type ReviewQueue,
-} from "@verbatim/contract";
-import { pair, recordedLesson, signUp } from "./helpers";
+import { cardStage, DAY_MS, formatInterval, type CardDeck } from "@verbatim/contract";
+import { packAnkiApkg } from "../src/client/anki/package";
+import { ankiNoteGuid } from "../src/client/anki/format";
+import { audioBytes, pair, recordedLesson, signUp } from "./helpers";
+
+/** Instantiates sql.js inside workerd using the precompiled WASM module. */
+function loadTestSql() {
+  vi.stubGlobal("location", { href: "https://verbatim.test/" });
+  return initSqlJs({
+    instantiateWasm(imports, receiveInstance) {
+      void WebAssembly.instantiate(sqlWasmModule, imports).then((instance) => {
+        receiveInstance(instance);
+      });
+      return {};
+    },
+  });
+}
 
 async function setupDeck() {
   const { tutor, student } = await pair();
   const { lessonId, lineIds } = await recordedLesson(tutor, student);
   await tutor.call(`/api/lessons/${lessonId}`, "PATCH", { title: "Countries & Travel" });
 
-  await tutor.call(`/api/lessons/${lessonId}/annotations`, "POST", {
+  const { id: pronId } = await tutor.call<{ id: string }>(`/api/lessons/${lessonId}/annotations`, "POST", {
     lineId: lineIds[1],
     type: "pronunciation",
     note: "Stress the first syllable.\nWatch the <r> sound.",
@@ -31,7 +40,7 @@ async function setupDeck() {
   });
 
   const deck = await student.call<CardDeck>("/api/cards");
-  return { tutor, student, lessonId, deck };
+  return { tutor, student, lessonId, pronId, deck };
 }
 
 describe("deck browser and schedule management", () => {
@@ -42,7 +51,7 @@ describe("deck browser and schedule management", () => {
     expect(deck.counts).toEqual({ total: 2, due: 2, newCards: 2, learning: 0, mature: 0 });
     expect(deck.cards[0]!.lesson.title).toBe("Countries & Travel");
 
-    // Grade the first card three times so it becomes mature (21+ days).
+    // Grade the first card until it becomes mature (21+ days).
     const cardId = deck.cards[0]!.id;
     const start = Date.now();
     await student.call(`/api/cards/${cardId}/grade`, "POST", { grade: 5 });
@@ -70,76 +79,7 @@ describe("deck browser and schedule management", () => {
     expect(afterReset.counts).toEqual({ total: 2, due: 2, newCards: 2, learning: 0, mature: 0 });
   });
 
-  it("applies Anki review progress synced back from AnkiConnect", async () => {
-    const { student, deck } = await setupDeck();
-    const outsider = await signUp("Other User");
-    const cardId = deck.cards[0]!.id;
-    const futureDue = Date.now() + 30 * DAY_MS;
-
-    const payload = {
-      updates: [
-        {
-          cardId,
-          interval: 30,
-          ease: 2.65,
-          repetitions: 4,
-          lapses: 1,
-          dueAt: futureDue,
-        },
-      ],
-    };
-
-    expect(await outsider.status("/api/cards/sync-anki", "POST", payload)).toBe(403);
-    expect(await student.call<{ updated: number }>("/api/cards/sync-anki", "POST", payload)).toEqual({
-      updated: 1,
-    });
-
-    const queue = await student.call<ReviewQueue>("/api/cards/due");
-    expect(queue.due.map((card) => card.id)).not.toContain(cardId);
-    const updatedDeck = await student.call<CardDeck>("/api/cards");
-    expect(updatedDeck.counts).toEqual({ total: 2, due: 1, newCards: 1, learning: 0, mature: 1 });
-    expect(updatedDeck.cards.find((card) => card.id === cardId)).toMatchObject({
-      interval: 30,
-      ease: 2.65,
-      repetitions: 4,
-      lapses: 1,
-      dueAt: futureDue,
-    });
-  });
-});
-
-describe("Anki export and helpers", () => {
-  it("exports an Anki-ready TSV file with headers, escaping, subdecks, and tags", async () => {
-    const { student, lessonId, deck } = await setupDeck();
-    const outsider = await signUp("Other User");
-    expect(await outsider.status(`/api/anki/export.tsv?lessonId=${lessonId}`)).toBe(403);
-
-    const res = await student.send(`/api/anki/export.tsv?lessonId=${lessonId}&deck=English&groupByLesson=1`);
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Type")).toContain("text/tab-separated-values");
-    expect(res.headers.get("Content-Disposition")).toContain("verbatim-anki-");
-
-    const tsv = await res.text();
-    const lines = tsv.trimEnd().split("\n");
-    expect(lines.slice(0, 4)).toEqual(["#separator:tab", "#html:true", "#deck column:1", "#tags column:4"]);
-
-    const dataRows = lines.slice(5);
-    expect(dataRows).toHaveLength(2);
-
-    const pronRow = dataRows.find((row) => row.includes("verbatim::pronunciation"))!;
-    const [deckCol, frontCol, backCol, tagsCol] = pronRow.split("\t");
-    expect(deckCol).toMatch(/^English::\d{4}-\d{2}-\d{2} Countries & Travel$/);
-    expect(frontCol).toContain('<mark class="vbm-mark">library</mark>');
-    expect(backCol).toContain("I went to the library.");
-    expect(backCol).toContain("Watch the &lt;r&gt; sound.");
-    expect(backCol).toContain("<br>");
-    expect(tagsCol).toContain("verbatim");
-    expect(tagsCol).toContain(
-      `verbatim-id-${deck.cards.find((c) => c.annotation.type === "pronunciation")!.id}`,
-    );
-  });
-
-  it("formats intervals, stages, deterministic GUIDs, CRC32 and ZIP archives", () => {
+  it("formats intervals and card stages", () => {
     expect(formatInterval(0)).toBe("new");
     expect(formatInterval(1)).toBe("1d");
     expect(formatInterval(16)).toBe("16d");
@@ -149,22 +89,137 @@ describe("Anki export and helpers", () => {
     expect(cardStage({ repetitions: 0, interval: 0, lastReviewedAt: null })).toBe("new");
     expect(cardStage({ repetitions: 1, interval: 6, lastReviewedAt: 1 })).toBe("learning");
     expect(cardStage({ repetitions: 4, interval: 21, lastReviewedAt: 1 })).toBe("mature");
+  });
+});
 
-    expect(ankiNoteGuid("a-b-c")).toBe("vbm-abc");
+describe("Anki .apkg builder", () => {
+  it("packs notes, stable GUIDs, decks, schedules and model audio into a valid SQLite collection", async () => {
+    const { tutor, student, pronId } = await setupDeck();
+    const modelClip = audioBytes(256);
+    const upload = await tutor.send(`/api/annotations/${pronId}/model?durationMs=2000`, {
+      method: "PUT",
+      raw: { body: modelClip, type: "audio/webm;codecs=opus" },
+    });
+    expect(upload.status).toBe(200);
 
-    const encoder = new TextEncoder();
-    expect(crc32(encoder.encode("123456789"))).toBe(0xcbf43926);
+    const beforeGrade = await student.call<CardDeck>("/api/cards");
+    const pronCard = beforeGrade.cards.find((card) => card.annotation.type === "pronunciation")!;
+    const grammarCard = beforeGrade.cards.find((card) => card.annotation.type === "grammar")!;
 
-    const zip = buildZip([
-      { name: "media", data: encoder.encode("{}") },
-      { name: "0", data: new Uint8Array([1, 2, 3, 4]) },
-    ]);
-    const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
-    // Local file header signature "PK\x03\x04"
-    expect(view.getUint32(0, true)).toBe(0x04034b50);
-    // End of central directory signature "PK\x05\x06" at the final 22 bytes
-    expect(view.getUint32(zip.length - 22, true)).toBe(0x06054b50);
-    // Total entries in EOCD
-    expect(view.getUint16(zip.length - 12, true)).toBe(2);
+    // Grade one card so we verify both preserved review scheduling and unreviewed new cards.
+    await student.call(`/api/cards/${pronCard.id}/grade`, "POST", { grade: 5 });
+    const deck = await student.call<CardDeck>("/api/cards");
+
+    const sql = await loadTestSql();
+    const fetchAudio = async (url: string) => {
+      const res = await student.send(url);
+      if (!res.ok) return null;
+      return {
+        bytes: new Uint8Array(await res.arrayBuffer()),
+        contentType: res.headers.get("Content-Type"),
+      };
+    };
+
+    const first = await packAnkiApkg(sql, deck.cards, {
+      deckName: "English",
+      groupByLesson: true,
+      includeAudio: true,
+      preserveSchedule: true,
+      fetchAudio,
+    });
+    expect(first.audioCount).toBe(1);
+
+    const files = unzipSync(first.bytes);
+    expect(files["collection.anki2"]).toBeDefined();
+    expect(files.media).toBeDefined();
+    expect(files["0"]).toEqual(modelClip);
+
+    const media = JSON.parse(new TextDecoder().decode(files.media)) as Record<string, string>;
+    expect(media).toEqual({ "0": `verbatim-model-${pronId}.webm` });
+
+    const db = new sql.Database(files["collection.anki2"]);
+    try {
+      const [colRow] = db.exec("SELECT ver, models, decks FROM col")[0]!.values;
+      expect(colRow![0]).toBe(11);
+      const models = JSON.parse(String(colRow![1])) as Record<string, { name: string }>;
+      expect(Object.values(models).map((model) => model.name)).toContain("Verbatim");
+      const decks = JSON.parse(String(colRow![2])) as Record<string, { name: string }>;
+      expect(
+        Object.values(decks).some((entry) =>
+          /^English::\d{4}-\d{2}-\d{2} Countries & Travel$/.test(entry.name),
+        ),
+      ).toBe(true);
+
+      const noteRows = db.exec("SELECT id, guid, flds, tags FROM notes")[0]!.values;
+      expect(noteRows).toHaveLength(2);
+      const byGuid = new Map(
+        noteRows.map((row) => [
+          String(row[1]),
+          { id: Number(row[0]), flds: String(row[2]), tags: String(row[3]) },
+        ]),
+      );
+
+      const pronNote = byGuid.get(ankiNoteGuid(pronCard.id));
+      expect(pronNote).toBeDefined();
+      const [pronFront, pronBack] = pronNote!.flds.split("\x1f");
+      expect(pronFront).toContain('<mark class="vbm-mark">library</mark>');
+      expect(pronBack).toContain("I went to the library.");
+      expect(pronBack).toContain("Watch the &lt;r&gt; sound.");
+      expect(pronBack).toContain(`[sound:verbatim-model-${pronId}.webm]`);
+      expect(pronNote!.tags).toContain("verbatim::pronunciation");
+
+      const grammarNote = byGuid.get(ankiNoteGuid(grammarCard.id));
+      expect(grammarNote).toBeDefined();
+      expect(grammarNote!.tags).toContain("verbatim::grammar");
+
+      const cardRows = db.exec("SELECT nid, type, queue, ivl, factor, reps, lapses FROM cards")[0]!.values;
+      const cardByNoteId = new Map(
+        cardRows.map((row) => [
+          Number(row[0]),
+          {
+            type: Number(row[1]),
+            queue: Number(row[2]),
+            ivl: Number(row[3]),
+            factor: Number(row[4]),
+            reps: Number(row[5]),
+            lapses: Number(row[6]),
+          },
+        ]),
+      );
+
+      // Graded card preserves SM-2 schedule; ungraded card exports as new.
+      expect(cardByNoteId.get(pronNote!.id)).toEqual({
+        type: 2,
+        queue: 2,
+        ivl: 1,
+        factor: 2600,
+        reps: 1,
+        lapses: 0,
+      });
+      expect(cardByNoteId.get(grammarNote!.id)).toEqual({
+        type: 0,
+        queue: 0,
+        ivl: 0,
+        factor: 2500,
+        reps: 0,
+        lapses: 0,
+      });
+    } finally {
+      db.close();
+    }
+
+    // Re-exporting produces the exact same GUIDs so Anki updates notes instead of duplicating them.
+    const second = await packAnkiApkg(sql, deck.cards, {
+      deckName: "English",
+      includeAudio: false,
+      fetchAudio,
+    });
+    const reopened = new sql.Database(unzipSync(second.bytes)["collection.anki2"]);
+    try {
+      const guids = reopened.exec("SELECT guid FROM notes")[0]!.values.map((row) => String(row[0]));
+      expect(guids.toSorted()).toEqual([ankiNoteGuid(pronCard.id), ankiNoteGuid(grammarCard.id)].toSorted());
+    } finally {
+      reopened.close();
+    }
   });
 });

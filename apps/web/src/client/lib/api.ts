@@ -1,6 +1,5 @@
 import type {
   AgendaKind,
-  AnkiScheduleUpdate,
   AnnotationType,
   ApiToken,
   CardDeck,
@@ -113,16 +112,6 @@ export const api = {
   grade: (cardId: string, grade: number) =>
     request<ScheduledState>(`/cards/${cardId}/grade`, "POST", { grade }),
   resetCard: (cardId: string) => request<ScheduledState>(`/cards/${cardId}/reset`, "POST"),
-  syncAnki: (updates: AnkiScheduleUpdate[]) =>
-    request<{ updated: number }>("/cards/sync-anki", "POST", { updates }),
-  ankiTsvUrl: (options?: { lessonId?: string; deck?: string; groupByLesson?: boolean }) => {
-    const query = new URLSearchParams();
-    if (options?.lessonId) query.set("lessonId", options.lessonId);
-    if (options?.deck) query.set("deck", options.deck);
-    if (options?.groupByLesson) query.set("groupByLesson", "1");
-    const qs = query.toString();
-    return qs ? `/api/anki/export.tsv?${qs}` : "/api/anki/export.tsv";
-  },
   saveRetry: (cardId: string, take: Blob, durationMs: number) =>
     request<RetryView>(`/cards/${cardId}/retries?durationMs=${Math.round(durationMs)}`, "POST", take),
   removeRetry: (id: string) => request<void>(`/retries/${id}`, "DELETE"),

@@ -59,10 +59,7 @@ function LessonAnkiExport({ lessonId, title }: { lessonId: string; title: string
     setBusy(true);
     setError(null);
     try {
-      const [{ cards }, { buildAnkiApkg }] = await Promise.all([
-        api.deck(lessonId),
-        import("../lib/ankiApkg"),
-      ]);
+      const [{ cards }, { buildAnkiApkg }] = await Promise.all([api.deck(lessonId), import("../anki/apkg")]);
       const { blob } = await buildAnkiApkg(cards, { groupByLesson: true, includeAudio: true });
       const slug = (title ?? lessonId.slice(0, 8))
         .toLowerCase()
@@ -89,9 +86,6 @@ function LessonAnkiExport({ lessonId, title }: { lessonId: string; title: string
         <button type="button" className="button small" disabled={busy} onClick={() => void exportApkg()}>
           {busy ? "Building .apkg…" : "Export lesson to Anki (.apkg)"}
         </button>
-        <a href={api.ankiTsvUrl({ lessonId, groupByLesson: true })} className="button quiet small" download>
-          .tsv
-        </a>
       </div>
       <ErrorText>{error}</ErrorText>
     </div>

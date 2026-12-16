@@ -428,15 +428,6 @@ export type CardDeck = {
   counts: { total: number; due: number; newCards: number; learning: number; mature: number };
 };
 
-export type AnkiScheduleUpdate = {
-  cardId: string;
-  interval: number;
-  ease: number;
-  repetitions: number;
-  lapses: number;
-  dueAt: number;
-};
-
 export type LessonTrend = {
   id: string;
   startedAt: number;
@@ -504,5 +495,3 @@ export type ApiToken = { id: string; name: string; createdAt: number; lastUsedAt
 export type IssuedToken = ApiToken & { token: string };
 
 export * from "./scheduling";
-export * from "./anki";
-export * from "./zip";

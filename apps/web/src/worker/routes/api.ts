@@ -5,7 +5,6 @@ import {
   AGENDA_KINDS,
   ANNOTATION_TYPES,
   DIFFICULTIES,
-  formatAnkiTsv,
   MAX_LINES_PER_APPEND,
   ROLES,
   RUBRIC_DIMENSIONS,
@@ -23,7 +22,7 @@ import {
   updateAnnotation,
 } from "../annotations";
 import { issueToken, listTokens, revokeToken } from "../api-tokens";
-import { gradeCard, listDeck, resetCard, reviewQueue, syncAnkiSchedules } from "../cards";
+import { gradeCard, listDeck, resetCard, reviewQueue } from "../cards";
 import { connect } from "../db/client";
 import {
   createQuestion,
@@ -133,25 +132,6 @@ const schemas = {
   search: z.object({ q: z.string() }),
   grade: z.object({ grade: z.number().int().min(0).max(5) }),
   cardsQuery: z.object({ lessonId: id.optional() }),
-  ankiExport: z.object({
-    lessonId: id.optional(),
-    deck: z.string().max(120).optional(),
-    groupByLesson: z.enum(["0", "1", "true", "false"]).optional(),
-  }),
-  ankiSync: z.object({
-    updates: z
-      .array(
-        z.object({
-          cardId: id,
-          interval: z.number().nonnegative().max(36_500),
-          ease: z.number().min(1.3).max(5),
-          repetitions: z.number().int().nonnegative().max(100_000),
-          lapses: z.number().int().nonnegative().max(100_000),
-          dueAt: z.number().int().positive(),
-        }),
-      )
-      .max(500),
-  }),
   retry: z.object({ durationMs: z.coerce.number().positive() }),
   take: z.object({ durationMs: z.coerce.number().positive() }),
   practice: z.object({
@@ -384,24 +364,6 @@ api.post("/cards/:id/grade", body(schemas.grade), async (c) =>
 api.post("/cards/:id/reset", async (c) =>
   c.json(await resetCard(connect(c.env), c.get("user"), c.req.param("id"))),
 );
-
-api.post("/cards/sync-anki", body(schemas.ankiSync), async (c) =>
-  c.json(await syncAnkiSchedules(connect(c.env), c.get("user"), c.req.valid("json").updates)),
-);
-
-api.get("/anki/export.tsv", query(schemas.ankiExport), async (c) => {
-  const { lessonId, deck, groupByLesson } = c.req.valid("query");
-  const result = await listDeck(connect(c.env), c.get("user"), lessonId);
-  const tsv = formatAnkiTsv(result.cards, {
-    deckName: deck,
-    groupByLesson: groupByLesson === "1" || groupByLesson === "true",
-  });
-  const day = new Date().toISOString().slice(0, 10);
-  c.header("Content-Type", "text/tab-separated-values; charset=utf-8");
-  c.header("Content-Disposition", `attachment; filename="verbatim-anki-${day}.tsv"`);
-  c.header("Cache-Control", "no-store");
-  return c.body(tsv);
-});
 
 api.post("/cards/:id/retries", query(schemas.retry), async (c) => {
   const size = declaredSize(c.req.raw, MAX_RETRY_BYTES, "retry");

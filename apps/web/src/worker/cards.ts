@@ -2,9 +2,7 @@ import { and, asc, eq, gt, inArray, lte, sql, type SQL, type SQLWrapper } from "
 import { alias } from "drizzle-orm/sqlite-core";
 import {
   cardStage,
-  MIN_EASE,
   newCardState,
-  type AnkiScheduleUpdate,
   type AudioRef,
   type CardDeck,
   type DeckCard,
@@ -14,7 +12,7 @@ import {
 } from "@verbatim/contract";
 import { ownCard, ownLesson } from "./access";
 import { modelTake } from "./annotations";
-import { batch, type Db } from "./db/client";
+import type { Db } from "./db/client";
 import { annotations, cards, lessons, lines, retries, retryScores, users } from "./db/schema";
 import { applyReview, DAY_MS, type Grade, type ScheduledState } from "./scheduling";
 import type { User } from "./users";
@@ -42,7 +40,10 @@ export function lessonAudio(lesson: {
 /** A student studies their own queue; a tutor sees their paired student's. */
 const queueOwner = (user: User): string | null => (user.role === "student" ? user.id : user.partnerId);
 
-/** The retries on the given cards, oldest first, each with its score. */
+/**
+ * The retries on the given cards, oldest first, each with its score.
+ * `cardIds` is a subquery rather than a list so D1 stays under its bound-parameter cap.
+ */
 export async function retriesFor(db: Db, cardIds: SQLWrapper): Promise<Map<string, RetryView[]>> {
   const rows = await db
     .select({ retry: retries, score: retryScores })
@@ -71,8 +72,6 @@ export async function retriesFor(db: Db, cardIds: SQLWrapper): Promise<Map<strin
   }
   return byCard;
 }
-
-/** Card ids as a subquery or a list. A subquery keeps D1 under its bound-parameter cap. */
 
 const author = alias(users, "author");
 const tutor = alias(users, "tutor");
@@ -225,37 +224,4 @@ export async function resetCard(db: Db, user: User, cardId: string): Promise<Sch
     .set({ ...next, lastReviewedAt: null, lastGrade: null })
     .where(eq(cards.id, card.id));
   return next;
-}
-
-/** Pulls review scheduling progress from Anki back into Verbatim cards. */
-export async function syncAnkiSchedules(
-  db: Db,
-  user: User,
-  updates: AnkiScheduleUpdate[],
-): Promise<{ updated: number }> {
-  if (updates.length === 0) return { updated: 0 };
-  const now = Date.now();
-  const statements = [];
-  for (const item of updates) {
-    const { card } = await ownCard(db, user, item.cardId);
-    const interval = Math.max(0, Math.round(item.interval));
-    const ease = Math.max(MIN_EASE, Math.min(5, item.ease));
-    const repetitions = Math.max(0, Math.round(item.repetitions));
-    const lapses = Math.max(0, Math.round(item.lapses));
-    statements.push(
-      db
-        .update(cards)
-        .set({
-          interval,
-          ease,
-          repetitions,
-          lapses,
-          dueAt: Math.round(item.dueAt),
-          lastReviewedAt: repetitions > 0 || lapses > 0 ? (card.lastReviewedAt ?? now) : null,
-        })
-        .where(eq(cards.id, card.id)),
-    );
-  }
-  await batch(db, statements);
-  return { updated: statements.length };
 }
