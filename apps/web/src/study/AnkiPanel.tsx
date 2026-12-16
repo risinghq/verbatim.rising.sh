@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { createSignal, Show } from "solid-js";
 import type { CardDeck } from "@verbatim/contract";
 import { DEFAULT_ANKI_DECK } from "../anki/format";
 import { errorMessage } from "../lib/api";
@@ -8,59 +8,54 @@ import { Empty, ErrorText } from "../ui";
 
 const STORAGE_DECK = "verbatim:anki-deck";
 
-function readStorage(key: string, fallback: string): string {
+function readDeckName(): string {
   try {
-    return localStorage.getItem(key) ?? fallback;
+    return localStorage.getItem(STORAGE_DECK) ?? DEFAULT_ANKI_DECK;
   } catch {
-    return fallback;
+    return DEFAULT_ANKI_DECK;
   }
 }
 
-function writeStorage(key: string, value: string) {
+function saveDeckName(value: string) {
   try {
-    localStorage.setItem(key, value);
+    localStorage.setItem(STORAGE_DECK, value);
   } catch {
     // Ignore storage errors in private browsing.
   }
 }
 
-export function AnkiPanel({ deck }: { deck: CardDeck }) {
-  const [deckName, setDeckName] = useState(() => readStorage(STORAGE_DECK, DEFAULT_ANKI_DECK));
-  const [groupByLesson, setGroupByLesson] = useState(false);
-  const [includeAudio, setIncludeAudio] = useState(true);
-  const [preserveSchedule, setPreserveSchedule] = useState(true);
+export function AnkiPanel(props: { deck: CardDeck }) {
+  const [typedName, setTypedName] = createSignal(readDeckName());
+  const [groupByLesson, setGroupByLesson] = createSignal(false);
+  const [includeAudio, setIncludeAudio] = createSignal(true);
+  const [preserveSchedule, setPreserveSchedule] = createSignal(true);
+  const [busy, setBusy] = createSignal(false);
+  const [status, setStatus] = createSignal<string | null>(null);
+  const [error, setError] = createSignal<string | null>(null);
 
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const deckName = () => typedName().trim() || DEFAULT_ANKI_DECK;
+  const cards = () => props.deck.cards;
+  const modelAudioCount = () => cards().filter((card) => card.annotation.model !== null).length;
 
-  const modelAudioCount = deck.cards.filter((card) => card.annotation.model !== null).length;
-
-  const updateDeckName = (value: string) => {
-    setDeckName(value);
-    writeStorage(STORAGE_DECK, value);
-  };
-
+  // Not a createTask: an action would hold the packing progress back until the end.
   const downloadApkg = async () => {
+    const exported = cards();
+    const options = {
+      deckName: deckName(),
+      groupByLesson: groupByLesson(),
+      includeAudio: includeAudio(),
+      preserveSchedule: preserveSchedule(),
+      onProgress: (done: number, total: number) => setStatus(`Packing ${done} of ${total}…`),
+    };
     setBusy(true);
     setError(null);
     setStatus("Loading Anki packager…");
     try {
       const { buildAnkiApkg } = await import("../anki/apkg");
-      const { blob, audioCount } = await buildAnkiApkg(deck.cards, {
-        deckName: deckName.trim() || DEFAULT_ANKI_DECK,
-        groupByLesson,
-        includeAudio,
-        preserveSchedule,
-        onProgress: (done, total) => setStatus(`Packing ${done} of ${total}…`),
-      });
-      const day = new Date().toISOString().slice(0, 10);
-      downloadBlob(blob, `verbatim-${day}.apkg`);
-      setStatus(
-        audioCount > 0
-          ? `Downloaded ${count(deck.cards.length, "card")} with ${count(audioCount, "audio clip")}.`
-          : `Downloaded ${count(deck.cards.length, "card")}.`,
-      );
+      const { blob, audioCount } = await buildAnkiApkg(exported, options);
+      downloadBlob(blob, `verbatim-${new Date().toISOString().slice(0, 10)}.apkg`);
+      const clips = audioCount > 0 ? ` with ${count(audioCount, "audio clip")}` : "";
+      setStatus(`Downloaded ${count(exported.length, "card")}${clips}.`);
     } catch (cause) {
       setError(errorMessage(cause));
       setStatus(null);
@@ -69,73 +64,77 @@ export function AnkiPanel({ deck }: { deck: CardDeck }) {
     }
   };
 
-  if (deck.cards.length === 0) {
-    return (
-      <Empty title="No cards to export">
-        <p className="muted">Notes written on your lessons become flashcards ready for Anki.</p>
-      </Empty>
-    );
-  }
-
   return (
-    <section className="panel stack-sm">
-      <h2>Export to Anki</h2>
-      <p className="muted">
-        Download {count(deck.cards.length, "flashcard")} as an Anki package (<code>.apkg</code>). Each card
-        keeps a stable ID, so re-importing updates existing cards in Anki without duplicating them.
-      </p>
+    <Show
+      when={cards().length > 0}
+      fallback={
+        <Empty title="No cards to export">
+          <p class="muted">Notes written on your lessons become flashcards ready for Anki.</p>
+        </Empty>
+      }
+    >
+      <section class="panel stack-sm">
+        <h2>Export to Anki</h2>
+        <p class="muted">
+          Download {count(cards().length, "flashcard")} as an Anki package (<code>.apkg</code>). Each card
+          keeps a stable ID, so re-importing updates existing cards in Anki without duplicating them.
+        </p>
 
-      <label className="field">
-        <span>Deck name</span>
-        <input
-          className="input anki-input"
-          value={deckName}
-          maxLength={120}
-          placeholder={DEFAULT_ANKI_DECK}
-          onChange={(event) => updateDeckName(event.target.value)}
-        />
-      </label>
+        <label class="field">
+          <span>Deck name</span>
+          <input
+            class="input anki-input"
+            value={typedName()}
+            maxlength={120}
+            placeholder={DEFAULT_ANKI_DECK}
+            onInput={(event) => {
+              setTypedName(event.currentTarget.value);
+              saveDeckName(event.currentTarget.value);
+            }}
+          />
+        </label>
 
-      <div className="stack-sm">
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={groupByLesson}
-            onChange={(event) => setGroupByLesson(event.target.checked)}
-          />
-          <span>Group into subdecks by lesson (e.g. {deckName.trim() || DEFAULT_ANKI_DECK}::2026-12-15)</span>
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={includeAudio}
-            onChange={(event) => setIncludeAudio(event.target.checked)}
-          />
-          <span>Include tutor model audio ({count(modelAudioCount, "recording")} available)</span>
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={preserveSchedule}
-            onChange={(event) => setPreserveSchedule(event.target.checked)}
-          />
-          <span>Carry over current SM-2 intervals and ease factors</span>
-        </label>
-        {preserveSchedule && (
-          <p className="muted small-print">
-            Tick “Import any learning progress” when you import the file. Intervals carry over only the first
-            time a card is imported. After that, Anki keeps its own schedule.
-          </p>
-        )}
-      </div>
+        <div class="stack-sm">
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={groupByLesson()}
+              onChange={(event) => setGroupByLesson(event.currentTarget.checked)}
+            />
+            <span>Group into subdecks by lesson (e.g. {deckName()}::2026-12-15)</span>
+          </label>
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={includeAudio()}
+              onChange={(event) => setIncludeAudio(event.currentTarget.checked)}
+            />
+            <span>Include tutor model audio ({count(modelAudioCount(), "recording")} available)</span>
+          </label>
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={preserveSchedule()}
+              onChange={(event) => setPreserveSchedule(event.currentTarget.checked)}
+            />
+            <span>Carry over current SM-2 intervals and ease factors</span>
+          </label>
+          <Show when={preserveSchedule()}>
+            <p class="muted small-print">
+              Tick “Import any learning progress” when you import the file. Intervals carry over only the
+              first time a card is imported. After that, Anki keeps its own schedule.
+            </p>
+          </Show>
+        </div>
 
-      <div className="row wrap">
-        <button type="button" className="button primary" disabled={busy} onClick={() => void downloadApkg()}>
-          {busy ? "Building .apkg…" : "Download .apkg"}
-        </button>
-      </div>
-      {status && <p className="muted small-print">{status}</p>}
-      <ErrorText>{error}</ErrorText>
-    </section>
+        <div class="row wrap">
+          <button type="button" class="button primary" disabled={busy()} onClick={() => void downloadApkg()}>
+            {busy() ? "Building .apkg…" : "Download .apkg"}
+          </button>
+        </div>
+        <Show when={status()}>{(text) => <p class="muted small-print">{text()}</p>}</Show>
+        <ErrorText>{error()}</ErrorText>
+      </section>
+    </Show>
   );
 }

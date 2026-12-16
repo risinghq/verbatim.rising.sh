@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import {
   ANNOTATION_TYPES,
   cardStage,
@@ -7,193 +7,205 @@ import {
   type CardDeck,
   type DeckCard,
 } from "@verbatim/contract";
-import { api, errorMessage } from "../lib/api";
+import { resetCard } from "../data/study";
+import { createTask } from "../lib/data";
 import { formatDate, formatDueIn } from "../lib/format";
 import { CARD_STAGE, NOTE_TYPES } from "../lib/labels";
-import { Badge, Empty, ErrorText, Link, MarkedLine } from "../ui";
+import { Badge, Empty, ErrorText, MarkedLine } from "../ui";
 
 type StatusFilter = "all" | "due" | "upcoming" | "new" | "mature";
 
-export function DeckPanel({ deck, onReset }: { deck: CardDeck; onReset: () => Promise<void> }) {
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<StatusFilter>("all");
-  const [typeFilter, setTypeFilter] = useState<AnnotationType | "all">("all");
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [now] = useState(() => Date.now());
+const hasStatus = (card: DeckCard, status: StatusFilter, now: number) => {
+  if (status === "all") return true;
+  if (status === "due") return card.dueAt <= now;
+  if (status === "upcoming") return card.dueAt > now;
+  return cardStage(card) === status;
+};
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return deck.cards.filter((card) => {
-      if (typeFilter !== "all" && card.annotation.type !== typeFilter) return false;
-      if (status === "due" && card.dueAt > now) return false;
-      if (status === "upcoming" && card.dueAt <= now) return false;
-      if (status === "new" && cardStage(card) !== "new") return false;
-      if (status === "mature" && cardStage(card) !== "mature") return false;
-      if (q === "") return true;
-      return (
-        card.line.text.toLowerCase().includes(q) ||
-        card.annotation.note.toLowerCase().includes(q) ||
-        (card.annotation.correction?.toLowerCase().includes(q) ?? false) ||
-        (card.lesson.title?.toLowerCase().includes(q) ?? false)
-      );
-    });
-  }, [deck.cards, now, query, status, typeFilter]);
+const mentions = (card: DeckCard, words: string) =>
+  [card.line.text, card.annotation.note, card.annotation.correction, card.lesson.title].some((text) =>
+    text?.toLowerCase().includes(words),
+  );
 
-  const reset = async (card: DeckCard) => {
-    setBusyId(card.id);
-    setError(null);
-    try {
-      await api.resetCard(card.id);
-      await onReset();
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      setBusyId(null);
-    }
+export function DeckPanel(props: { deck: CardDeck; onReset: () => void }) {
+  const now = Date.now();
+  const [query, setQuery] = createSignal("");
+  const [status, setStatus] = createSignal<StatusFilter>("all");
+  const [typeFilter, setTypeFilter] = createSignal<AnnotationType | "all">("all");
+  const [resettingId, setResettingId] = createSignal<string | null>(null);
+  const resetting = createTask();
+
+  const filtered = createMemo(() => {
+    const words = query().trim().toLowerCase();
+    return props.deck.cards.filter(
+      (card) =>
+        (typeFilter() === "all" || card.annotation.type === typeFilter()) &&
+        hasStatus(card, status(), now) &&
+        mentions(card, words),
+    );
+  });
+  const reset = (id: string) => {
+    setResettingId(id);
+    void resetting.run(() => resetCard(id), props.onReset);
   };
 
-  if (deck.cards.length === 0) {
-    return (
-      <Empty title="No flashcards yet">
-        <p className="muted">Every note written on a lesson becomes a flashcard here.</p>
-      </Empty>
-    );
-  }
-
   return (
-    <section className="stack">
-      <dl className="stats">
-        <div className="stat">
-          <dt>Due now</dt>
-          <dd>{deck.counts.due}</dd>
-        </div>
-        <div className="stat">
-          <dt>New</dt>
-          <dd>{deck.counts.newCards}</dd>
-        </div>
-        <div className="stat">
-          <dt>Learning</dt>
-          <dd>{deck.counts.learning}</dd>
-        </div>
-        <div className="stat">
-          <dt>Mature</dt>
-          <dd>{deck.counts.mature}</dd>
-        </div>
-      </dl>
-
-      <div className="stack-sm">
-        <div className="row wrap">
-          <input
-            className="input grow"
-            type="search"
-            aria-label="Filter flashcards"
-            placeholder="Search lines, notes, corrections or lessons…"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <select
-            className="input deck-select"
-            aria-label="Filter by schedule"
-            value={status}
-            onChange={(event) => setStatus(event.target.value as StatusFilter)}
-          >
-            <option value="all">All ({deck.counts.total})</option>
-            <option value="due">Due now ({deck.counts.due})</option>
-            <option value="upcoming">Upcoming ({deck.counts.total - deck.counts.due})</option>
-            <option value="new">New ({deck.counts.newCards})</option>
-            <option value="mature">Mature ({deck.counts.mature})</option>
-          </select>
-        </div>
-        <div className="row wrap" role="radiogroup" aria-label="Filter by note type">
-          <button
-            type="button"
-            role="radio"
-            className="chip"
-            aria-checked={typeFilter === "all"}
-            onClick={() => setTypeFilter("all")}
-          >
-            All types
-          </button>
-          {ANNOTATION_TYPES.map((type) => {
-            const meta = NOTE_TYPES[type];
-            return (
-              <button
-                key={type}
-                type="button"
-                role="radio"
-                className="chip"
-                data-tone={meta.tone}
-                aria-checked={typeFilter === type}
-                onClick={() => setTypeFilter(type)}
-              >
-                {meta.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <ErrorText>{error}</ErrorText>
-
-      {filtered.length === 0 ? (
-        <Empty title="No matching flashcards">
-          <p className="muted">Try clearing a filter or search term.</p>
+    <Show
+      when={props.deck.cards.length > 0}
+      fallback={
+        <Empty title="No flashcards yet">
+          <p class="muted">Every note written on a lesson becomes a flashcard here.</p>
         </Empty>
-      ) : (
-        <ul className="list">
-          {filtered.map((card) => {
-            const type = NOTE_TYPES[card.annotation.type];
-            const stage = CARD_STAGE[cardStage(card)];
-            const isDue = card.dueAt <= now;
-            return (
-              <li key={card.id} className="list-row align-start deck-row">
-                <div className="list-main stack-sm">
-                  <div className="row wrap">
-                    <Badge tone={type.tone}>{type.label}</Badge>
-                    <Badge tone={stage.tone}>{stage.label}</Badge>
-                    <span className="muted small-print">
-                      <Link href={`/lessons/${card.lesson.id}`}>
-                        {card.lesson.title || formatDate(card.lesson.startedAt)}
-                      </Link>
-                      {" · "}
-                      {isDue ? "Due now" : `Due ${formatDueIn(card.dueAt, now)}`}
-                      {card.interval > 0 && ` · ${formatInterval(card.interval)}`}
-                      {` · ease ${card.ease.toFixed(2)}`}
-                      {card.repetitions > 0 && ` · ${card.repetitions} reps`}
-                      {card.lapses > 0 && ` · ${card.lapses} lapses`}
-                    </span>
-                  </div>
-                  <p className="deck-line">
-                    <MarkedLine
-                      text={card.line.text}
-                      start={card.annotation.charStart}
-                      end={card.annotation.charEnd}
-                    />
-                  </p>
-                  {card.annotation.correction && (
-                    <p className="small-print">
-                      <strong>Say:</strong> “{card.annotation.correction}”
-                    </p>
-                  )}
-                  {card.annotation.note && <p className="muted small-print">{card.annotation.note}</p>}
-                </div>
-                {card.lastReviewedAt !== null && (
-                  <button
-                    type="button"
-                    className="button quiet small"
-                    disabled={busyId === card.id}
-                    title="Reset schedule so this card returns to today's queue"
-                    onClick={() => void reset(card)}
-                  >
-                    {busyId === card.id ? "Resetting…" : "Reset"}
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
+      }
+    >
+      <section class="stack">
+        <dl class="stats">
+          <div class="stat">
+            <dt>Due now</dt>
+            <dd>{props.deck.counts.due}</dd>
+          </div>
+          <div class="stat">
+            <dt>New</dt>
+            <dd>{props.deck.counts.newCards}</dd>
+          </div>
+          <div class="stat">
+            <dt>Learning</dt>
+            <dd>{props.deck.counts.learning}</dd>
+          </div>
+          <div class="stat">
+            <dt>Mature</dt>
+            <dd>{props.deck.counts.mature}</dd>
+          </div>
+        </dl>
+
+        <div class="stack-sm">
+          <div class="row wrap">
+            <input
+              class="input grow"
+              type="search"
+              aria-label="Filter flashcards"
+              placeholder="Search lines, notes, corrections or lessons…"
+              value={query()}
+              onInput={(event) => setQuery(event.currentTarget.value)}
+            />
+            <select
+              class="input deck-select"
+              aria-label="Filter by schedule"
+              value={status()}
+              onChange={(event) => setStatus(event.currentTarget.value as StatusFilter)}
+            >
+              <option value="all">All ({props.deck.counts.total})</option>
+              <option value="due">Due now ({props.deck.counts.due})</option>
+              <option value="upcoming">Upcoming ({props.deck.counts.total - props.deck.counts.due})</option>
+              <option value="new">New ({props.deck.counts.newCards})</option>
+              <option value="mature">Mature ({props.deck.counts.mature})</option>
+            </select>
+          </div>
+          <div class="row wrap" role="radiogroup" aria-label="Filter by note type">
+            <button
+              type="button"
+              role="radio"
+              class="chip"
+              aria-checked={typeFilter() === "all" ? "true" : "false"}
+              onClick={() => setTypeFilter("all")}
+            >
+              All types
+            </button>
+            <For each={ANNOTATION_TYPES}>
+              {(type) => (
+                <button
+                  type="button"
+                  role="radio"
+                  class="chip"
+                  data-tone={NOTE_TYPES[type].tone}
+                  aria-checked={typeFilter() === type ? "true" : "false"}
+                  onClick={() => setTypeFilter(type)}
+                >
+                  {NOTE_TYPES[type].label}
+                </button>
+              )}
+            </For>
+          </div>
+        </div>
+
+        <ErrorText>{resetting.error()}</ErrorText>
+
+        <Show
+          when={filtered().length > 0}
+          fallback={
+            <Empty title="No matching flashcards">
+              <p class="muted">Try clearing a filter or search term.</p>
+            </Empty>
+          }
+        >
+          <ul class="list">
+            <For each={filtered()} keyed={(card) => card.id}>
+              {(card) => (
+                <DeckRow
+                  card={card()}
+                  now={now}
+                  resetting={resetting.busy() && resettingId() === card().id}
+                  onReset={() => reset(card().id)}
+                />
+              )}
+            </For>
+          </ul>
+        </Show>
+      </section>
+    </Show>
+  );
+}
+
+/** "Due now · 3 days · ease 2.50 · 2 reps" */
+function schedule(card: DeckCard, now: number): string {
+  const parts = [card.dueAt <= now ? "Due now" : `Due ${formatDueIn(card.dueAt, now)}`];
+  if (card.interval > 0) parts.push(formatInterval(card.interval));
+  parts.push(`ease ${card.ease.toFixed(2)}`);
+  if (card.repetitions > 0) parts.push(`${card.repetitions} reps`);
+  if (card.lapses > 0) parts.push(`${card.lapses} lapses`);
+  return parts.join(" · ");
+}
+
+function DeckRow(props: { card: DeckCard; now: number; resetting: boolean; onReset: () => void }) {
+  const note = () => props.card.annotation;
+  const type = () => NOTE_TYPES[note().type];
+  const stage = () => CARD_STAGE[cardStage(props.card)];
+  return (
+    <li class="list-row align-start deck-row">
+      <div class="list-main stack-sm">
+        <div class="row wrap">
+          <Badge tone={type().tone}>{type().label}</Badge>
+          <Badge tone={stage().tone}>{stage().label}</Badge>
+          <span class="muted small-print">
+            <a href={`/lessons/${props.card.lesson.id}`}>
+              {props.card.lesson.title || formatDate(props.card.lesson.startedAt)}
+            </a>
+            {` · ${schedule(props.card, props.now)}`}
+          </span>
+        </div>
+        <p class="deck-line">
+          <MarkedLine text={props.card.line.text} start={note().charStart} end={note().charEnd} />
+        </p>
+        <Show when={note().correction}>
+          {(correction) => (
+            <p class="small-print">
+              <strong>Say:</strong> “{correction()}”
+            </p>
+          )}
+        </Show>
+        <Show when={note().note}>{(text) => <p class="muted small-print">{text()}</p>}</Show>
+      </div>
+      <Show when={props.card.lastReviewedAt !== null}>
+        <button
+          type="button"
+          class="button quiet small"
+          disabled={props.resetting}
+          title="Reset schedule so this card returns to today's queue"
+          onClick={() => props.onReset()}
+        >
+          {props.resetting ? "Resetting…" : "Reset"}
+        </button>
+      </Show>
+    </li>
   );
 }

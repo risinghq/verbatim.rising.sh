@@ -1,3 +1,4 @@
+import { For, Show } from "solid-js";
 import { MAX_CORRECTION_LENGTH, type AnnotationView, type LineView } from "@verbatim/contract";
 import { wordDiff } from "../lib/wordDiff";
 
@@ -15,43 +16,47 @@ export function proposedWording(value: string, noted: string): string | null {
 }
 
 /** The "Better wording" field, prefilled with the noted words, with a live diff once it changes. */
-export function CorrectionField(props: { noted: string; value: string; onChange: (value: string) => void }) {
-  const proposed = proposedWording(props.value, props.noted);
+export function CorrectionField(props: { noted: string; value: string; onInput: (value: string) => void }) {
   return (
-    <div className="stack-sm">
-      <label className="field">
+    <div class="stack-sm">
+      <label class="field">
         <span>Better wording</span>
         <textarea
-          className="input"
+          class="input"
           rows={2}
-          maxLength={MAX_CORRECTION_LENGTH}
+          maxlength={MAX_CORRECTION_LENGTH}
           value={props.value}
-          onChange={(event) => props.onChange(event.target.value)}
+          onInput={(event) => props.onInput(event.currentTarget.value)}
         />
       </label>
-      {proposed ? (
-        <WordDiff from={props.noted} to={proposed} />
-      ) : (
-        <span className="muted">
-          Rewrite the words to propose a change. Left as is, the note proposes none.
-        </span>
-      )}
+      <Show
+        when={proposedWording(props.value, props.noted)}
+        fallback={
+          <span class="muted">
+            Rewrite the words to propose a change. Left as is, the note proposes none.
+          </span>
+        }
+      >
+        {(proposed) => <WordDiff from={props.noted} to={proposed()} />}
+      </Show>
     </div>
   );
 }
 
 export function WordDiff(props: { from: string; to: string }) {
   return (
-    <span className="word-diff">
-      {wordDiff(props.from, props.to).map((piece, index) =>
-        piece.kind === "added" ? (
-          <ins key={index}>{piece.text}</ins>
-        ) : piece.kind === "removed" ? (
-          <del key={index}>{piece.text}</del>
-        ) : (
-          piece.text
-        ),
-      )}
+    <span class="word-diff">
+      <For each={wordDiff(props.from, props.to)}>
+        {(piece) =>
+          piece.kind === "added" ? (
+            <ins>{piece.text}</ins>
+          ) : piece.kind === "removed" ? (
+            <del>{piece.text}</del>
+          ) : (
+            piece.text
+          )
+        }
+      </For>
     </span>
   );
 }
