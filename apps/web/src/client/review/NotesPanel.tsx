@@ -7,6 +7,7 @@ import {
   type Review,
 } from "@verbatim/contract";
 import { api, errorMessage } from "../lib/api";
+import { downloadBlob } from "../lib/download";
 import { NOTE_TYPES } from "../lib/labels";
 import { Badge, Empty, ErrorText, MarkedLine } from "../ui";
 import { CorrectionField, noteRange, notedText, proposedWording, WordDiff } from "./Correction";
@@ -65,14 +66,7 @@ function LessonAnkiExport({ lessonId, title }: { lessonId: string; title: string
         .toLowerCase()
         .replaceAll(/[^a-z0-9]+/gu, "-")
         .replaceAll(/^-|-$/gu, "");
-      const href = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = href;
-      link.download = `verbatim-${slug || "lesson"}.apkg`;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(href), 10_000);
+      downloadBlob(blob, `verbatim-${slug || "lesson"}.apkg`);
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {

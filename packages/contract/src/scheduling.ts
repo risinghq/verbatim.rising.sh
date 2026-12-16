@@ -1,4 +1,4 @@
-/** SM-2 spaced repetition. A card's state changes only through a grade. */
+/** SM-2 spaced repetition. A card's state changes only through a grade or a reset. */
 
 export const DAY_MS = 86_400_000;
 export const INITIAL_EASE = 2.5;

@@ -10,6 +10,7 @@ import {
   RUBRIC_DIMENSIONS,
   RUBRIC_RATINGS,
   TOPICS,
+  type Grade,
 } from "@verbatim/contract";
 import {
   checkModelTake,
@@ -63,7 +64,6 @@ import {
 import { checkPractice, MAX_PRACTICE_BYTES, removePractice, savePractice, servePractice } from "../practice";
 import { checkRetry, MAX_RETRY_BYTES, removeRetry, saveRetry, serveRetry } from "../retries";
 import { getReview } from "../review";
-import type { Grade } from "../scheduling";
 import { cancelRun, confirmSuggestion, dismissSuggestion, serveRunWords, startRun } from "../scoring";
 import { endSession, requireSession, requireUser, type AppEnv } from "../session";
 import { renameUser } from "../users";

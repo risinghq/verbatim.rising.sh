@@ -11,7 +11,8 @@ function loadSql(): Promise<SqlJsStatic> {
 
 const fetchBrowserAudio: AudioFetcher = async (url) => {
   const res = await fetch(url, { credentials: "same-origin" });
-  if (!res.ok) return null;
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error("Could not load a model recording, so nothing was exported. Try again.");
   return {
     bytes: new Uint8Array(await res.arrayBuffer()),
     contentType: res.headers.get("Content-Type"),

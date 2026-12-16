@@ -222,4 +222,46 @@ describe("Anki .apkg builder", () => {
       reopened.close();
     }
   });
+
+  it("exports a due date in whole days at any hour of the day", async () => {
+    const { student, pronId } = await setupDeck();
+    const sql = await loadTestSql();
+    const { cards } = await student.call<CardDeck>("/api/cards");
+    const card = cards.find((entry) => entry.annotation.id === pronId)!;
+
+    for (const hour of [0, 3, 4, 11, 13, 23]) {
+      const now = Date.UTC(2030, 0, 10, hour, 30);
+      vi.setSystemTime(now);
+      const { bytes } = await packAnkiApkg(
+        sql,
+        [{ ...card, interval: 16, repetitions: 3, lastReviewedAt: now, dueAt: now + 16 * DAY_MS }],
+        { preserveSchedule: true },
+      );
+      const db = new sql.Database(unzipSync(bytes)["collection.anki2"]);
+      try {
+        const [crt] = db.exec("SELECT crt FROM col")[0]!.values[0]!;
+        const [due] = db.exec("SELECT due FROM cards")[0]!.values[0]!;
+        const sinceDayStart = now - Number(crt) * 1000;
+        expect(due).toBe(16);
+        expect(sinceDayStart).toBeGreaterThanOrEqual(0);
+        expect(sinceDayStart).toBeLessThan(DAY_MS);
+      } finally {
+        db.close();
+      }
+    }
+  });
+
+  it("stops the export when a recording fails to load", async () => {
+    const { tutor, student, pronId } = await setupDeck();
+    await tutor.send(`/api/annotations/${pronId}/model?durationMs=2000`, {
+      method: "PUT",
+      raw: { body: audioBytes(256), type: "audio/webm;codecs=opus" },
+    });
+    const { cards } = await student.call<CardDeck>("/api/cards");
+    const sql = await loadTestSql();
+
+    await expect(
+      packAnkiApkg(sql, cards, { fetchAudio: () => Promise.reject(new Error("offline")) }),
+    ).rejects.toThrow("offline");
+  });
 });
