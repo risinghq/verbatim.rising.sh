@@ -1,5 +1,5 @@
 import { createMemo, createSignal, Errored, For, Loading, Match, refresh, Show, Switch } from "solid-js";
-import { useNavigate, useParams, useSearchParams } from "@solidjs/router";
+import { useLocation, useNavigate, useParams } from "@solidjs/router";
 import { MAX_TITLE_LENGTH, type Review } from "@verbatim/contract";
 import { removePlan, renameLesson, review as loadReview } from "../../data/lessons";
 import { errorMessage } from "../../lib/api";
@@ -172,9 +172,9 @@ function LessonReview(props: { review: Review; reload: () => void }) {
 
   const player = createPlayer(() => props.review.audio);
   // The line a search result links to with ?line=, or the first one.
-  const [search] = useSearchParams();
+  const location = useLocation();
   const linked = createMemo(() => {
-    const id = search.line;
+    const id = new URLSearchParams(location.search).get("line");
     return Math.max(
       0,
       lines().findIndex((line) => line.id === id),

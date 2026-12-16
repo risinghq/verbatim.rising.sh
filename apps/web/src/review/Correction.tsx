@@ -46,16 +46,18 @@ export function CorrectionField(props: { noted: string; value: string; onInput: 
 export function WordDiff(props: { from: string; to: string }) {
   return (
     <span class="word-diff">
-      <For each={wordDiff(props.from, props.to)}>
-        {(piece) =>
-          piece.kind === "added" ? (
-            <ins>{piece.text}</ins>
-          ) : piece.kind === "removed" ? (
-            <del>{piece.text}</del>
-          ) : (
-            piece.text
-          )
-        }
+      <For each={wordDiff(props.from, props.to)} keyed={false}>
+        {(piece) => (
+          <>
+            {piece().kind === "added" ? (
+              <ins>{piece().text}</ins>
+            ) : piece().kind === "removed" ? (
+              <del>{piece().text}</del>
+            ) : (
+              piece().text
+            )}
+          </>
+        )}
       </For>
     </span>
   );

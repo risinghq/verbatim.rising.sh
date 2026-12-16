@@ -39,7 +39,8 @@ export function PlayerBar(props: {
   const update = (event: Event) => {
     const ms = props.player.position();
     setPositionMs(ms);
-    if (!props.follow || (event.currentTarget as HTMLAudioElement).paused) return;
+    // A line's clip starts in the padding before it, which is the previous line's time.
+    if (!props.follow || !listening() || (event.currentTarget as HTMLAudioElement).paused) return;
     const index = lineAt(props.lines, ms + props.player.offsetMs());
     if (index < 0 || index === reported) return;
     reported = index;

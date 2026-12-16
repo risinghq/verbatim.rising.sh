@@ -94,7 +94,8 @@ function TranscriptLine(props: TranscriptProps & { line: LineView; index: number
   // The keys move the current line, so it has to stay on screen.
   createEffect(
     () => (isCurrent() ? row() : undefined),
-    (element) => element?.scrollIntoView({ block: "nearest" }),
+    // Chrome returns a promise here, and Solid throws when an effect returns anything but a cleanup.
+    (element) => void element?.scrollIntoView({ block: "nearest" }),
   );
 
   return (
@@ -120,10 +121,10 @@ function TranscriptLine(props: TranscriptProps & { line: LineView; index: number
         </button>
         <LineText review={props.review} line={props.line} />
         <span class="line-tools">
-          <For each={lineNotes()}>
+          <For each={lineNotes()} keyed={(note) => note.id}>
             {(note) => (
-              <Badge tone={NOTE_TYPES[note.type].tone} title={note.note || undefined}>
-                {NOTE_TYPES[note.type].label}
+              <Badge tone={NOTE_TYPES[note().type].tone} title={note().note || undefined}>
+                {NOTE_TYPES[note().type].label}
               </Badge>
             )}
           </For>
@@ -186,12 +187,18 @@ function LineText(props: { review: Review; line: LineView }) {
   );
   return (
     <p class="line-text" data-line={props.line.id}>
-      <For each={pieces()}>
-        {(piece) => {
-          if (piece.tone === null) return piece.text;
-          if (piece.tone === "suggested") return <mark class="suggested">{piece.text}</mark>;
-          return <mark data-tone={piece.tone}>{piece.text}</mark>;
-        }}
+      <For each={pieces()} keyed={false}>
+        {(piece) => (
+          <>
+            {piece().tone === null ? (
+              piece().text
+            ) : piece().tone === "suggested" ? (
+              <mark class="suggested">{piece().text}</mark>
+            ) : (
+              <mark data-tone={piece().tone ?? undefined}>{piece().text}</mark>
+            )}
+          </>
+        )}
       </For>
     </p>
   );
