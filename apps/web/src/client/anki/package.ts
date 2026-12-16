@@ -5,8 +5,14 @@ import { ANKI_CARD_CSS, ankiAudioFilename, formatAnkiNote, type AnkiFormatOption
 
 const MODEL_ID = 1_704_067_200_100;
 const FIELD_SEP = "\x1f";
+/** Anki starts a new day at 4am local time and counts due dates in those days. */
+const ANKI_ROLLOVER_MS = 4 * 3_600_000;
 const encoder = new TextEncoder();
 
+/**
+ * Resolves to null when the recording no longer exists. Any other failure must
+ * throw: a note packed without its clip erases the clip when Anki re-imports it.
+ */
 export type AudioFetcher = (url: string) => Promise<{ bytes: Uint8Array; contentType: string | null } | null>;
 
 export type PackApkgOptions = AnkiFormatOptions & {
@@ -162,10 +168,12 @@ export async function packAnkiApkg(
   cards: DeckCard[],
   options: PackApkgOptions = {},
 ): Promise<{ bytes: Uint8Array; audioCount: number }> {
-  const db = new sql.Database();
   const nowMs = Date.now();
   const nowSec = Math.floor(nowMs / 1000);
-  const collectionDayStartSec = Math.floor(nowMs / DAY_MS) * (DAY_MS / 1000);
+  const dayOffsetMs = new Date(nowMs).getTimezoneOffset() * 60_000 + ANKI_ROLLOVER_MS;
+  const ankiDay = (ms: number) => Math.floor((ms - dayOffsetMs) / DAY_MS);
+  const today = ankiDay(nowMs);
+  const collectionDayStartSec = (today * DAY_MS + dayOffsetMs) / 1000;
 
   const mediaMap: Record<string, string> = {};
   const mediaFiles: Zippable = {};
@@ -201,17 +209,13 @@ export async function packAnkiApkg(
     const card = cards[i]!;
     let audioFilename: string | null = null;
     if (includeAudio && card.annotation.model && options.fetchAudio) {
-      try {
-        const fetched = await options.fetchAudio(card.annotation.model.url);
-        if (fetched) {
-          const ext = extensionForMime(fetched.contentType);
-          audioFilename = ankiAudioFilename(card.annotation.id, ext);
-          const key = String(audioIndex++);
-          mediaMap[key] = audioFilename;
-          mediaFiles[key] = [fetched.bytes, { level: 0 }];
-        }
-      } catch {
-        // Skip unreachable audio so the card text still exports cleanly.
+      const fetched = await options.fetchAudio(card.annotation.model.url);
+      if (fetched) {
+        const ext = extensionForMime(fetched.contentType);
+        audioFilename = ankiAudioFilename(card.annotation.id, ext);
+        const key = String(audioIndex++);
+        mediaMap[key] = audioFilename;
+        mediaFiles[key] = [fetched.bytes, { level: 0 }];
       }
     }
 
@@ -231,6 +235,7 @@ export async function packAnkiApkg(
     options.onProgress?.(i + 1, cards.length);
   }
 
+  const db = new sql.Database();
   try {
     createSchema(db);
 
@@ -305,9 +310,7 @@ export async function packAnkiApkg(
       const factor = preserve ? Math.round(item.card.ease * 1000) : 2500;
       const reps = preserve ? item.card.repetitions : 0;
       const lapses = preserve ? item.card.lapses : 0;
-      const due = preserve
-        ? Math.max(0, Math.round((item.card.dueAt - collectionDayStartSec * 1000) / DAY_MS))
-        : i + 1;
+      const due = preserve ? Math.max(0, ankiDay(item.card.dueAt) - today) : i + 1;
 
       insertCard.run([
         cardRowId,

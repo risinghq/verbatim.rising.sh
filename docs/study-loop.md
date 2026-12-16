@@ -55,6 +55,7 @@ reviewed card to its initial SM-2 state so it is due immediately.
 The **Anki** tab ([`AnkiPanel.tsx`](../apps/web/src/client/pages/AnkiPanel.tsx))
 exports flashcards as a one-way `.apkg` package
 ([`apkg.ts`](../apps/web/src/client/anki/apkg.ts),
+[`package.ts`](../apps/web/src/client/anki/package.ts),
 [`format.ts`](../apps/web/src/client/anki/format.ts)):
 
 - Built in the browser with `sql.js` (loaded on demand) and `fflate`, embedding
@@ -63,13 +64,20 @@ exports flashcards as a one-way `.apkg` package
   ease factor.
 - Each note gets a stable GUID derived from its card id so re-importing updates
   existing cards without duplicating them.
+- Anki applies an exported interval only the first time it imports a card, and
+  only with **Import any learning progress** ticked. Later imports update the
+  text and audio and keep Anki's own schedule.
+- Due dates are counted in Anki days, which start at 4am in the browser's time
+  zone.
+- A recording that no longer exists is left out. Any other failure to load one
+  stops the export, because re-importing a note without its clip would erase the
+  clip in Anki.
 - Individual lessons can also be exported from the lesson's **Notes** tab.
   Verbatim remains the sole owner of the study schedule.
 
 ## Scheduling
 
-[`scheduling.ts`](../packages/contract/src/scheduling.ts) implements SM-2
-(re-exported by [`scheduling.ts`](../apps/web/src/worker/scheduling.ts)):
+[`scheduling.ts`](../packages/contract/src/scheduling.ts) implements SM-2:
 
 - A pass (grade 3 or more) after zero passes schedules 1 day, after one pass 6
   days, and after that `round(interval × ease)`.

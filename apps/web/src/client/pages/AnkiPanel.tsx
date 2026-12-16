@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { CardDeck } from "@verbatim/contract";
 import { DEFAULT_ANKI_DECK } from "../anki/format";
 import { errorMessage } from "../lib/api";
+import { downloadBlob } from "../lib/download";
 import { count } from "../lib/format";
 import { Empty, ErrorText } from "../ui";
 
@@ -21,17 +22,6 @@ function writeStorage(key: string, value: string) {
   } catch {
     // Ignore storage errors in private browsing.
   }
-}
-
-function triggerDownload(blob: Blob, filename: string) {
-  const href = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = href;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(href), 10_000);
 }
 
 export function AnkiPanel({ deck }: { deck: CardDeck }) {
@@ -65,7 +55,7 @@ export function AnkiPanel({ deck }: { deck: CardDeck }) {
         onProgress: (done, total) => setStatus(`Packing ${done} of ${total}…`),
       });
       const day = new Date().toISOString().slice(0, 10);
-      triggerDownload(blob, `verbatim-${day}.apkg`);
+      downloadBlob(blob, `verbatim-${day}.apkg`);
       setStatus(
         audioCount > 0
           ? `Downloaded ${count(deck.cards.length, "card")} with ${count(audioCount, "audio clip")}.`
@@ -131,6 +121,12 @@ export function AnkiPanel({ deck }: { deck: CardDeck }) {
           />
           <span>Carry over current SM-2 intervals and ease factors</span>
         </label>
+        {preserveSchedule && (
+          <p className="muted small-print">
+            Tick “Import any learning progress” when you import the file. Intervals carry over only the first
+            time a card is imported. After that, Anki keeps its own schedule.
+          </p>
+        )}
       </div>
 
       <div className="row wrap">

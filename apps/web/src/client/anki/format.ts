@@ -1,24 +1,7 @@
-import type { AnnotationType, DeckCard } from "@verbatim/contract";
+import type { DeckCard } from "@verbatim/contract";
+import { CARD_PROMPTS, NOTE_TYPES } from "../lib/labels";
 
 export const DEFAULT_ANKI_DECK = "Verbatim";
-
-const NOTE_LABELS: Record<AnnotationType, string> = {
-  pronunciation: "Pronunciation",
-  grammar: "Grammar",
-  "word-choice": "Word choice",
-  filler: "Filler",
-  "interview-structure": "Interview structure",
-  technical: "Technical",
-};
-
-const PROMPTS: Record<AnnotationType, string> = {
-  pronunciation: "Say the highlighted words cleanly.",
-  grammar: "Fix the grammar in this sentence.",
-  "word-choice": "Phrase this more naturally.",
-  filler: "Say this smoothly without fillers.",
-  "interview-structure": "Restructure how you framed this answer.",
-  technical: "Tighten the technical explanation.",
-};
 
 export type AnkiFormatOptions = {
   /** Root deck name in Anki. Defaults to "Verbatim". */
@@ -98,8 +81,8 @@ export function formatAnkiNote(
   card: DeckCard,
   options: AnkiFormatOptions & { audioFilename?: string | null } = {},
 ): AnkiNoteFields {
-  const label = NOTE_LABELS[card.annotation.type];
-  const prompt = PROMPTS[card.annotation.type];
+  const { label } = NOTE_TYPES[card.annotation.type];
+  const prompt = CARD_PROMPTS[card.annotation.type];
   const lineHtml = formatLineHtml(card.line.text, card.annotation.charStart, card.annotation.charEnd);
 
   const front = [
@@ -149,7 +132,7 @@ export const ANKI_CARD_CSS = `.card {
   padding: 20px;
   text-align: left;
 }
-.nightMode .card {
+.card.nightMode {
   color: #e6edf3;
   background: #161b22;
 }
