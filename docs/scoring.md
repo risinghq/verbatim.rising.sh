@@ -46,17 +46,13 @@ bunx wrangler secret put OPENPRONOUNCE_SECRET  # Modal proxy token secret
 
 The lesson's tutor starts a run on a `ready` lesson that has a recording. It is
 never automatic, because Replicate bills each run. One run per lesson can be
-active at a time.
-
-```http
-POST /api/lessons/:id/runs    → 201, the run
-POST /api/runs/:id/cancel     → { status }
-```
+active at a time. The server functions `startRun` and `cancelRun` in
+[`data/scoring.ts`](../apps/web/src/data/scoring.ts) start and cancel a run.
 
 ```text
-POST /api/lessons/:id/runs ──▶ queue: submit-run ──▶ Replicate
-                                                      │ fetches  GET /scoring/audio
-                                                      ▼
+startRun ──▶ queue: submit-run ──▶ Replicate
+                                    │ fetches  GET /scoring/audio
+                                    ▼
   suggestions, words.json ◀── saveResults ◀── POST /scoring/whisperx
 ```
 
@@ -66,7 +62,7 @@ POST /api/lessons/:id/runs ──▶ queue: submit-run ──▶ Replicate
    gets 409.
 2. `submitRun` moves the run to `transcribing` and creates a Replicate
    prediction on the model version pinned as `WHISPERX_VERSION` in
-   [`scoring.ts`](../apps/web/src/worker/scoring.ts). The input is `audio_file`
+   [`scoring.ts`](../apps/web/src/server/scoring.ts). The input is `audio_file`
    (a run-scoped URL to `/scoring/audio`), `language: "en"`,
    `align_output: true` and `diarization: false`, with the callback as webhook
    for the `completed` event. It sends `Cancel-After: 15m`.
@@ -83,14 +79,14 @@ minutes fails with "The analysis did not report back within 30 minutes".
 Canceling fails the run with "Canceled" and sends a `cancel-prediction` job to
 stop Replicate.
 
-`GET /api/lessons/:id` gives the tutor the latest run, the pending drafts
+The server function `review` gives the tutor the latest run, the pending drafts
 (lowest confidence first), and counts of confirmed and dismissed ones
-([`review.ts`](../apps/web/src/worker/review.ts)). The student gets no run or
+([`review.ts`](../apps/web/src/server/review.ts)). The student gets no run or
 drafts.
 
 ### Which words become drafts
 
-`flagWords` in [`scoring.ts`](../apps/web/src/worker/scoring.ts) keeps a word
+`flagWords` in [`scoring.ts`](../apps/web/src/server/scoring.ts) keeps a word
 when:
 
 - it has both a `start` time and an alignment `score`, and the score is below
@@ -122,22 +118,17 @@ Times are on the lesson clock (`audioOffsetMs` added). A word WhisperX did not
 place takes the previous word's end, and its `score` is null; a word without an
 `end` ends at its start.
 
-`GET /api/lessons/:id` gives both members `heardWordsUrl`, the
-`/api/runs/<runId>/words` URL of the latest complete run that has words, or
-null. The Reading tab marks passages from it
-([lessons.md](lessons.md#reading-review)). Uploading a new recording deletes the
-lesson's word files and clears `words_key`, because their times belong to the
-old recording.
+`review` gives both members `heardWordsUrl`, the `/api/runs/<runId>/words` URL
+of the latest complete run that has words, or null. The Reading tab marks
+passages from it ([lessons.md](lessons.md#reading-review)). Uploading a new
+recording deletes the lesson's word files and clears `words_key`, because their
+times belong to the old recording.
 
 ### Reviewing drafts
 
 Drafts live in `suggestions` with status `pending`. Nothing a model produces is
-written to `annotations` until a tutor confirms it.
-
-```http
-POST /api/suggestions/:id/confirm   { note?, type? }   → 201, { id }
-POST /api/suggestions/:id/dismiss                       → 204
-```
+written to `annotations` until a tutor confirms it. The server functions are
+`confirmSuggestion` and `dismissSuggestion`.
 
 - **Confirm** inserts an annotation with `source: "auto"`, authored by the
   confirming tutor, and creates its review card. The note and type default to
@@ -157,8 +148,8 @@ token = HMAC-SHA256(SCORING_CALLBACK_SECRET, "<purpose>:<runId>")   # hex
 ```
 
 `purpose` is `audio` or `callback`. `authorizeRun` in
-[`scoring.ts`](../apps/web/src/worker/scoring.ts) checks the token before
-[`routes/scoring.ts`](../apps/web/src/worker/routes/scoring.ts) reads a body or
+[`scoring.ts`](../apps/web/src/server/scoring.ts) checks the token before either
+route in [`routes/scoring/`](../apps/web/src/routes/scoring) reads a body or
 loads a row:
 
 | Status | Cause                                                     |
@@ -181,9 +172,9 @@ the run on, and a late or repeated delivery gets 200 and changes nothing.
 ## Retry and practice scoring
 
 Saving a take sends a job when `OPENPRONOUNCE_URL` is set: `score-retry` for a
-retry, run by `scoreRetry` in [`retries.ts`](../apps/web/src/worker/retries.ts),
+retry, run by `scoreRetry` in [`retries.ts`](../apps/web/src/server/retries.ts),
 and `score-practice` for a practice take on a reading, run by `scorePractice` in
-[`practice.ts`](../apps/web/src/worker/practice.ts).
+[`practice.ts`](../apps/web/src/server/practice.ts).
 
 1. The expected text is what the student was asked to say. For a retry on a note
    with a correction it is the correction. Otherwise, for a note anchored to a
@@ -191,7 +182,7 @@ and `score-practice` for a practice take on a reading, run by `scorePractice` in
    the whole line. For a practice take it is the reading part it reads. A take
    whose expected text is empty or longer than 600 characters is not scored, and
    neither is a take on a topic.
-2. `readPronunciation` in [`pronounce.ts`](../apps/web/src/worker/pronounce.ts)
+2. `readPronunciation` in [`pronounce.ts`](../apps/web/src/server/pronounce.ts)
    posts one multipart request to `<OPENPRONOUNCE_URL>/pronunciation` with
    `file` (the take, as `take.webm`), `expected_text` and `lang=en`, adding
    `Modal-Key` and `Modal-Secret` when both are set.

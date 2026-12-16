@@ -10,7 +10,7 @@ microphone.
 `/questions` lists every question, newest first, with the number of tagged
 answers that cite it. A field filters the list by text, tag or topic. The tutor
 can create, edit and delete questions. The student sees the same list without
-the controls ([`Questions.tsx`](../apps/web/src/client/pages/Questions.tsx)).
+the controls ([`routes/questions.tsx`](../apps/web/src/routes/questions.tsx)).
 
 | Field        | Values                                                                |
 | ------------ | --------------------------------------------------------------------- |
@@ -20,11 +20,11 @@ the controls ([`Questions.tsx`](../apps/web/src/client/pages/Questions.tsx)).
 | `tags`       | At most 8 tags of at most 32 characters. Lowercased and deduplicated. |
 
 A question that a segment cites cannot be deleted. The error names how many
-segments use it; untag them first. The routes are `GET /api/questions`,
-`POST /api/questions`, `PATCH /api/questions/:id` and
-`DELETE /api/questions/:id`. The writes are in
-[`interview.ts`](../apps/web/src/worker/interview.ts) and require
-`role === "tutor"`.
+segments use it; untag them first. The server functions are `questions`,
+`addQuestion`, `editQuestion` and `removeQuestion`, in
+[`data/interview.ts`](../apps/web/src/data/interview.ts) with the others on this
+page. The writes are in [`interview.ts`](../apps/web/src/server/interview.ts)
+and require `role === "tutor"`.
 
 ## Tagging an answer
 
@@ -36,7 +36,7 @@ segments use it; untag them first. The routes are `GET /api/questions`,
    `/questions` instead.
 3. The tagged lines carry an accent rule on their left, and the **Interview**
    tab's count goes up
-   ([`InterviewPanel.tsx`](../apps/web/src/client/review/InterviewPanel.tsx)).
+   ([`InterviewPanel.tsx`](../apps/web/src/review/InterviewPanel.tsx)).
 
 Segments cannot overlap, because one run of lines answers one question. A tag
 that crosses an existing segment is refused. A selection inside one line opens
@@ -45,10 +45,9 @@ and **Remove answer** deletes the segment and its rubric after a confirmation.
 
 A segment (`segments`) stores its first and last line ids and the `order` of
 each. `order` never changes after a line is written, so the cached bounds stay
-valid. `POST /api/lessons/:id/segments` takes `questionId`, `startLineId` and
-`endLineId` in either order and normalizes them. `PATCH /api/segments/:id`
-retags or moves a segment; a move needs both lines. `DELETE /api/segments/:id`
-removes it.
+valid. `addSegment` takes `questionId`, `startLineId` and `endLineId`, with the
+two lines in either order, and normalizes them. `editSegment` retags or moves a
+segment, and a move needs both lines. `removeSegment` removes it.
 
 ## Rubric feedback
 
@@ -65,12 +64,11 @@ Each takes a rating, **Strong**, **Developing** or **Needs work** (`strong`,
 `developing`, `needs-work`), and an optional note of at most 1000 characters.
 Clicking the selected rating clears it. A blank dimension means "not assessed".
 
-**Save rubric** sends `PUT /api/segments/:id/rubric`, which replaces the whole
-rubric, so a dimension cleared in the form is stored empty. A save with nothing
-in any dimension is refused. **Clear rubric**
-(`DELETE /api/segments/:id/rubric`) is how feedback goes away and keeps the
-segment. The rubric is a column of its segment. The student sees every segment
-and every dimension read-only, or "Not scored yet."
+**Save rubric** calls `saveRubric`, which replaces the whole rubric, so a
+dimension cleared in the form is stored empty. A save with nothing in any
+dimension is refused. **Clear rubric** (`removeRubric`) is how feedback goes
+away and keeps the segment. The rubric is a column of its segment. The student
+sees every segment and every dimension read-only, or "Not scored yet."
 
 ## Access
 

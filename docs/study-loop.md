@@ -3,7 +3,8 @@
 Every note a tutor or student writes becomes a card in the student's review
 queue. `/review` shows one due card at a time. `/trends` aggregates the pair's
 lessons. Both people can open both pages, and the queue is the student's either
-way. Neither page needs the extension.
+way. Neither page needs the extension. The server functions behind `/review` are
+in [`data/study.ts`](../apps/web/src/data/study.ts).
 
 ## Reviewing a card
 
@@ -12,7 +13,7 @@ way. Neither page needs the extension.
 A card in **Study** shows the note's type, its stage (`New`, `Learning` or
 `Mature`), the lesson it came from and who wrote it, and the flagged line with
 the marked word range if the note had one
-([`Queue.tsx`](../apps/web/src/client/pages/Queue.tsx)). When multiple note
+([`routes/review.tsx`](../apps/web/src/routes/review.tsx)). When multiple note
 types are due, filter chips narrow the session to one type.
 
 1. **Play original** plays the clip from that card's lesson recording, with the
@@ -39,24 +40,24 @@ types are due, filter chips narrow the session to one type.
 
 The shortcuts are ignored while typing in a field or a select, when a modifier
 key is held, and for `space` or `Enter` on a focused button
-([`useKeys.ts`](../apps/web/src/client/lib/useKeys.ts)).
+([`keys.ts`](../apps/web/src/lib/keys.ts)).
 
 ## Deck browser
 
-The **Deck** tab (`GET /api/cards`,
-[`DeckPanel.tsx`](../apps/web/src/client/pages/DeckPanel.tsx)) lists every card
-in the student's queue—due and upcoming—with counts for due, new, learning and
-mature cards (21+ day interval). Cards can be searched and filtered by schedule
-or note type. Clicking **Reset** (`POST /api/cards/:id/reset`) returns a
-reviewed card to its initial SM-2 state so it is due immediately.
+The **Deck** tab (`deck`,
+[`DeckPanel.tsx`](../apps/web/src/study/DeckPanel.tsx)) lists every card in the
+student's queue—due and upcoming—with counts for due, new, learning and mature
+cards (21+ day interval). Cards can be searched and filtered by schedule or note
+type. Clicking **Reset** (`resetCard`) returns a reviewed card to its initial
+SM-2 state so it is due immediately.
 
 ## Anki export
 
-The **Anki** tab ([`AnkiPanel.tsx`](../apps/web/src/client/pages/AnkiPanel.tsx))
+The **Anki** tab ([`AnkiPanel.tsx`](../apps/web/src/study/AnkiPanel.tsx))
 exports flashcards as a one-way `.apkg` package
-([`apkg.ts`](../apps/web/src/client/anki/apkg.ts),
-[`package.ts`](../apps/web/src/client/anki/package.ts),
-[`format.ts`](../apps/web/src/client/anki/format.ts)):
+([`apkg.ts`](../apps/web/src/anki/apkg.ts),
+[`package.ts`](../apps/web/src/anki/package.ts),
+[`format.ts`](../apps/web/src/anki/format.ts)):
 
 - Built in the browser with `sql.js` (loaded on demand) and `fflate`, embedding
   a styled `Verbatim` note type, optional per-lesson subdecks, tutor model
@@ -89,7 +90,7 @@ exports flashcards as a one-way `.apkg` package
 - `dueAt` is the review time plus the interval in days.
 
 The four buttons map to SM-2 grades in
-[`labels.ts`](../apps/web/src/client/lib/labels.ts):
+[`labels.ts`](../apps/web/src/lib/labels.ts):
 
 | Button | Key | Grade | Ease change |
 | ------ | --- | ----- | ----------- |
@@ -98,17 +99,17 @@ The four buttons map to SM-2 grades in
 | Good   | `3` | 4     | 0           |
 | Easy   | `4` | 5     | +0.10       |
 
-A failed card comes back the next day. There are no same-day learning steps.
-`POST /api/cards/:id/grade` accepts the full SM-2 range 0 to 5; the UI sends 2
-to 5. The **Again** button uses grade 2: it stays in SM-2's failure band without
-the larger ease penalty of grade 0.
+A failed card comes back the next day. There are no same-day learning steps. The
+server function `grade` accepts the full SM-2 range 0 to 5; the UI sends 2 to 5.
+The **Again** button uses grade 2: it stays in SM-2's failure band without the
+larger ease penalty of grade 0.
 
 ## Card lifecycle
 
 - **Creation.** `createAnnotation` writes the note and its `cards` row in one D1
   batch. `confirmSuggestion` does the same for a confirmed suggestion. Both
   build the statements with `insertAnnotation`
-  ([`annotations.ts`](../apps/web/src/worker/annotations.ts)). A new card is due
+  ([`annotations.ts`](../apps/web/src/server/annotations.ts)). A new card is due
   immediately.
 - **Editing.** `updateAnnotation` changes a note's text or type and leaves its
   card's schedule alone.
@@ -119,8 +120,8 @@ the larger ease penalty of grade 0.
 
 A retry is a row in `retries`, separate from the lesson audio. The browser
 records with `getUserMedia` and `MediaRecorder`
-([`useMicRecorder.ts`](../apps/web/src/client/lib/useMicRecorder.ts)). This is
-the website's own microphone permission, unrelated to the extension's.
+([`recorder.ts`](../apps/web/src/lib/recorder.ts)). This is the website's own
+microphone permission, unrelated to the extension's.
 
 - **Container.** The recorder uses the first type the browser supports from
   `audio/webm;codecs=opus`, `audio/webm`, `audio/ogg;codecs=opus`, `audio/mp4`.
@@ -128,9 +129,9 @@ the website's own microphone permission, unrelated to the extension's.
 - **Duration.** It is measured while recording and sent with the upload, since
   `MediaRecorder` writes WebM without one.
 - **Upload.** `POST /api/cards/:id/retries?durationMs=` with the take as the
-  body returns 201 and the retry's id. `DELETE /api/retries/:id` removes it.
+  body returns 201 and the retry's id. `removeRetry` removes it.
 - **Limits.** The recorder stops itself at 60 seconds.
-  [`checkRetry`](../apps/web/src/worker/retries.ts) refuses a duration that is
+  [`checkRetry`](../apps/web/src/server/retries.ts) refuses a duration that is
   not positive or exceeds 120 seconds, and a card holds at most 20 takes. A take
   is at most 10 MB. Every check runs before the body is read, so a refused take
   stores nothing.
@@ -147,8 +148,8 @@ the website's own microphone permission, unrelated to the extension's.
 
 ## Trends
 
-`GET /api/trends` ([`trends.ts`](../apps/web/src/worker/trends.ts)) reads every
-transcript line and note of the pair's lessons and writes nothing.
+The server function `trends` ([`trends.ts`](../apps/web/src/server/trends.ts))
+reads every transcript line and note of the pair's lessons and writes nothing.
 
 - **Words per minute.** All transcribed words over the time from the lesson
   start to the end of the last caption (the last line's `endMs`). A lesson with

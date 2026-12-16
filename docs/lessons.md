@@ -1,38 +1,41 @@
 # Reviewing a lesson
 
 `/` lists the pair's lessons
-([`Lessons.tsx`](../apps/web/src/client/pages/Lessons.tsx)). Planned lessons
-come first under **Up next**, oldest first, then past lessons, newest first.
-Each row shows the title or the date, the start time, the recording's length or
-"no audio", the agenda's topics and reading titles, how many notes it carries,
-and a status badge. Opening a lesson goes to `/lessons/<id>`
-([`ReviewPage.tsx`](../apps/web/src/client/review/ReviewPage.tsx)).
+([`routes/index.tsx`](../apps/web/src/routes/index.tsx)). Planned lessons come
+first under **Up next**, oldest first, then past lessons, newest first. Each row
+shows the title or the date, the start time, the recording's length or "no
+audio", the agenda's topics and reading titles, how many notes it carries, and a
+status badge. Opening a lesson goes to `/lessons/<id>`
+([`routes/lessons/[id].tsx`](../apps/web/src/routes/lessons/[id].tsx)).
 
 Lesson status is one of `planned`, `recording`, `processing`, `ready` and
 `incomplete`. See [capture.md](capture.md) for how a lesson reaches each.
 
+The server functions named below are in
+[`data/lessons.ts`](../apps/web/src/data/lessons.ts), and those for notes are in
+[`data/study.ts`](../apps/web/src/data/study.ts).
+
 ## Planning a lesson
 
-**Plan next lesson** on `/` calls `POST /api/lessons/plan` and opens the new
-plan. A plan holds a title and an agenda, and no recording. The next lesson the
-extension starts records into the pair's oldest plan, so the transcript lands
-next to its agenda ([capture.md](capture.md#how-it-works)).
+**Plan next lesson** on `/` calls `planLesson` and opens the new plan. A plan
+holds a title and an agenda, and no recording. The next lesson the extension
+starts records into the pair's oldest plan, so the transcript lands next to its
+agenda ([capture.md](capture.md#how-it-works)).
 
 - **Title.** Either person renames a lesson, planned or past, with
-  `PATCH /api/lessons/:id`. A title is at most 120 characters. A blank title
-  clears it, and the lesson shows its date instead.
+  `renameLesson`. A title is at most 120 characters. A blank title clears it,
+  and the lesson shows its date instead.
 - **Agenda.** Either person adds items, before the lesson or after it
-  ([`agenda.ts`](../apps/web/src/worker/agenda.ts),
-  [`AgendaPanel.tsx`](../apps/web/src/client/review/AgendaPanel.tsx)). An item
-  is a **topic** of at most 300 characters, or a **reading**: a title and the
-  passage the student reads aloud, at most 6000 characters. A lesson holds at
-  most 30 items. Both people see every item; only its author edits or removes
-  it. The routes are `POST /api/lessons/:id/agenda`, `PATCH /api/agenda/:id` and
-  `DELETE /api/agenda/:id`.
+  ([`agenda.ts`](../apps/web/src/server/agenda.ts),
+  [`AgendaPanel.tsx`](../apps/web/src/review/AgendaPanel.tsx)). An item is a
+  **topic** of at most 300 characters, or a **reading**: a title and the passage
+  the student reads aloud, at most 6000 characters. A lesson holds at most 30
+  items. Both people see every item; only its author edits or removes it. The
+  server functions are `addAgendaItem`, `editAgendaItem` and `removeAgendaItem`.
 - **Practice takes.** Either person records takes on an item at home
-  ([`practice.ts`](../apps/web/src/worker/practice.ts),
-  [`Takes.tsx`](../apps/web/src/client/review/Takes.tsx)). A topic take is free
-  speech and is not scored. A reading is split by `readingParts` in
+  ([`practice.ts`](../apps/web/src/server/practice.ts),
+  [`Takes.tsx`](../apps/web/src/review/Takes.tsx)). A topic take is free speech
+  and is not scored. A reading is split by `readingParts` in
   [`packages/contract`](../packages/contract/src/index.ts) into paragraphs, and
   a paragraph longer than 600 characters into runs of whole sentences. A take
   reads one part, and its score is shown under that part
@@ -40,16 +43,16 @@ next to its agenda ([capture.md](capture.md#how-it-works)).
   longer matches the edited reading is listed under "Takes on an earlier
   version". `POST /api/agenda/:id/takes?durationMs=&part=` takes the audio as
   the body, at most 10 MB and 3 minutes, and `part` only for a reading. An item
-  holds at most 50 takes. `DELETE /api/practice/:id` removes a take. Deleting
-  the item or the plan deletes its takes and their audio.
-- **Deleting.** **Delete plan** calls `DELETE /api/lessons/:id`. Only a planned
-  lesson can be deleted; any other gets 409.
+  holds at most 50 takes. `removePractice` removes a take. Deleting the item or
+  the plan deletes its takes and their audio.
+- **Deleting.** **Delete plan** calls `removePlan`. Only a planned lesson can be
+  deleted; any other gets 409.
 
 ## Searching lessons
 
-The search box on `/` calls `GET /api/search?q=` once the query has two
-characters ([`search.ts`](../apps/web/src/worker/search.ts)). It matches the
-query literally, ignoring ASCII case, across the viewer's lessons:
+The search box on `/` calls `search` once the query has two characters
+([`search.ts`](../apps/web/src/server/search.ts)). It matches the query
+literally, ignoring ASCII case, across the viewer's lessons:
 
 | Kind     | Matches                                                               |
 | -------- | --------------------------------------------------------------------- |
@@ -83,39 +86,39 @@ count.
 
 In the composer, `Ctrl+Enter` saves and `Escape` closes. The shortcuts are
 ignored while typing in a field and when a modifier key is held
-([`useKeys.ts`](../apps/web/src/client/lib/useKeys.ts)).
+([`keys.ts`](../apps/web/src/lib/keys.ts)).
 
 ## Notes
 
 A note has one of six types, each with its own highlight colour:
 `pronunciation`, `grammar`, `word-choice`, `filler`, `interview-structure`,
 `technical`. The composer is `NoteComposer` in
-[`Transcript.tsx`](../apps/web/src/client/review/Transcript.tsx).
+[`Transcript.tsx`](../apps/web/src/review/Transcript.tsx).
 
 - A note anchors to a character range inside one line (`charStart`, `charEnd`),
   or to the whole line when it has none. Transcript text never changes after it
   is written, so ranges stay valid. A range that covers the whole line is stored
   as no range.
 - A note's text is optional and at most 2000 characters
-  ([`annotations.ts`](../apps/web/src/worker/annotations.ts)). The type, the
-  marked words and a correction can say enough on their own. The routes are
-  `POST /api/lessons/:id/annotations`, `PATCH /api/annotations/:id` (type, text
-  or correction; the anchor never moves) and `DELETE /api/annotations/:id`.
+  ([`annotations.ts`](../apps/web/src/server/annotations.ts)). The type, the
+  marked words and a correction can say enough on their own. The server
+  functions are `addNote`, `editNote` and `removeNote`. `editNote` changes the
+  type, the text or the correction, and the anchor never moves.
 - **Better wording.** The composer's second field starts as the marked words.
   Rewriting them proposes a correction of at most 600 characters, and the field
   shows the change as a word diff: added words green, removed words struck
   through. Left as is, the note proposes none. The notes panel shows a
   correction the same way, after "Better:", and its edit form changes it
-  ([`Correction.tsx`](../apps/web/src/client/review/Correction.tsx),
-  [`wordDiff.ts`](../apps/web/src/client/lib/wordDiff.ts)). A retry of a note
-  with a correction is scored against it; see [study-loop.md](study-loop.md).
+  ([`Correction.tsx`](../apps/web/src/review/Correction.tsx),
+  [`wordDiff.ts`](../apps/web/src/lib/wordDiff.ts)). A retry of a note with a
+  correction is scored against it; see [study-loop.md](study-loop.md).
 - **Model recording.** Under a note, its author can click **Record how to say
   it** and record the words as they should sound, up to 30 seconds. After a
   preview, **Keep recording** saves it, **Record again** replaces it and
   **Remove recording** deletes it. The other person sees a player only
-  ([`ModelTake.tsx`](../apps/web/src/client/review/ModelTake.tsx)). The routes
-  are `PUT`, `GET` and `DELETE /api/annotations/:id/model`; `PUT` takes the raw
-  audio body with `?durationMs=`, at most 3 MB.
+  ([`ModelTake.tsx`](../apps/web/src/review/ModelTake.tsx)).
+  `PUT /api/annotations/:id/model?durationMs=` takes the audio as the body, at
+  most 3 MB, and `GET` on the same path plays it. `removeModelTake` deletes it.
 - Both people see both people's notes. Only a note's author can edit or delete
   it. Deleting a note deletes its card, retries, model recording and their
   audio.
@@ -127,29 +130,28 @@ A note has one of six types, each with its own highlight colour:
 
 ## Playback
 
-`GET /api/lessons/:id` ([`review.ts`](../apps/web/src/worker/review.ts)) returns
-the transcript, notes and the audio URL `/api/lessons/:id/audio`
+The server function `review` ([`review.ts`](../apps/web/src/server/review.ts))
+returns the transcript, notes and the audio URL `/api/lessons/:id/audio`
 ([auth.md](auth.md#recording-audio)). The page downloads the recording once into
 a blob and plays every clip from it, so clicking through lines makes no further
 requests.
 
-- **Clip window.** [`clip.ts`](../apps/web/src/client/lib/clip.ts) maps a line's
+- **Clip window.** [`clip.ts`](../apps/web/src/lib/clip.ts) maps a line's
   `startMs` and `endMs` to audio time by subtracting `audioOffsetMs` and adds
   250 ms (`CLIP_PADDING_MS`) on each side. Meet stamps a caption when its text
   settles, so the padding keeps word onsets and endings inside the clip.
-- **Stopping.**
-  [`useClipPlayer.ts`](../apps/web/src/client/lib/useClipPlayer.ts) pauses at
-  the end of a clip from both `timeupdate` and a `requestAnimationFrame` loop,
-  because either can be delayed or suspended on its own.
+- **Stopping.** [`player.ts`](../apps/web/src/lib/player.ts) pauses at the end
+  of a clip from both `timeupdate` and a `requestAnimationFrame` loop, because
+  either can be delayed or suspended on its own.
 - **Duration.** WebM from `MediaRecorder` has no duration in its header, so the
   player uses `audioDurationMs` from the session. When the browser reports a
   non-finite duration, the player seeks far past the end once to make it scan
   the file, with a 3 second timeout.
 - **Whole recording.** The bar above the transcript
-  ([`PlayerBar.tsx`](../apps/web/src/client/review/PlayerBar.tsx)) plays the
-  recording on without stopping, from the playhead or from the current line. It
-  seeks, plays at 0.75×, 1× or 1.25×, and with **Follow** checked moves the
-  current line to the one being spoken. The speed applies to clips as well.
+  ([`PlayerBar.tsx`](../apps/web/src/review/PlayerBar.tsx)) plays the recording
+  on without stopping, from the playhead or from the current line. It seeks,
+  plays at 0.75×, 1× or 1.25×, and with **Follow** checked moves the current
+  line to the one being spoken. The speed applies to clips as well.
 - **Lines outside the recording.** If audio started late, the time button of an
   earlier line is disabled and reads "No audio for this line" on hover, instead
   of playing whatever is at second zero.
@@ -157,11 +159,11 @@ requests.
 ## Reading review
 
 The **Reading** tab compares each reading on the agenda with what the student
-said ([`ReadingPanel.tsx`](../apps/web/src/client/review/ReadingPanel.tsx),
-[`reading.ts`](../apps/web/src/client/lib/reading.ts)). It aligns the passage's
-words with the word alignment in
-[`align.ts`](../apps/web/src/client/lib/align.ts). Talk before and after the
-reading costs nothing. The words it aligns against come from one of two sources:
+said ([`ReadingPanel.tsx`](../apps/web/src/review/ReadingPanel.tsx),
+[`reading.ts`](../apps/web/src/lib/reading.ts)). It aligns the passage's words
+with the word alignment in [`align.ts`](../apps/web/src/lib/align.ts). Talk
+before and after the reading costs nothing. The words it aligns against come
+from one of two sources:
 
 - **The recording**, when the lesson has an analysis with heard words
   ([scoring.md](scoring.md#heard-words)). The tab uses the words WhisperX heard
