@@ -2,6 +2,7 @@ import { eq, inArray } from "drizzle-orm";
 import {
   MAX_CORRECTION_LENGTH,
   MAX_MODEL_TAKE_MS,
+  newCardState,
   type AnnotationSource,
   type AnnotationType,
   type ModelTake,
@@ -10,7 +11,6 @@ import { liveLesson, ownLesson, type Lesson } from "./access";
 import { batch, type Db } from "./db/client";
 import { annotations, cards, lines, retries } from "./db/schema";
 import { forbidden, notFound, Refused } from "./errors";
-import { newCardState } from "./scheduling";
 import { putAudio, serveObject } from "./storage";
 import type { User } from "./users";
 
