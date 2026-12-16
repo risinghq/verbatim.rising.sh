@@ -2,7 +2,8 @@
 export class Refused extends Error {
   constructor(
     message: string,
-    readonly status: 400 | 403 | 404 | 409 | 411 | 413 = 400,
+    readonly status: 400 | 401 | 403 | 404 | 409 | 411 | 413 | 429 = 400,
+    readonly headers: Record<string, string> = {},
   ) {
     super(message);
   }

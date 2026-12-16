@@ -1,6 +1,16 @@
 import { createExecutionContext, createMessageBatch, getQueueResult } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
+import { provideRequestEvent } from "@solidjs/web/storage";
 import { vi } from "vitest";
+import {
+  acceptInvite,
+  createInvite,
+  issueToken as issueSiteToken,
+  setConsent,
+  setRole,
+} from "../src/functions/account";
+import { review } from "../src/functions/lessons";
+import { Refused } from "../src/worker/errors";
 import worker from "../src/worker/index";
 import type { Job } from "../src/worker/jobs";
 import { SESSION_COOKIE, sessionCookieValue } from "../src/worker/session-cookie";
@@ -31,10 +41,11 @@ type Init = {
   /** The client address Cloudflare reports. */
   address?: string;
   /** A raw body, sent with its type and a Content-Length. */
-  raw?: { body: Uint8Array; type: string };
+  raw?: { body: Uint8Array<ArrayBuffer>; type: string };
   headers?: Record<string, string>;
 };
 
+/** A plain HTTP request to the Worker: the extension's API, files, sign-in and scoring callbacks. */
 export function send(path: string, init: Init = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   if (init.cookie) headers.set("Cookie", init.cookie);
@@ -51,6 +62,27 @@ export function send(path: string, init: Init = {}): Promise<Response> {
   );
 }
 
+/** Calls a server function as a request with these headers would. */
+export function callWith<Args extends unknown[], Result>(
+  headers: Record<string, string>,
+  fn: (...args: Args) => Promise<Result>,
+  ...args: Args
+): Promise<Result> {
+  const request = new Request(`${ORIGIN}/`, { method: "POST", headers });
+  return provideRequestEvent({ request, locals: {} }, () => fn(...args));
+}
+
+/** The status a call is refused with. Fails when the call succeeds. */
+export async function refusal(call: Promise<unknown>): Promise<number> {
+  try {
+    await call;
+  } catch (error) {
+    if (error instanceof Refused) return error.status;
+    throw error;
+  }
+  throw new Error("the call was not refused");
+}
+
 /** The session cookie of a user, forged with the test secret. The Google callback is tested on its own. */
 export async function signIn(userId: string, version = 0): Promise<string> {
   return `${SESSION_COOKIE}=${await sessionCookieValue(env.SESSION_SECRET, userId, version)}`;
@@ -58,20 +90,24 @@ export async function signIn(userId: string, version = 0): Promise<string> {
 
 export type Client = ReturnType<typeof clientFor>;
 
-/** A signed-in user. `call` throws on a refusal; `status` is for the calls that must fail. */
+/** A signed-in user: the site's server functions and files, and the extension's API. */
 export function clientFor(id: string, cookie: string) {
-  const call = async <T>(path: string, method = "GET", json?: unknown): Promise<T> => {
-    const res = await send(path, { method, json, cookie });
-    if (!res.ok) throw new Error(`${method} ${path} -> ${res.status} ${await res.text()}`);
-    return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
-  };
+  const run = <Args extends unknown[], Result>(fn: (...args: Args) => Promise<Result>, ...args: Args) =>
+    callWith({ Cookie: cookie }, fn, ...args);
+  let token: Promise<string> | undefined;
   return {
     id,
     cookie,
-    call,
-    status: async (path: string, method = "GET", json?: unknown) =>
-      (await send(path, { method, json, cookie })).status,
+    run,
+    /** The status the call is refused with. */
+    refused: <Args extends unknown[]>(fn: (...args: Args) => Promise<unknown>, ...args: Args) =>
+      refusal(run(fn, ...args)),
     send: (path: string, init: Init = {}) => send(path, { ...init, cookie }),
+    /** A request from this person's connected extension. */
+    extension: async (path: string, init: Init = {}) => {
+      token ??= run(issueSiteToken, "Test browser").then((issued) => issued.token);
+      return send(path, { ...init, bearer: await token });
+    },
   };
 }
 
@@ -90,16 +126,23 @@ export async function signUp(name = `Person ${++people}`): Promise<Client> {
 export async function pair(): Promise<{ tutor: Client; student: Client }> {
   const tutor = await signUp("Tina Tutor");
   const student = await signUp("Sam Student");
-  await tutor.call("/api/me/role", "POST", { role: "tutor" });
-  await student.call("/api/me/role", "POST", { role: "student" });
-  const { code } = await tutor.call<{ code: string }>("/api/invite", "POST");
-  await student.call("/api/invite/accept", "POST", { code });
-  await tutor.call("/api/me/consent", "POST", { consent: "yes" });
-  await student.call("/api/me/consent", "POST", { consent: "yes" });
+  await tutor.run(setRole, "tutor");
+  await student.run(setRole, "student");
+  const { code } = await tutor.run(createInvite);
+  await student.run(acceptInvite, code);
+  await tutor.run(setConsent, "yes");
+  await student.run(setConsent, "yes");
   return { tutor, student };
 }
 
 export const audioBytes = (size: number) => new Uint8Array(size).map((_, i) => i % 251);
+
+/** The JSON of a response that must have succeeded. */
+export async function ok<T>(sent: Promise<Response>): Promise<T> {
+  const res = await sent;
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+  return (res.status === 204 ? undefined : await res.json()) as T;
+}
 
 /**
  * A finished lesson with three caption lines and a recording. The student says
@@ -109,27 +152,32 @@ export async function recordedLesson(
   tutor: Client,
   student: Client,
 ): Promise<{ lessonId: string; lineIds: string[] }> {
-  const { id: lessonId } = await tutor.call<{ id: string }>("/api/lessons", "POST");
-  await tutor.call(`/api/lessons/${lessonId}/lines`, "POST", {
-    lines: [
-      { order: 0, text: "Tell me about your week.", startMs: 0, endMs: 2000, speakerLabel: "Tina Tutor" },
-      {
-        order: 1,
-        text: "I went to the library yesterday.",
-        startMs: 2000,
-        endMs: 4000,
-        speakerLabel: "Sam Student",
+  const { id: lessonId } = await ok<{ id: string }>(tutor.extension("/api/lessons", { method: "POST" }));
+  await ok(
+    tutor.extension(`/api/lessons/${lessonId}/lines`, {
+      method: "POST",
+      json: {
+        lines: [
+          { order: 0, text: "Tell me about your week.", startMs: 0, endMs: 2000, speakerLabel: "Tina Tutor" },
+          {
+            order: 1,
+            text: "I went to the library yesterday.",
+            startMs: 2000,
+            endMs: 4000,
+            speakerLabel: "Sam Student",
+          },
+          { order: 2, text: "What did you read?", startMs: 4000, endMs: 6000, speakerLabel: "Tina Tutor" },
+        ],
       },
-      { order: 2, text: "What did you read?", startMs: 4000, endMs: 6000, speakerLabel: "Tina Tutor" },
-    ],
-  });
-  await tutor.call(`/api/lessons/${lessonId}/finish`, "POST");
-  const res = await tutor.send(`/api/lessons/${lessonId}/audio?durationMs=6000`, {
-    method: "PUT",
-    raw: { body: audioBytes(4096), type: "audio/webm" },
-  });
-  if (!res.ok) throw new Error(`audio upload -> ${res.status} ${await res.text()}`);
-  const review = await student.call<{ lines: { id: string; order: number }[] }>(`/api/lessons/${lessonId}`);
-  const lineIds = review.lines.toSorted((a, b) => a.order - b.order).map((line) => line.id);
-  return { lessonId, lineIds };
+    }),
+  );
+  await ok(tutor.extension(`/api/lessons/${lessonId}/finish`, { method: "POST" }));
+  await ok(
+    tutor.extension(`/api/lessons/${lessonId}/audio?durationMs=6000`, {
+      method: "PUT",
+      raw: { body: audioBytes(4096), type: "audio/webm" },
+    }),
+  );
+  const { lines } = await student.run(review, lessonId);
+  return { lessonId, lineIds: lines.toSorted((a, b) => a.order - b.order).map((line) => line.id) };
 }

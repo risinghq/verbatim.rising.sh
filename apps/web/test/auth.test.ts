@@ -1,6 +1,8 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
-import { send, signUp } from "./helpers";
+import type { ServerFunction } from "@solidjs/web/server-functions/server";
+import { issueToken, me, revokeToken, tokens } from "../src/functions/account";
+import { callWith, ORIGIN, refusal, send, signUp } from "./helpers";
 
 const base64url = (value: unknown) =>
   btoa(JSON.stringify(value)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
@@ -52,12 +54,7 @@ async function signInOnce() {
   expect(res.headers.get("Location")).toBe("/");
   const session = cookieValue(res, "verbatim_session");
   expect(session).toBeDefined();
-  const user = (await (await send("/api/me", { cookie: session })).json()) as {
-    id: string;
-    email: string;
-    name: string;
-  };
-  return { user, session: session! };
+  return { user: await callWith({ Cookie: session! }, me), session: session! };
 }
 
 describe("Google sign-in", () => {
@@ -74,9 +71,9 @@ describe("Google sign-in", () => {
     const phone = await signInOnce();
     const out = await send("/logout", { method: "POST", cookie: laptop.session });
     expect(out.status).toBe(303);
-    expect((await send("/api/me", { cookie: laptop.session })).status).toBe(401);
-    expect((await send("/api/me", { cookie: phone.session })).status).toBe(401);
-    expect((await send("/api/me", { cookie: (await signInOnce()).session })).status).toBe(200);
+    expect(await refusal(callWith({ Cookie: laptop.session }, me))).toBe(401);
+    expect(await refusal(callWith({ Cookie: phone.session }, me))).toBe(401);
+    expect((await signInOnce()).user.id).toBe(laptop.user.id);
   });
 
   // Overrides are functions so they read the faked clock, not the one at collection.
@@ -98,48 +95,58 @@ describe("Google sign-in", () => {
 });
 
 describe("API tokens", () => {
-  it("act for the user on the API but cannot manage tokens", async () => {
+  /** Finishes a lesson that does not exist: 404 for a token that is let in. */
+  const useToken = (bearer: string, address?: string) =>
+    send("/api/lessons/missing/finish", { method: "POST", bearer, address });
+
+  it("open the extension's API and nothing of the site", async () => {
     const ana = await signUp("Ana");
-    const issued = await ana.call<{ id: string; token: string }>("/api/tokens", "POST", { name: "Chrome" });
+    const issued = await ana.run(issueToken, "Chrome");
 
-    const me = await send("/api/me", { bearer: issued.token });
-    expect(me.status).toBe(200);
-    expect(((await me.json()) as { id: string }).id).toBe(ana.id);
-    expect((await send("/api/tokens", { bearer: issued.token })).status).toBe(401);
-    expect(
-      (await send("/api/tokens", { method: "POST", bearer: issued.token, json: { name: "x" } })).status,
-    ).toBe(401);
+    expect((await useToken(issued.token)).status).toBe(404);
     expect((await send("/api/me/export", { bearer: issued.token })).status).toBe(401);
-    expect((await send("/api/me/partner/leave", { method: "POST", bearer: issued.token })).status).toBe(401);
-    expect(
-      (await send("/api/me", { method: "DELETE", bearer: issued.token, json: { confirm: "x" } })).status,
-    ).toBe(401);
+    expect(await refusal(callWith({ Authorization: `Bearer ${issued.token}` }, tokens))).toBe(401);
 
-    const listed = await ana.call<{ id: string; lastUsedAt: number | null }[]>("/api/tokens");
+    const listed = await ana.run(tokens);
     expect(listed).toEqual([expect.objectContaining({ id: issued.id, lastUsedAt: Date.now() })]);
     expect(listed[0]).not.toHaveProperty("token");
 
-    expect(await ana.status(`/api/tokens/${issued.id}`, "DELETE")).toBe(204);
-    expect((await send("/api/me", { bearer: issued.token })).status).toBe(401);
+    await ana.run(revokeToken, issued.id);
+    expect((await useToken(issued.token)).status).toBe(401);
   });
 
   it("locks an address out after five unknown tokens in 15 minutes", async () => {
     const ana = await signUp("Ana");
-    const { token } = await ana.call<{ token: string }>("/api/tokens", "POST", { name: "Chrome" });
+    const { token } = await ana.run(issueToken, "Chrome");
     for (let attempt = 1; attempt <= 5; attempt++) {
-      expect((await send("/api/me", { bearer: `vb_guess${attempt}`, address: "203.0.113.9" })).status).toBe(
-        401,
-      );
+      expect((await useToken(`vb_guess${attempt}`, "203.0.113.9")).status).toBe(401);
     }
-    const locked = await send("/api/me", { bearer: "vb_guess6", address: "203.0.113.9" });
+    const locked = await useToken("vb_guess6", "203.0.113.9");
     expect(locked.status).toBe(429);
     expect(locked.headers.get("Retry-After")).toBe("900");
 
     // A valid token still works from the locked address; another address is not locked.
-    expect((await send("/api/me", { bearer: token, address: "203.0.113.9" })).status).toBe(200);
-    expect((await send("/api/me", { bearer: "vb_guess7", address: "198.51.100.1" })).status).toBe(401);
+    expect((await useToken(token, "203.0.113.9")).status).toBe(404);
+    expect((await useToken("vb_guess7", "198.51.100.1")).status).toBe(401);
 
     vi.setSystemTime(Date.now() + 15 * 60 * 1000 + 1000);
-    expect((await send("/api/me", { bearer: "vb_guess8", address: "203.0.113.9" })).status).toBe(401);
+    expect((await useToken("vb_guess8", "203.0.113.9")).status).toBe(401);
+  });
+});
+
+describe("server functions over the wire", () => {
+  const call = (headers: Record<string, string>) => {
+    const { id } = tokens as ServerFunction<[], unknown>;
+    return send(`/_server/data/${id}`, { method: "POST", headers: { Origin: ORIGIN, ...headers } });
+  };
+
+  it("answer the site's own pages and refuse a stranger and another site", async () => {
+    const ana = await signUp("Ana");
+    expect((await call({ Cookie: ana.cookie })).status).toBe(200);
+
+    const stranger = await call({});
+    expect(stranger.status).toBe(401);
+    expect(await stranger.text()).toContain("unauthorized");
+    expect((await call({ Cookie: ana.cookie, Origin: "https://evil.test" })).status).toBe(403);
   });
 });

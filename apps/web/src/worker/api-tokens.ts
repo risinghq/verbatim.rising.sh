@@ -1,11 +1,10 @@
 import { and, desc, eq } from "drizzle-orm";
-import type { Context } from "hono";
-import type { AppEnv } from "./session";
 import type { ApiToken, IssuedToken } from "@verbatim/contract";
 import { randomToken, sha256 } from "./crypto";
 import { connect, type Db } from "./db/client";
 import { apiTokens } from "./db/schema";
 import { nowSeconds } from "./clock";
+import { Refused } from "./errors";
 import { countAttempt } from "./login-limit";
 import { findUser, type User } from "./users";
 
@@ -65,19 +64,19 @@ async function ownerOfToken(db: Db, token: string): Promise<User | undefined> {
 }
 
 /**
- * The user an `Authorization: Bearer <token>` header names, or the response
- * that refuses it. Only a presented token that matches nothing counts as a bad
- * attempt: the sixth from one address in 15 minutes is a 429.
+ * The user an `Authorization: Bearer <token>` header names. Only a presented
+ * token that matches nothing counts as a bad attempt: the sixth from one
+ * address in 15 minutes is refused with 429.
  */
-export async function tokenUser(c: Context<AppEnv>, header: string): Promise<User | Response> {
-  const token = header.match(/^Bearer +(\S+)$/i)?.[1];
-  if (!token) return c.json({ error: "unauthorized" }, 401);
-  const db = connect(c.env);
+export async function tokenUser(env: Env, request: Request): Promise<User> {
+  const token = request.headers.get("Authorization")?.match(/^Bearer +(\S+)$/i)?.[1];
+  if (!token) throw new Refused("unauthorized", 401);
+  const db = connect(env);
   const owner = await ownerOfToken(db, token);
   if (owner) return owner;
-  const address = c.req.header("CF-Connecting-IP") ?? "unknown";
+  const address = request.headers.get("CF-Connecting-IP") ?? "unknown";
   const lockedUntil = await countAttempt(db, `bearer:${address}`);
-  if (lockedUntil === null) return c.json({ error: "unauthorized" }, 401);
-  c.header("Retry-After", String(Math.max(1, lockedUntil - nowSeconds())));
-  return c.json({ error: "too many attempts" }, 429);
+  if (lockedUntil === null) throw new Refused("unauthorized", 401);
+  const retryAfter = String(Math.max(1, lockedUntil - nowSeconds()));
+  throw new Refused("too many attempts", 429, { "Retry-After": retryAfter });
 }

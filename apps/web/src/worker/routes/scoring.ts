@@ -1,5 +1,5 @@
-import { Hono } from "hono";
 import { connect } from "../db/client";
+import { route } from "../http";
 import {
   acceptPrediction,
   authorizeRun,
@@ -7,19 +7,18 @@ import {
   SCORING_CALLBACK_PATH,
   serveRunAudio,
 } from "../scoring";
-import type { AppEnv } from "../session";
 
 /** The two URLs Replicate calls for a run. Each carries a run-scoped signed token instead of a session. */
-export const scoring = new Hono<AppEnv>();
+export const scoringRoutes = [
+  route("GET", SCORING_AUDIO_PATH, async ({ env, request, url }) => {
+    const runId = await authorizeRun(env, url, "audio");
+    if (runId instanceof Response) return runId;
+    return serveRunAudio(env, connect(env), runId, request);
+  }),
 
-scoring.get(SCORING_AUDIO_PATH, async (c) => {
-  const runId = await authorizeRun(c.env, new URL(c.req.url), "audio");
-  if (runId instanceof Response) return runId;
-  return serveRunAudio(c.env, connect(c.env), runId, c.req.raw);
-});
-
-scoring.post(SCORING_CALLBACK_PATH, async (c) => {
-  const runId = await authorizeRun(c.env, new URL(c.req.url), "callback");
-  if (runId instanceof Response) return runId;
-  return acceptPrediction(connect(c.env), c.env.AUDIO, runId, c.req.raw);
-});
+  route("POST", SCORING_CALLBACK_PATH, async ({ env, request, url }) => {
+    const runId = await authorizeRun(env, url, "callback");
+    if (runId instanceof Response) return runId;
+    return acceptPrediction(connect(env), env.AUDIO, runId, request);
+  }),
+];

@@ -1,42 +1,46 @@
 import { describe, expect, it } from "vitest";
-import type { Question, Review, SegmentView } from "@verbatim/contract";
+import {
+  addQuestion,
+  addSegment,
+  questions,
+  removeQuestion,
+  removeSegment,
+  saveRubric,
+} from "../src/functions/interview";
+import { review } from "../src/functions/lessons";
 import { pair, recordedLesson } from "./helpers";
 
 describe("interview practice", () => {
   it("lets the tutor tag a question on a span of lines and rate the answer", async () => {
     const { tutor, student } = await pair();
     const { lessonId, lineIds } = await recordedLesson(tutor, student);
-    const question = {
+    const [first, second, third] = lineIds as [string, string, string];
+    const question: Parameters<typeof addQuestion>[0] = {
       topic: "behavioral",
       difficulty: "easy",
       prompt: "  Tell me about your week. ",
       tags: ["Warm-up"],
     };
 
-    expect(await student.status("/api/questions", "POST", question)).toBe(403);
-    const { id: questionId } = await tutor.call<{ id: string }>("/api/questions", "POST", question);
-    expect(await student.call<Question[]>("/api/questions")).toEqual([
+    expect(await student.refused(addQuestion, question)).toBe(403);
+    const { id: questionId } = await tutor.run(addQuestion, question);
+    expect(await student.run(questions)).toEqual([
       expect.objectContaining({ id: questionId, prompt: "Tell me about your week.", usageCount: 0 }),
     ]);
 
-    const span = { questionId, startLineId: lineIds[0], endLineId: lineIds[1] };
-    expect(await student.status(`/api/lessons/${lessonId}/segments`, "POST", span)).toBe(403);
-    const { id: segmentId } = await tutor.call<{ id: string }>(
-      `/api/lessons/${lessonId}/segments`,
-      "POST",
-      span,
-    );
-    const overlapping = { questionId, startLineId: lineIds[1], endLineId: lineIds[2] };
-    expect(await tutor.status(`/api/lessons/${lessonId}/segments`, "POST", overlapping)).toBe(400);
+    const span = { questionId, startLineId: first, endLineId: second };
+    expect(await student.refused(addSegment, lessonId, span)).toBe(403);
+    const { id: segmentId } = await tutor.run(addSegment, lessonId, span);
+    const overlapping = { questionId, startLineId: second, endLineId: third };
+    expect(await tutor.refused(addSegment, lessonId, overlapping)).toBe(400);
 
-    expect(await tutor.status(`/api/segments/${segmentId}/rubric`, "PUT", {})).toBe(400);
-    await tutor.call(`/api/segments/${segmentId}/rubric`, "PUT", {
+    expect(await tutor.refused(saveRubric, segmentId, {})).toBe(400);
+    await tutor.run(saveRubric, segmentId, {
       structure: { rating: "strong" },
       vocabulary: { rating: "developing", note: " Vary the verbs. " },
     });
 
-    const { segments } = await student.call<Review & { segments: SegmentView[] }>(`/api/lessons/${lessonId}`);
-    expect(segments).toEqual([
+    expect((await student.run(review, lessonId)).segments).toEqual([
       expect.objectContaining({
         id: segmentId,
         startOrder: 0,
@@ -50,8 +54,9 @@ describe("interview practice", () => {
     ]);
 
     // A question a segment cites stays until the segment is untagged.
-    expect(await tutor.status(`/api/questions/${questionId}`, "DELETE")).toBe(400);
-    expect(await tutor.status(`/api/segments/${segmentId}`, "DELETE")).toBe(204);
-    expect(await tutor.status(`/api/questions/${questionId}`, "DELETE")).toBe(204);
+    expect(await tutor.refused(removeQuestion, questionId)).toBe(400);
+    await tutor.run(removeSegment, segmentId);
+    await tutor.run(removeQuestion, questionId);
+    expect(await tutor.run(questions)).toEqual([]);
   });
 });
