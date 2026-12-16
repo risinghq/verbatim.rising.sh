@@ -34,17 +34,67 @@ export function NotesPanel(props: {
     );
   }
   return (
-    <ul className="list">
-      {notes.map((note) => (
-        <NoteRow
-          key={note.id}
-          note={note}
-          line={lines.get(note.lineId)}
-          onJump={props.onJump}
-          reload={props.reload}
-        />
-      ))}
-    </ul>
+    <div className="stack-sm">
+      <ul className="list">
+        {notes.map((note) => (
+          <NoteRow
+            key={note.id}
+            note={note}
+            line={lines.get(note.lineId)}
+            onJump={props.onJump}
+            reload={props.reload}
+          />
+        ))}
+      </ul>
+      <LessonAnkiExport lessonId={props.review.lesson.id} title={props.review.lesson.title} />
+    </div>
+  );
+}
+
+function LessonAnkiExport({ lessonId, title }: { lessonId: string; title: string | null }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const exportApkg = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const [{ cards }, { buildAnkiApkg }] = await Promise.all([
+        api.deck(lessonId),
+        import("../lib/ankiApkg"),
+      ]);
+      const { blob } = await buildAnkiApkg(cards, { groupByLesson: true, includeAudio: true });
+      const slug = (title ?? lessonId.slice(0, 8))
+        .toLowerCase()
+        .replaceAll(/[^a-z0-9]+/gu, "-")
+        .replaceAll(/^-|-$/gu, "");
+      const href = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = href;
+      link.download = `verbatim-${slug || "lesson"}.apkg`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 10_000);
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="stack-sm">
+      <div className="row wrap">
+        <button type="button" className="button small" disabled={busy} onClick={() => void exportApkg()}>
+          {busy ? "Building .apkg…" : "Export lesson to Anki (.apkg)"}
+        </button>
+        <a href={api.ankiTsvUrl({ lessonId, groupByLesson: true })} className="button quiet small" download>
+          .tsv
+        </a>
+      </div>
+      <ErrorText>{error}</ErrorText>
+    </div>
   );
 }
 
