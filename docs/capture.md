@@ -77,7 +77,7 @@ in the source tree.
 
   The service worker batches rows (up to 50, flushed every 4 seconds) into
   `POST /api/lessons/:id/lines`. Each row carries an `order`, and
-  [`appendLines`](../apps/web/src/worker/lessons.ts) skips an `order` the lesson
+  [`appendLines`](../apps/web/src/server/lessons.ts) skips an `order` the lesson
   already holds, so a retried batch inserts nothing twice. It returns
   `{ inserted, skipped }` and refuses with 409 once the lesson stops recording.
   A caption's speaker label is matched to the tutor or student whose name is the
@@ -124,7 +124,7 @@ as `/verbatim-extension.zip`. The site package keeps the manifest `key`, so it
 gets `EXTENSION_ID`, and lists only `https://verbatim.rising.sh/*`.
 
 `/setup/extension` and `/connect` show the steps when they find no extension
-([`InstallSteps.tsx`](../apps/web/src/client/pages/InstallSteps.tsx)): download
+([`InstallSteps.tsx`](../apps/web/src/components/InstallSteps.tsx)): download
 the zip, unzip it, open `chrome://extensions`, turn on Developer mode, and load
 the folder with **Load unpacked**. The page then finds the extension when its
 tab regains focus.
@@ -158,6 +158,6 @@ upload; the store refuses a version it has seen.
 
 The listing's privacy policy is `https://verbatim.rising.sh/privacy`, which
 renders without an account
-([`Privacy.tsx`](../apps/web/src/client/pages/Privacy.tsx)). It states what the
+([`routes/privacy.tsx`](../apps/web/src/routes/privacy.tsx)). It states what the
 site and the extension store and which services receive the data. Change it in
 the same change as anything that alters either.

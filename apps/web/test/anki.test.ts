@@ -2,9 +2,11 @@ import { unzipSync } from "fflate";
 import initSqlJs from "sql.js";
 import sqlWasmModule from "sql.js/dist/sql-wasm-browser.wasm";
 import { describe, expect, it, vi } from "vitest";
-import { cardStage, DAY_MS, formatInterval, type CardDeck } from "@verbatim/contract";
-import { packAnkiApkg } from "../src/client/anki/package";
-import { ankiNoteGuid } from "../src/client/anki/format";
+import { cardStage, DAY_MS, formatInterval } from "@verbatim/contract";
+import { packAnkiApkg } from "../src/anki/package";
+import { ankiNoteGuid } from "../src/anki/format";
+import { renameLesson } from "../src/data/lessons";
+import { addNote, deck as readDeck, grade, resetCard } from "../src/data/study";
 import { audioBytes, pair, recordedLesson, signUp } from "./helpers";
 
 /** Instantiates sql.js inside workerd using the precompiled WASM module. */
@@ -23,23 +25,23 @@ function loadTestSql() {
 async function setupDeck() {
   const { tutor, student } = await pair();
   const { lessonId, lineIds } = await recordedLesson(tutor, student);
-  await tutor.call(`/api/lessons/${lessonId}`, "PATCH", { title: "Countries & Travel" });
+  await tutor.run(renameLesson, lessonId, "Countries & Travel");
 
-  const { id: pronId } = await tutor.call<{ id: string }>(`/api/lessons/${lessonId}/annotations`, "POST", {
-    lineId: lineIds[1],
+  const { id: pronId } = await tutor.run(addNote, lessonId, {
+    lineId: lineIds[1]!,
     type: "pronunciation",
     note: "Stress the first syllable.\nWatch the <r> sound.",
     correction: "I went to the library.",
     charStart: 14,
     charEnd: 21,
   });
-  await tutor.call(`/api/lessons/${lessonId}/annotations`, "POST", {
-    lineId: lineIds[0],
+  await tutor.run(addNote, lessonId, {
+    lineId: lineIds[0]!,
     type: "grammar",
     note: "Use simple past here.",
   });
 
-  const deck = await student.call<CardDeck>("/api/cards");
+  const deck = await student.run(readDeck);
   return { tutor, student, lessonId, pronId, deck };
 }
 
@@ -54,28 +56,25 @@ describe("deck browser and schedule management", () => {
     // Grade the first card until it becomes mature (21+ days).
     const cardId = deck.cards[0]!.id;
     const start = Date.now();
-    await student.call(`/api/cards/${cardId}/grade`, "POST", { grade: 5 });
+    await student.run(grade, cardId, 5);
     vi.setSystemTime(start + DAY_MS);
-    await student.call(`/api/cards/${cardId}/grade`, "POST", { grade: 5 });
+    await student.run(grade, cardId, 5);
     vi.setSystemTime(start + 7 * DAY_MS);
-    await student.call(`/api/cards/${cardId}/grade`, "POST", { grade: 5 });
+    await student.run(grade, cardId, 5);
     vi.setSystemTime(start + 24 * DAY_MS);
-    await student.call(`/api/cards/${cardId}/grade`, "POST", { grade: 5 });
+    await student.run(grade, cardId, 5);
 
-    const afterGrading = await tutor.call<CardDeck>(`/api/cards?lessonId=${lessonId}`);
+    const afterGrading = await tutor.run(readDeck, lessonId);
     expect(afterGrading.counts).toEqual({ total: 2, due: 1, newCards: 1, learning: 0, mature: 1 });
-    expect(await outsider.status(`/api/cards?lessonId=${lessonId}`)).toBe(403);
-    expect(await student.status("/api/cards?lessonId=missing")).toBe(404);
+    expect(await outsider.refused(readDeck, lessonId)).toBe(403);
+    expect(await student.refused(readDeck, "missing")).toBe(404);
 
     // Resetting returns the card to today's queue as new.
-    expect(await outsider.status(`/api/cards/${cardId}/reset`, "POST")).toBe(403);
-    const reset = await student.call<{ interval: number; ease: number; repetitions: number; lapses: number }>(
-      `/api/cards/${cardId}/reset`,
-      "POST",
-    );
+    expect(await outsider.refused(resetCard, cardId)).toBe(403);
+    const reset = await student.run(resetCard, cardId);
     expect(reset).toMatchObject({ interval: 0, ease: 2.5, repetitions: 0, lapses: 0 });
 
-    const afterReset = await student.call<CardDeck>("/api/cards");
+    const afterReset = await student.run(readDeck);
     expect(afterReset.counts).toEqual({ total: 2, due: 2, newCards: 2, learning: 0, mature: 0 });
   });
 
@@ -102,13 +101,13 @@ describe("Anki .apkg builder", () => {
     });
     expect(upload.status).toBe(200);
 
-    const beforeGrade = await student.call<CardDeck>("/api/cards");
+    const beforeGrade = await student.run(readDeck);
     const pronCard = beforeGrade.cards.find((card) => card.annotation.type === "pronunciation")!;
     const grammarCard = beforeGrade.cards.find((card) => card.annotation.type === "grammar")!;
 
     // Grade one card so we verify both preserved review scheduling and unreviewed new cards.
-    await student.call(`/api/cards/${pronCard.id}/grade`, "POST", { grade: 5 });
-    const deck = await student.call<CardDeck>("/api/cards");
+    await student.run(grade, pronCard.id, 5);
+    const deck = await student.run(readDeck);
 
     const sql = await loadTestSql();
     const fetchAudio = async (url: string) => {
@@ -226,7 +225,7 @@ describe("Anki .apkg builder", () => {
   it("exports a due date in whole days at any hour of the day", async () => {
     const { student, pronId } = await setupDeck();
     const sql = await loadTestSql();
-    const { cards } = await student.call<CardDeck>("/api/cards");
+    const { cards } = await student.run(readDeck);
     const card = cards.find((entry) => entry.annotation.id === pronId)!;
 
     for (const hour of [0, 3, 4, 11, 13, 23]) {
@@ -257,7 +256,7 @@ describe("Anki .apkg builder", () => {
       method: "PUT",
       raw: { body: audioBytes(256), type: "audio/webm;codecs=opus" },
     });
-    const { cards } = await student.call<CardDeck>("/api/cards");
+    const { cards } = await student.run(readDeck);
     const sql = await loadTestSql();
 
     await expect(

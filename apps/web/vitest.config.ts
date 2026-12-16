@@ -1,8 +1,10 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
+import { app } from "./vite.app";
 
 export default defineConfig(async () => ({
   plugins: [
+    ...app,
     cloudflareTest({
       wrangler: { configPath: "./wrangler.jsonc" },
       miniflare: {

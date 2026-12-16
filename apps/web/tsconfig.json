@@ -1,8 +1,16 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2023"],
-    "types": ["./worker-configuration.d.ts", "@cloudflare/vitest-plugin/types", "node"]
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web",
+    "types": [
+      "./worker-configuration.d.ts",
+      "@cloudflare/vitest-plugin/types",
+      "filesystem-routing/types",
+      "node",
+      "vite/client"
+    ]
   },
-  "include": ["src/worker", "test", "*.ts"]
+  "include": ["src", "test", "*.ts"]
 }

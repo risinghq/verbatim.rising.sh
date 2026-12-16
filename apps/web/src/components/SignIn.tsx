@@ -1,0 +1,59 @@
+import { For, Show } from "solid-js";
+import { ErrorText } from "../ui";
+
+const STEPS = [
+  { title: "Plan the lesson", body: "Write the topics and readings you want to cover, together." },
+  { title: "Talk on Google Meet", body: "One click records the call with its captions and audio." },
+  { title: "Review every line", body: "Notes, better wordings and questions come back as practice cards." },
+];
+
+export function SignIn(props: { invited: boolean }) {
+  const failed = new URLSearchParams(location.search).get("login") === "failed";
+  return (
+    <main class="welcome">
+      <section class="welcome-intro stack-lg">
+        <p class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            V
+          </span>
+          Verbatim
+        </p>
+        <div class="stack-sm">
+          <h1 class="welcome-title">Your language lessons, word for word.</h1>
+          <p class="muted welcome-lead">
+            For a tutor and a student who meet on Google Meet. Verbatim keeps what was said, so you can come
+            back to it and practise it.
+          </p>
+        </div>
+        <ol class="steps">
+          <For each={STEPS}>
+            {(step) => (
+              <li>
+                <strong>{step.title}</strong>
+                <span class="muted">{step.body}</span>
+              </li>
+            )}
+          </For>
+        </ol>
+      </section>
+      <section class="panel welcome-card stack">
+        <h2>{props.invited ? "You have an invite" : "Sign in"}</h2>
+        <p class="muted">
+          {props.invited
+            ? "Sign in with Google to accept it and pair with your partner."
+            : "Use your Google account. New here? Signing in creates your account."}
+        </p>
+        <Show when={failed}>
+          <ErrorText>Sign-in did not finish. Try again.</ErrorText>
+        </Show>
+        {/* The Worker answers this address, so the router must let the browser follow it. */}
+        <a class="button primary large" href="/auth/google" rel="external">
+          Continue with Google
+        </a>
+        <p class="muted small-print">
+          Nothing is recorded until both of you agree. <a href="/privacy">Privacy policy</a>
+        </p>
+      </section>
+    </main>
+  );
+}

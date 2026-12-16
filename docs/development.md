@@ -50,15 +50,15 @@ At the root:
 
 In `apps/web`:
 
-| Command                    | Does                                                                   |
-| -------------------------- | ---------------------------------------------------------------------- |
-| `bun run build`            | Builds the SPA into `dist/client` and the Worker into `dist/verbatim`. |
-| `bun run preview`          | Serves the build locally.                                              |
-| `bun run db:generate`      | Writes a migration in `drizzle/` from `src/worker/db/schema.ts`.       |
-| `bun run db:migrate:local` | Applies migrations to the local D1.                                    |
-| `bun run types`            | Regenerates `worker-configuration.d.ts` from `wrangler.jsonc`.         |
-| `bun run typecheck`        | `bun run types`, then tsc for the Worker and for the site.             |
-| `bun run extension:zip`    | Builds the extension's site package and copies it into `dist/client`.  |
+| Command                    | Does                                                                  |
+| -------------------------- | --------------------------------------------------------------------- |
+| `bun run build`            | Builds the site into `dist/client` and the Worker into `dist/worker`. |
+| `bun run preview`          | Serves the build locally.                                             |
+| `bun run db:generate`      | Writes a migration in `drizzle/` from `src/server/db/schema.ts`.      |
+| `bun run db:migrate:local` | Applies migrations to the local D1.                                   |
+| `bun run types`            | Regenerates `worker-configuration.d.ts` from `wrangler.jsonc`.        |
+| `bun run typecheck`        | `bun run types`, then tsc.                                            |
+| `bun run extension:zip`    | Builds the extension's site package and copies it into `dist/client`. |
 
 In `apps/extension`:
 
@@ -82,9 +82,20 @@ WXT_WEB_ORIGIN=http://localhost:5173 bun run --filter @verbatim/extension build
 Load `apps/extension/.output/chrome-mv3` as an unpacked extension in
 `chrome://extensions`, then open `http://localhost:5173/connect`.
 
+## Adding a server call
+
+Write a server function in the matching file of
+[`src/data/`](../apps/web/src/data) when only the site calls it. Add an HTTP
+endpoint under [`src/routes/`](../apps/web/src/routes) when something else needs
+the URL, such as the extension, Replicate or an `<audio>` element, or when the
+body is audio. Either one finds the caller with a helper from
+[`context.ts`](../apps/web/src/server/context.ts), validates what it was sent,
+and calls a feature module in `src/server/`
+([auth](auth.md#who-can-read-and-write-what)).
+
 ## Changing the schema
 
-Edit [`src/worker/db/schema.ts`](../apps/web/src/worker/db/schema.ts), then run
+Edit [`src/server/db/schema.ts`](../apps/web/src/server/db/schema.ts), then run
 `bun run db:generate` in `apps/web` and commit the new file in
 `apps/web/drizzle/`. Never edit a migration by hand.
 

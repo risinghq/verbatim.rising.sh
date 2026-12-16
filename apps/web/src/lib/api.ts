@@ -1,0 +1,76 @@
+import { configureServerFunctionsClient } from "@solidjs/web/server-functions/client";
+import type { HeardWord, ModelTake, RetryView } from "@verbatim/contract";
+
+/** Fired when a call comes back 401, so the shell can show sign-in. */
+export const SIGNED_OUT_EVENT = "verbatim:signed-out";
+
+async function send(address: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const response = await fetch(address, init);
+  if (response.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+  return response;
+}
+
+/** Server functions go through the same signed-out check as the plain endpoints below. */
+export function watchServerFunctions(): void {
+  configureServerFunctionsClient({ fetch: send });
+}
+
+// A take can be larger than a server function call may be, so audio goes to plain endpoints.
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await send(path, init);
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(payload?.error ?? `Request failed (${response.status})`);
+  }
+  return (await response.json()) as T;
+}
+
+function upload<T>(
+  method: "POST" | "PUT",
+  path: string,
+  take: Blob,
+  query: Record<string, number>,
+): Promise<T> {
+  const search = Object.entries(query).map(([key, value]) => `${key}=${Math.round(value)}`);
+  return request<T>(`${path}?${search.join("&")}`, {
+    method,
+    body: take,
+    headers: { "Content-Type": take.type || "application/octet-stream" },
+  });
+}
+
+export const saveModelTake = (noteId: string, take: Blob, durationMs: number) =>
+  upload<ModelTake>("PUT", `/api/annotations/${noteId}/model`, take, { durationMs });
+
+export const saveRetry = (cardId: string, take: Blob, durationMs: number) =>
+  upload<RetryView>("POST", `/api/cards/${cardId}/retries`, take, { durationMs });
+
+export const savePractice = (itemId: string, take: Blob, durationMs: number, part?: number) =>
+  upload<{ id: string }>(
+    "POST",
+    `/api/agenda/${itemId}/takes`,
+    take,
+    part === undefined ? { durationMs } : { durationMs, part },
+  );
+
+/** Takes Review.heardWordsUrl. */
+export const heardWords = (url: string) => request<HeardWord[]>(url);
+
+/** A plain link downloads it: the response is a JSON attachment. */
+export const EXPORT_URL = "/api/me/export";
+
+/**
+ * Turns a thrown value into a sentence for the screen. A server function that
+ * refuses a call throws a plain `{ message, status }`, not an Error.
+ */
+export function errorMessage(cause: unknown): string {
+  if (
+    typeof cause === "object" &&
+    cause !== null &&
+    "message" in cause &&
+    typeof cause.message === "string"
+  ) {
+    return cause.message;
+  }
+  return "Something went wrong";
+}

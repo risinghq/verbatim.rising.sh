@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { align, words, type Pair } from "../src/client/lib/align";
-import { wordDiff } from "../src/client/lib/wordDiff";
+import { align, words, type Pair } from "../src/lib/align";
+import { wordDiff } from "../src/lib/wordDiff";
 
 const keys = (text: string) => words(text).map((word) => word.key);
 

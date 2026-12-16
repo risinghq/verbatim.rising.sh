@@ -1,15 +1,15 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "verbatim",
-  "main": "src/worker/index.ts",
+  "main": "src/worker.ts",
   "compatibility_date": "2026-10-01",
   "workers_dev": true,
   "routes": [{ "pattern": "verbatim.rising.sh", "custom_domain": true }],
   "assets": {
     "directory": "dist/client",
-    "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": true,
+    // The Worker answers these paths. Any other is a file, or a page the browser renders.
+    "run_worker_first": ["/_server/*", "/api/*", "/auth/*", "/logout", "/scoring/*"],
   },
   "d1_databases": [
     {
@@ -25,7 +25,7 @@
     "consumers": [{ "queue": "verbatim-jobs", "max_batch_size": 10, "max_retries": 10 }],
   },
   // Listing the secrets also stops `wrangler types` from reading the local .env.
-  // The optional ones are typed in src/worker/secrets.d.ts.
+  // The optional ones are typed in src/secrets.d.ts.
   "secrets": { "required": ["SESSION_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"] },
   "observability": { "enabled": true },
 }

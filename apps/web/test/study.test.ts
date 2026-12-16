@@ -1,33 +1,26 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
-import {
-  MAX_SCORED_TEXT_LENGTH,
-  readingParts,
-  type Review,
-  type ReviewQueue,
-  type Trends,
-} from "@verbatim/contract";
+import { MAX_SCORED_TEXT_LENGTH, readingParts, type Grade } from "@verbatim/contract";
+import { addAgendaItem, planLesson, removePlan, removePractice, review, trends } from "../src/data/lessons";
+import { addNote, editNote, grade, queue, removeModelTake, removeNote } from "../src/data/study";
 import { audioBytes, pair, recordedLesson, runJob, type Client } from "./helpers";
 
 const DAY = 86_400_000;
+
+const dueCards = async (student: Client) => (await student.run(queue))!.due;
 
 /** A paired lesson with a pronunciation note on "library" in the student's line. */
 async function notedLesson() {
   const { tutor, student } = await pair();
   const { lessonId, lineIds } = await recordedLesson(tutor, student);
-  const { id: annotationId } = await tutor.call<{ id: string }>(
-    `/api/lessons/${lessonId}/annotations`,
-    "POST",
-    {
-      lineId: lineIds[1],
-      type: "pronunciation",
-      note: "  Stress the first syllable.  ",
-      charStart: 14,
-      charEnd: 21,
-    },
-  );
-  const queue = await student.call<ReviewQueue>("/api/cards/due");
-  return { tutor, student, lessonId, lineIds, annotationId, cardId: queue.due[0]!.id };
+  const { id: annotationId } = await tutor.run(addNote, lessonId, {
+    lineId: lineIds[1]!,
+    type: "pronunciation",
+    note: "  Stress the first syllable.  ",
+    charStart: 14,
+    charEnd: 21,
+  });
+  return { tutor, student, lessonId, lineIds, annotationId, cardId: (await dueCards(student))[0]!.id };
 }
 
 /** The R2 object behind a model take's URL. */
@@ -43,24 +36,19 @@ const recordRetry = (client: Client, cardId: string, query: string, bytes = 512)
 describe("notes", () => {
   it("anchors a note to a word range, and only its author changes it", async () => {
     const { tutor, student, lessonId, lineIds, annotationId } = await notedLesson();
-    const note = (json: Record<string, unknown>) =>
-      tutor.status(`/api/lessons/${lessonId}/annotations`, "POST", {
-        lineId: lineIds[1],
-        type: "grammar",
-        ...json,
-      });
+    const note = (input: Partial<Parameters<typeof addNote>[1]>) =>
+      tutor.refused(addNote, lessonId, { lineId: lineIds[1]!, type: "grammar", note: "x", ...input });
 
     expect(await note({ note: "x".repeat(2001) })).toBe(400);
-    expect(await note({ note: "x", charStart: 3 })).toBe(400);
-    expect(await note({ note: "x", charStart: 30, charEnd: 40 })).toBe(400);
-    expect(await note({ note: "x", lineId: "missing" })).toBe(404);
+    expect(await note({ charStart: 3 })).toBe(400);
+    expect(await note({ charStart: 30, charEnd: 40 })).toBe(400);
+    expect(await note({ lineId: "missing" })).toBe(404);
 
-    expect(await student.status(`/api/annotations/${annotationId}`, "PATCH", { note: "mine now" })).toBe(403);
-    expect(await student.status(`/api/annotations/${annotationId}`, "DELETE")).toBe(403);
-    await tutor.call(`/api/annotations/${annotationId}`, "PATCH", { type: "filler" });
+    expect(await student.refused(editNote, annotationId, { note: "mine now" })).toBe(403);
+    expect(await student.refused(removeNote, annotationId)).toBe(403);
+    await tutor.run(editNote, annotationId, { type: "filler" });
 
-    const review = await student.call<Review>(`/api/lessons/${lessonId}`);
-    expect(review.annotations).toEqual([
+    expect((await student.run(review, lessonId)).annotations).toEqual([
       expect.objectContaining({
         id: annotationId,
         type: "filler",
@@ -78,62 +66,46 @@ describe("review schedule", () => {
   it("schedules a card by SM-2 from the grades the student gives", async () => {
     const { student, cardId } = await notedLesson();
     const start = Date.now();
-    const grade = async (value: number, daysLater: number) => {
+    const gradeOn = (daysLater: number, value: Grade) => {
       vi.setSystemTime(start + daysLater * DAY);
-      return student.call<{
-        interval: number;
-        ease: number;
-        repetitions: number;
-        lapses: number;
-        dueAt: number;
-      }>(`/api/cards/${cardId}/grade`, "POST", { grade: value });
+      return student.run(grade, cardId, value);
     };
 
     // Intervals 1, 6, then the previous interval times the ease; a failed grade starts over.
-    expect(await grade(5, 0)).toMatchObject({ interval: 1, repetitions: 1, lapses: 0, ease: 2.6 });
-    expect(await grade(5, 1)).toMatchObject({ interval: 6, repetitions: 2, ease: 2.7 });
-    const third = await grade(4, 7);
+    expect(await gradeOn(0, 5)).toMatchObject({ interval: 1, repetitions: 1, lapses: 0, ease: 2.6 });
+    expect(await gradeOn(1, 5)).toMatchObject({ interval: 6, repetitions: 2, ease: 2.7 });
+    const third = await gradeOn(7, 4);
     expect(third).toMatchObject({ interval: 16, repetitions: 3 });
     expect(third.ease).toBeCloseTo(2.7);
     expect(third.dueAt).toBe(start + 23 * DAY);
-    const lapse = await grade(1, 23);
+    const lapse = await gradeOn(23, 1);
     expect(lapse).toMatchObject({ interval: 1, repetitions: 0, lapses: 1 });
     expect(lapse.ease).toBeCloseTo(2.16);
 
-    const queue = await student.call<ReviewQueue>("/api/cards/due");
-    expect(queue.due).toEqual([]);
-    expect(queue.upcoming).toEqual({ total: 1, withinWeek: 1, nextDueAt: start + 24 * DAY });
-    expect(await student.status(`/api/cards/${cardId}/grade`, "POST", { grade: 6 })).toBe(400);
+    expect(await student.run(queue)).toMatchObject({
+      due: [],
+      upcoming: { total: 1, withinWeek: 1, nextDueAt: start + 24 * DAY },
+    });
+    expect(await student.refused(grade, cardId, 6 as Grade)).toBe(400);
   });
 });
 
 describe("retry takes", () => {
   it("accepts takes on pronunciation, filler and corrected notes, within the size and length caps", async () => {
     const { tutor, student, lessonId, lineIds, cardId } = await notedLesson();
-    const { id: grammarId } = await tutor.call<{ id: string }>(
-      `/api/lessons/${lessonId}/annotations`,
-      "POST",
-      {
-        lineId: lineIds[1],
-        type: "grammar",
-        note: "Past tense is right here.",
-        correction: "   ",
-      },
-    );
-    const grammarCard = (await student.call<ReviewQueue>("/api/cards/due")).due.find(
-      (card) => card.annotation.type === "grammar",
-    )!;
+    const { id: grammarId } = await tutor.run(addNote, lessonId, {
+      lineId: lineIds[1]!,
+      type: "grammar",
+      note: "Past tense is right here.",
+      correction: "   ",
+    });
+    const grammarCard = (await dueCards(student)).find((card) => card.annotation.type === "grammar")!;
     expect(grammarCard.annotation.correction).toBeNull();
 
     expect((await recordRetry(student, grammarCard.id, "durationMs=3000")).status).toBe(400);
-    await tutor.call(`/api/annotations/${grammarId}`, "PATCH", {
-      note: "  ",
-      correction: "I went to the library.",
-    });
+    await tutor.run(editNote, grammarId, { note: "  ", correction: "I went to the library." });
     expect((await recordRetry(student, grammarCard.id, "durationMs=3000")).status).toBe(201);
-    const corrected = (await student.call<ReviewQueue>("/api/cards/due")).due.find(
-      (card) => card.id === grammarCard.id,
-    )!;
+    const corrected = (await dueCards(student)).find((card) => card.id === grammarCard.id)!;
     expect(corrected.annotation).toMatchObject({ note: "", correction: "I went to the library." });
     expect((await recordRetry(student, cardId, "durationMs=120001")).status).toBe(400);
     expect((await recordRetry(student, cardId, "durationMs=3000", 10_000_001)).status).toBe(413);
@@ -160,7 +132,7 @@ describe("retry takes", () => {
     const res = await recordRetry(student, cardId, "durationMs=3000");
     const { id: retryId } = (await res.json()) as { id: string };
     expect(await runJob({ kind: "score-retry", retryId }, 1)).toEqual({ acked: false, retryDelay: 30 });
-    const scoring = (await student.call<ReviewQueue>("/api/cards/due")).due[0]!.retries[0]!;
+    const scoring = (await dueCards(student))[0]!.retries[0]!;
     expect(scoring.score).toMatchObject({ status: "scoring", expectedText: "library" });
 
     answer = Response.json({
@@ -179,7 +151,7 @@ describe("retry takes", () => {
       { expected: "library", key: env.OPENPRONOUNCE_KEY, type: "audio/webm" },
     ]);
 
-    const [take] = (await student.call<ReviewQueue>("/api/cards/due")).due[0]!.retries;
+    const [take] = (await dueCards(student))[0]!.retries;
     expect(take).toMatchObject({ id: retryId, url: `/api/retries/${retryId}/audio`, durationMs: 3000 });
     expect(take!.score).toEqual({
       status: "complete",
@@ -199,17 +171,15 @@ describe("retry takes", () => {
 
   it("scores a take on a corrected note against the correction, not the words said", async () => {
     const { tutor, student, lessonId, lineIds } = await notedLesson();
-    await tutor.call(`/api/lessons/${lessonId}/annotations`, "POST", {
-      lineId: lineIds[1],
+    await tutor.run(addNote, lessonId, {
+      lineId: lineIds[1]!,
       type: "word-choice",
       note: "Say where you went more precisely.",
       correction: "  I went to the public library.  ",
       charStart: 0,
       charEnd: 21,
     });
-    const card = (await student.call<ReviewQueue>("/api/cards/due")).due.find(
-      (due) => due.annotation.type === "word-choice",
-    )!;
+    const card = (await dueCards(student)).find((due) => due.annotation.type === "word-choice")!;
     expect(card.annotation.correction).toBe("I went to the public library.");
     const sent: unknown[] = [];
     vi.stubGlobal("fetch", async (input: RequestInfo, init?: RequestInit) => {
@@ -234,7 +204,7 @@ describe("retry takes", () => {
       acked: true,
       retryDelay: undefined,
     });
-    const [take] = (await student.call<ReviewQueue>("/api/cards/due")).due[0]!.retries;
+    const [take] = (await dueCards(student))[0]!.retries;
     expect(take!.score).toMatchObject({ status: "failed", error: "OpenPronounce answered 503" });
   });
 
@@ -246,9 +216,9 @@ describe("retry takes", () => {
     const audio = await tutor.send(`/api/retries/${retryId}/audio`);
     expect(new Uint8Array(await audio.arrayBuffer())).toEqual(audioBytes(512));
 
-    await tutor.call(`/api/annotations/${annotationId}`, "DELETE");
-    expect(await student.call<ReviewQueue>("/api/cards/due")).toMatchObject({ due: [] });
-    expect(await tutor.status(`/api/retries/${retryId}/audio`)).toBe(404);
+    await tutor.run(removeNote, annotationId);
+    expect(await dueCards(student)).toEqual([]);
+    expect((await tutor.send(`/api/retries/${retryId}/audio`)).status).toBe(404);
     expect(await env.AUDIO.get(`retries/${retryId}`)).toBeNull();
   });
 
@@ -267,16 +237,16 @@ describe("retry takes", () => {
     const first = (await (await recordModel(tutor, "durationMs=2000")).json()) as { url: string };
     const second = (await (await recordModel(tutor, "durationMs=2500", 300)).json()) as { url: string };
     expect(second.url).not.toBe(first.url);
-    const { model } = (await student.call<ReviewQueue>("/api/cards/due")).due[0]!.annotation;
+    const { model } = (await dueCards(student))[0]!.annotation;
     expect(model).toEqual({ url: second.url, durationMs: 2500 });
     const audio = await student.send(model!.url);
     expect(new Uint8Array(await audio.arrayBuffer())).toEqual(audioBytes(300));
     expect(await storedModel(first.url)).toBeNull();
 
-    expect(await student.status(`/api/annotations/${annotationId}/model`, "DELETE")).toBe(403);
-    await tutor.call(`/api/annotations/${annotationId}/model`, "DELETE");
-    expect((await student.call<ReviewQueue>("/api/cards/due")).due[0]!.annotation.model).toBeNull();
-    expect(await student.status(model!.url)).toBe(404);
+    expect(await student.refused(removeModelTake, annotationId)).toBe(403);
+    await tutor.run(removeModelTake, annotationId);
+    expect((await dueCards(student))[0]!.annotation.model).toBeNull();
+    expect((await student.send(model!.url)).status).toBe(404);
     expect(await storedModel(second.url)).toBeNull();
   });
 });
@@ -286,21 +256,21 @@ describe("trends", () => {
     const { tutor, student } = await pair();
     for (const _ of [1, 2]) {
       const { lessonId, lineIds } = await recordedLesson(tutor, student);
-      await tutor.call(`/api/lessons/${lessonId}/annotations`, "POST", {
-        lineId: lineIds[1],
+      await tutor.run(addNote, lessonId, {
+        lineId: lineIds[1]!,
         type: "pronunciation",
         note: "Three syllables.",
         charStart: 14,
         charEnd: 21,
       });
     }
-    const trends = await tutor.call<Trends>("/api/trends");
-    expect(trends.student).toEqual({ id: student.id, name: "Sam Student" });
-    expect(trends.lessons.map((lesson) => [lesson.studentWords, lesson.annotationCount])).toEqual([
+    const pairTrends = (await tutor.run(trends))!;
+    expect(pairTrends.student).toEqual({ id: student.id, name: "Sam Student" });
+    expect(pairTrends.lessons.map((lesson) => [lesson.studentWords, lesson.annotationCount])).toEqual([
       [6, 1],
       [6, 1],
     ]);
-    expect(trends.recurring).toEqual([
+    expect(pairTrends.recurring).toEqual([
       expect.objectContaining({
         term: "library",
         count: 2,
@@ -335,13 +305,13 @@ describe("practice takes", () => {
 
   it("records a take on one part of a planned reading, scores it, and deletes its audio with the plan", async () => {
     const { tutor, student } = await pair();
-    const { id: lessonId } = await student.call<{ id: string }>("/api/lessons/plan", "POST", {});
-    const { id: readingId } = await tutor.call<{ id: string }>(`/api/lessons/${lessonId}/agenda`, "POST", {
+    const { id: lessonId } = await student.run(planLesson, null);
+    const { id: readingId } = await tutor.run(addAgendaItem, lessonId, {
       kind: "reading",
       text: "Peru",
       body: "Peru is in South America.\n\nLima is its capital.",
     });
-    const { id: topicId } = await tutor.call<{ id: string }>(`/api/lessons/${lessonId}/agenda`, "POST", {
+    const { id: topicId } = await tutor.run(addAgendaItem, lessonId, {
       kind: "topic",
       text: "Your last trip",
     });
@@ -369,7 +339,7 @@ describe("practice takes", () => {
     });
     const readingTake = await idOf(await recordPractice(student, readingId, "durationMs=3000&part=1"));
     const topicTake = await idOf(await recordPractice(student, topicId, "durationMs=60000"));
-    const agenda = async () => (await tutor.call<Review>(`/api/lessons/${lessonId}`)).agenda;
+    const agenda = async () => (await tutor.run(review, lessonId)).agenda;
     expect((await agenda())[0]!.takes).toEqual([
       expect.objectContaining({
         id: readingTake,
@@ -399,12 +369,12 @@ describe("practice takes", () => {
     ]);
 
     expect((await tutor.send(`/api/practice/${topicTake}/audio`)).status).toBe(200);
-    expect(await tutor.status(`/api/practice/${topicTake}`, "DELETE")).toBe(403);
-    expect(await student.status(`/api/practice/${topicTake}`, "DELETE")).toBe(204);
+    expect(await tutor.refused(removePractice, topicTake)).toBe(403);
+    await student.run(removePractice, topicTake);
     expect(await env.AUDIO.get(`practice/${topicTake}`)).toBeNull();
     expect(await env.AUDIO.get(`practice/${readingTake}`)).not.toBeNull();
 
-    await tutor.call(`/api/lessons/${lessonId}`, "DELETE");
+    await tutor.run(removePlan, lessonId);
     expect(await env.AUDIO.get(`practice/${readingTake}`)).toBeNull();
   });
 });
