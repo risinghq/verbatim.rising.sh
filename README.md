@@ -43,8 +43,10 @@ month  /mʌnθ/ → /mʌnt/  64%
   around each caption.
 - Six note types (pronunciation, grammar, word choice, filler, interview
   structure, technical), anchored to a whole line or to a word range.
-- A study queue scheduled with SM-2, with side-by-side retry recordings for
-  pronunciation and filler notes.
+- A flashcard study queue scheduled with SM-2 (front/back reveal, interval
+  previews, full deck browser, and side-by-side retry recordings for
+  pronunciation and filler notes), plus one-way `.apkg` export to Anki with
+  tutor model audio.
 - Trends across lessons: words per minute, filler rate, recurring flagged words.
 - A mock-interview layer: a question bank, tagged answer segments, and four-part
   rubric feedback.

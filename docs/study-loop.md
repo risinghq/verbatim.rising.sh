@@ -7,15 +7,16 @@ way. Neither page needs the extension.
 
 ## Reviewing a card
 
-A card shows the note's type, the lesson it came from and who wrote it, the
-flagged line with the marked word range if the note had one, the note's text if
-it has any, and its correction as `Say: "…"`
-([`Queue.tsx`](../apps/web/src/client/pages/Queue.tsx)).
+`/review` has three tabs: **Study**, **Deck** and **Anki**.
+
+A card in **Study** shows the note's type, its stage (`New`, `Learning` or
+`Mature`), the lesson it came from and who wrote it, and the flagged line with
+the marked word range if the note had one
+([`Queue.tsx`](../apps/web/src/client/pages/Queue.tsx)). When multiple note
+types are due, filter chips narrow the session to one type.
 
 1. **Play original** plays the clip from that card's lesson recording, with the
-   same 250 ms padding as the transcript. `space` plays it again. When the
-   note's author recorded how to say it ([lessons.md](lessons.md)), a player
-   under it reads "Hear it said by …".
+   same 250 ms padding as the transcript. `space` plays it again.
 2. On a **pronunciation** or **filler** card, or any card whose note has a
    correction, the **Say it again** section offers **Record a take**. The first
    take opens the browser's microphone prompt. While recording, the button reads
@@ -23,20 +24,52 @@ it has any, and its correction as `Say: "…"`
    **Discard**. Other cards show no recorder.
 3. Kept takes are listed under the recorder. Both people can play a take. Only
    the person who recorded it can delete it.
-4. Under "How well can you say it now?", grade the card with **Again**,
-   **Hard**, **Good** or **Easy**, or the keys `1` to `4`. The card leaves
-   today's queue and returns when its next review is due. The header counts
+4. In **Flashcard mode** (the default; toggleable from the header to **Show
+   all**), the correction, tutor note and model recording stay hidden until you
+   click **Show answer** or press `Enter` (or `f`). When the note's author
+   recorded how to say it ([lessons.md](lessons.md)), a player under it reads
+   "Hear it said by …".
+5. Under "How well can you say it now?", grade the card with **Again**,
+   **Hard**, **Good** or **Easy**, or the keys `1` to `4`. Each button previews
+   the next SM-2 interval (such as `1d`, `6d`, `16d`). The card leaves today's
+   queue and returns when its next review is due. The header counts
    `n of m done today`.
-5. When the queue is empty the page says "All done for today", or "Nothing to
+6. When the queue is empty the page says "All done for today", or "Nothing to
    review" if nothing was graded, and when the next card is due.
 
 The shortcuts are ignored while typing in a field or a select, when a modifier
 key is held, and for `space` or `Enter` on a focused button
 ([`useKeys.ts`](../apps/web/src/client/lib/useKeys.ts)).
 
+## Deck browser
+
+The **Deck** tab (`GET /api/cards`,
+[`DeckPanel.tsx`](../apps/web/src/client/pages/DeckPanel.tsx)) lists every card
+in the student's queue—due and upcoming—with counts for due, new, learning and
+mature cards (21+ day interval). Cards can be searched and filtered by schedule
+or note type. Clicking **Reset** (`POST /api/cards/:id/reset`) returns a
+reviewed card to its initial SM-2 state so it is due immediately.
+
+## Anki export
+
+The **Anki** tab ([`AnkiPanel.tsx`](../apps/web/src/client/pages/AnkiPanel.tsx))
+exports flashcards as a one-way `.apkg` package
+([`apkg.ts`](../apps/web/src/client/anki/apkg.ts),
+[`format.ts`](../apps/web/src/client/anki/format.ts)):
+
+- Built in the browser with `sql.js` (loaded on demand) and `fflate`, embedding
+  a styled `Verbatim` note type, optional per-lesson subdecks, tutor model
+  recordings (`[sound:…]`), and optionally the card's current SM-2 interval and
+  ease factor.
+- Each note gets a stable GUID derived from its card id so re-importing updates
+  existing cards without duplicating them.
+- Individual lessons can also be exported from the lesson's **Notes** tab.
+  Verbatim remains the sole owner of the study schedule.
+
 ## Scheduling
 
-[`scheduling.ts`](../apps/web/src/worker/scheduling.ts) implements SM-2:
+[`scheduling.ts`](../packages/contract/src/scheduling.ts) implements SM-2
+(re-exported by [`scheduling.ts`](../apps/web/src/worker/scheduling.ts)):
 
 - A pass (grade 3 or more) after zero passes schedules 1 day, after one pass 6
   days, and after that `round(interval × ease)`.

@@ -22,7 +22,7 @@ import {
   updateAnnotation,
 } from "../annotations";
 import { issueToken, listTokens, revokeToken } from "../api-tokens";
-import { gradeCard, reviewQueue } from "../cards";
+import { gradeCard, listDeck, resetCard, reviewQueue } from "../cards";
 import { connect } from "../db/client";
 import {
   createQuestion,
@@ -131,6 +131,7 @@ const schemas = {
   agendaPatch: z.object({ text: z.string().optional(), body: z.string().nullable().optional() }),
   search: z.object({ q: z.string() }),
   grade: z.object({ grade: z.number().int().min(0).max(5) }),
+  cardsQuery: z.object({ lessonId: id.optional() }),
   retry: z.object({ durationMs: z.coerce.number().positive() }),
   take: z.object({ durationMs: z.coerce.number().positive() }),
   practice: z.object({
@@ -348,12 +349,20 @@ api.delete("/annotations/:id/model", async (c) => {
   return c.body(null, 204);
 });
 
+api.get("/cards", query(schemas.cardsQuery), async (c) =>
+  c.json(await listDeck(connect(c.env), c.get("user"), c.req.valid("query").lessonId)),
+);
+
 api.get("/cards/due", async (c) => c.json(await reviewQueue(connect(c.env), c.get("user"))));
 
 api.post("/cards/:id/grade", body(schemas.grade), async (c) =>
   c.json(
     await gradeCard(connect(c.env), c.get("user"), c.req.param("id"), c.req.valid("json").grade as Grade),
   ),
+);
+
+api.post("/cards/:id/reset", async (c) =>
+  c.json(await resetCard(connect(c.env), c.get("user"), c.req.param("id"))),
 );
 
 api.post("/cards/:id/retries", query(schemas.retry), async (c) => {

@@ -389,7 +389,7 @@ export type RetryView = {
   score: ScoreView | null;
 };
 
-export type DueCard = {
+export type DeckCard = {
   id: string;
   dueAt: number;
   interval: number;
@@ -411,13 +411,21 @@ export type DueCard = {
     model: ModelTake | null;
   };
   line: { text: string; startMs: number; endMs: number; speakerName: string | null };
-  lesson: { id: string; startedAt: number; audio: AudioRef | null };
+  lesson: { id: string; title: string | null; startedAt: number; audio: AudioRef | null };
+};
+
+export type DueCard = DeckCard & {
   retries: RetryView[];
 };
 
 export type ReviewQueue = {
   due: DueCard[];
   upcoming: { total: number; withinWeek: number; nextDueAt: number | null };
+};
+
+export type CardDeck = {
+  cards: DeckCard[];
+  counts: { total: number; due: number; newCards: number; learning: number; mature: number };
 };
 
 export type LessonTrend = {
@@ -485,3 +493,5 @@ export type SearchHit = {
 
 export type ApiToken = { id: string; name: string; createdAt: number; lastUsedAt: number | null };
 export type IssuedToken = ApiToken & { token: string };
+
+export * from "./scheduling";

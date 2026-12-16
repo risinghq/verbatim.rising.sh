@@ -701,6 +701,51 @@
     color: var(--text-muted);
   }
 
+  .card-correction {
+    font-size: var(--text-base);
+    font-weight: var(--weight-medium);
+  }
+
+  .card-reveal {
+    display: flex;
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--line);
+  }
+
+  .card-reveal .button {
+    width: 100%;
+  }
+
+  .card-back {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--line);
+  }
+
+  .card-filters {
+    width: min(100%, var(--dialog-width));
+    margin: 0 auto;
+  }
+
+  .grade-interval {
+    font-size: var(--text-2xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+  }
+
+  .deck-select {
+    width: auto;
+    min-width: 11rem;
+  }
+
+  .deck-line {
+    font-size: var(--text-base);
+    line-height: var(--leading);
+  }
+
+  .anki-input {
+    max-width: 24rem;
+  }
+
   .takes audio {
     width: 100%;
     height: var(--field);

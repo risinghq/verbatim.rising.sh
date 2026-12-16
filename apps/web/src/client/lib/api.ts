@@ -2,6 +2,7 @@ import type {
   AgendaKind,
   AnnotationType,
   ApiToken,
+  CardDeck,
   Difficulty,
   HeardWord,
   InvitePreview,
@@ -17,6 +18,7 @@ import type {
   Role,
   Rubric,
   RubricEntry,
+  ScheduledState,
   SearchHit,
   Topic,
   Trends,
@@ -105,7 +107,11 @@ export const api = {
   removeModelTake: (id: string) => request<void>(`/annotations/${id}/model`, "DELETE"),
 
   queue: () => request<ReviewQueue>("/cards/due"),
-  grade: (cardId: string, grade: number) => request<unknown>(`/cards/${cardId}/grade`, "POST", { grade }),
+  deck: (lessonId?: string) =>
+    request<CardDeck>(lessonId ? `/cards?lessonId=${encodeURIComponent(lessonId)}` : "/cards"),
+  grade: (cardId: string, grade: number) =>
+    request<ScheduledState>(`/cards/${cardId}/grade`, "POST", { grade }),
+  resetCard: (cardId: string) => request<ScheduledState>(`/cards/${cardId}/reset`, "POST"),
   saveRetry: (cardId: string, take: Blob, durationMs: number) =>
     request<RetryView>(`/cards/${cardId}/retries?durationMs=${Math.round(durationMs)}`, "POST", take),
   removeRetry: (id: string) => request<void>(`/retries/${id}`, "DELETE"),

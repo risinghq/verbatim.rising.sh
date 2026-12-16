@@ -1,5 +1,6 @@
 import type {
   AnnotationType,
+  CardStage,
   Difficulty,
   LessonStatus,
   RubricDimension,
@@ -98,6 +99,21 @@ export const RUN_STATUS: Record<RunStatus, string> = {
 
 export const isRunActive = (status: RunStatus) =>
   status === "queued" || status === "transcribing" || status === "scoring";
+
+export const CARD_STAGE: Record<CardStage, Label> = {
+  new: { label: "New", tone: "blue" },
+  learning: { label: "Learning", tone: "yellow" },
+  mature: { label: "Mature", tone: "green" },
+};
+
+export const CARD_PROMPTS: Record<AnnotationType, string> = {
+  pronunciation: "Say the highlighted words cleanly, then check the answer.",
+  grammar: "Fix the grammar in this sentence before revealing the answer.",
+  "word-choice": "How would you phrase this more naturally?",
+  filler: "Say this smoothly without fillers.",
+  "interview-structure": "How would you restructure this answer?",
+  technical: "How would you tighten this technical explanation?",
+};
 
 /** The four grade buttons and the SM-2 grade each records. */
 export const GRADES = [
