@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import {
   MAX_PRACTICE_MS,
   MAX_READING_LENGTH,
@@ -9,257 +9,267 @@ import {
   type PracticeTakeView,
   type Review,
 } from "@verbatim/contract";
-import { api, errorMessage } from "../lib/api";
+import { addAgendaItem, editAgendaItem, removeAgendaItem, removePractice } from "../data/lessons";
+import { savePractice } from "../lib/api";
+import { createTask } from "../lib/data";
 import { Badge, Empty, ErrorText } from "../ui";
 import { TakeRecorder, TakeRow } from "./Takes";
 
+const KINDS = ["topic", "reading"] as const;
+
 /** Topics and readings either side adds before, during or after the lesson. */
-export function AgendaPanel(props: { review: Review; reload: () => Promise<void> }) {
-  const { review } = props;
+export function AgendaPanel(props: { review: Review; reload: () => void }) {
   return (
-    <div className="stack">
-      {review.agenda.length === 0 && review.lesson.readOnly ? (
-        <Empty title="Nothing planned" />
-      ) : review.agenda.length === 0 ? (
-        <Empty title="Nothing planned">
-          <p className="muted">
-            Add a topic to talk about, or a reading the student reads aloud. The student can practise each one
-            at home with a recording, and the Reading tab shows how the reading came out in the lesson.
-          </p>
-        </Empty>
-      ) : (
-        <ul className="list">
-          {review.agenda.map((item) => (
-            <AgendaRow key={item.id} item={item} viewerId={review.lesson.viewerId} reload={props.reload} />
-          ))}
+    <div class="stack">
+      <Show
+        when={props.review.agenda.length > 0}
+        fallback={
+          <Empty title="Nothing planned">
+            <Show when={!props.review.lesson.readOnly}>
+              <p class="muted">
+                Add a topic to talk about, or a reading the student reads aloud. The student can practise each
+                one at home with a recording, and the Reading tab shows how the reading came out in the
+                lesson.
+              </p>
+            </Show>
+          </Empty>
+        }
+      >
+        <ul class="list">
+          <For each={props.review.agenda} keyed={(item) => item.id}>
+            {(item) => (
+              <AgendaRow item={item()} viewerId={props.review.lesson.viewerId} reload={props.reload} />
+            )}
+          </For>
         </ul>
-      )}
-      {!review.lesson.readOnly && <AgendaForm lessonId={review.lesson.id} reload={props.reload} />}
+      </Show>
+      <Show when={!props.review.lesson.readOnly}>
+        <AgendaForm lessonId={props.review.lesson.id} reload={props.reload} />
+      </Show>
     </div>
   );
 }
 
-function useAction(reload: () => Promise<void>) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const act = async (action: () => Promise<unknown>): Promise<boolean> => {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-      await reload();
-      return true;
-    } catch (cause) {
-      setError(errorMessage(cause));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { busy, error, act };
-}
+type RowProps = { item: AgendaItemView; viewerId: string; reload: () => void };
 
-function AgendaRow({
-  item,
-  viewerId,
-  reload,
-}: {
-  item: AgendaItemView;
-  viewerId: string;
-  reload: () => Promise<void>;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [text, setText] = useState(item.text);
-  const [body, setBody] = useState(item.body ?? "");
-  const { busy, error, act } = useAction(reload);
-  const reading = item.kind === "reading";
-
-  const save = async () => {
-    const patch = reading ? { text: text.trim(), body: body.trim() } : { text: text.trim() };
-    if (await act(() => api.editAgendaItem(item.id, patch))) setEditing(false);
-  };
+function AgendaRow(props: RowProps) {
+  const [editing, setEditing] = createSignal(false);
+  const isReading = () => props.item.kind === "reading";
 
   return (
-    <li className="note stack-sm">
-      <div className="row wrap">
-        <Badge tone={reading ? "purple" : "blue"}>{reading ? "Reading" : "Topic"}</Badge>
-        <span className="muted">{item.authorName ?? ""}</span>
+    <li class="note stack-sm">
+      <div class="row wrap">
+        <Badge tone={isReading() ? "purple" : "blue"}>{isReading() ? "Reading" : "Topic"}</Badge>
+        <span class="muted">{props.item.authorName ?? ""}</span>
       </div>
-      {editing ? (
-        <AgendaFields kind={item.kind} text={text} body={body} onText={setText} onBody={setBody} />
-      ) : reading ? (
-        <details>
-          <summary>
-            <strong>{item.text}</strong>
-            {item.takes.length > 0 && <span className="muted"> · {takeCount(item.takes.length)}</span>}
-          </summary>
-          <ReadingPractice item={item} viewerId={viewerId} reload={reload} />
-        </details>
-      ) : (
-        <>
-          <p>{item.text}</p>
-          <TopicPractice item={item} viewerId={viewerId} reload={reload} />
-        </>
-      )}
-      {item.isOwn && (
-        <div className="row">
-          {editing ? (
+      <Show
+        when={!editing()}
+        fallback={<AgendaEdit item={props.item} onClose={() => setEditing(false)} reload={props.reload} />}
+      >
+        <Show
+          when={isReading()}
+          fallback={
             <>
-              <button
-                type="button"
-                className="button primary small"
-                disabled={busy}
-                onClick={() => void save()}
-              >
-                Save
-              </button>
-              <button type="button" className="button quiet small" onClick={() => setEditing(false)}>
-                Cancel
-              </button>
+              <p>{props.item.text}</p>
+              <TopicPractice {...props} />
             </>
-          ) : (
-            <>
-              <button type="button" className="button quiet small" onClick={() => setEditing(true)}>
-                Edit
-              </button>
-              <button
-                type="button"
-                className="button quiet small danger"
-                disabled={busy}
-                onClick={() => {
-                  if (window.confirm(`Remove this ${reading ? "reading" : "topic"}?`))
-                    void act(() => api.removeAgendaItem(item.id));
-                }}
-              >
-                Remove
-              </button>
-            </>
-          )}
-        </div>
-      )}
-      <ErrorText>{error}</ErrorText>
+          }
+        >
+          <details>
+            <summary>
+              <strong>{props.item.text}</strong>
+              <Show when={props.item.takes.length > 0}>
+                <span class="muted"> · {takeCount(props.item.takes.length)}</span>
+              </Show>
+            </summary>
+            <ReadingPractice {...props} />
+          </details>
+        </Show>
+        <Show when={props.item.isOwn}>
+          <OwnItemActions item={props.item} onEdit={() => setEditing(true)} reload={props.reload} />
+        </Show>
+      </Show>
     </li>
+  );
+}
+
+function OwnItemActions(props: { item: AgendaItemView; onEdit: () => void; reload: () => void }) {
+  const removing = createTask();
+  const remove = () => {
+    if (window.confirm(`Remove this ${props.item.kind}?`))
+      void removing.run(() => removeAgendaItem(props.item.id), props.reload);
+  };
+  return (
+    <>
+      <div class="row">
+        <button type="button" class="button quiet small" onClick={() => props.onEdit()}>
+          Edit
+        </button>
+        <button type="button" class="button quiet small danger" disabled={removing.busy()} onClick={remove}>
+          Remove
+        </button>
+      </div>
+      <ErrorText>{removing.error()}</ErrorText>
+    </>
+  );
+}
+
+function AgendaEdit(props: { item: AgendaItemView; onClose: () => void; reload: () => void }) {
+  const [text, setText] = createSignal(() => props.item.text);
+  const [body, setBody] = createSignal(() => props.item.body ?? "");
+  const saving = createTask();
+  const save = () => {
+    const patch =
+      props.item.kind === "reading" ? { text: text().trim(), body: body().trim() } : { text: text().trim() };
+    void saving.run(
+      () => editAgendaItem(props.item.id, patch),
+      () => {
+        props.reload();
+        props.onClose();
+      },
+    );
+  };
+  return (
+    <>
+      <AgendaFields kind={props.item.kind} text={text()} body={body()} onText={setText} onBody={setBody} />
+      <div class="row">
+        <button type="button" class="button primary small" disabled={saving.busy()} onClick={save}>
+          Save
+        </button>
+        <button type="button" class="button quiet small" onClick={() => props.onClose()}>
+          Cancel
+        </button>
+      </div>
+      <ErrorText>{saving.error()}</ErrorText>
+    </>
   );
 }
 
 const takeCount = (count: number) => (count === 1 ? "1 take" : `${count} takes`);
 
-type PracticeProps = { item: AgendaItemView; viewerId: string; reload: () => Promise<void> };
-
 /**
  * Each part of the reading with its own recorder, since each take is scored
  * against one part. Takes on text the item no longer holds stay listed apart.
  */
-function ReadingPractice({ item, viewerId, reload }: PracticeProps) {
-  const parts = readingParts(item.body ?? "");
-  const earlier = item.takes.filter(
-    (take) => take.expectedText !== null && !parts.includes(take.expectedText),
-  );
+function ReadingPractice(props: RowProps) {
+  const parts = createMemo(() => readingParts(props.item.body ?? ""));
+  const earlier = createMemo(() => {
+    const current = parts();
+    return props.item.takes.filter(
+      (take) => take.expectedText !== null && !current.includes(take.expectedText),
+    );
+  });
   return (
-    <div className="stack-sm takes">
-      {parts.map((part, index) => (
-        <section key={index} className="stack-sm">
-          <p className="reading-part">{part}</p>
-          <TakeRecorder
-            label={parts.length === 1 ? "Record yourself reading it" : "Record this part"}
-            maxMs={MAX_PRACTICE_MS}
-            save={async (blob, durationMs) => {
-              await api.savePractice(item.id, blob, durationMs, index);
-              await reload();
-            }}
-          />
-          <PracticeTakes
-            takes={item.takes.filter((take) => take.expectedText === part)}
-            viewerId={viewerId}
-            reload={reload}
-          />
+    <div class="stack-sm takes">
+      <For each={parts()} keyed={false}>
+        {(part, index) => (
+          <section class="stack-sm">
+            <p class="reading-part">{part()}</p>
+            <TakeRecorder
+              label={parts().length === 1 ? "Record yourself reading it" : "Record this part"}
+              maxMs={MAX_PRACTICE_MS}
+              save={(blob, durationMs) => savePractice(props.item.id, blob, durationMs, index)}
+              onSaved={props.reload}
+            />
+            <PracticeTakes
+              takes={props.item.takes.filter((take) => take.expectedText === part())}
+              viewerId={props.viewerId}
+              reload={props.reload}
+            />
+          </section>
+        )}
+      </For>
+      <Show when={earlier().length > 0}>
+        <section class="stack-sm">
+          <h3 class="muted">Takes on an earlier version</h3>
+          <PracticeTakes takes={earlier()} viewerId={props.viewerId} reload={props.reload} />
         </section>
-      ))}
-      {earlier.length > 0 && (
-        <section className="stack-sm">
-          <h3 className="muted">Takes on an earlier version</h3>
-          <PracticeTakes takes={earlier} viewerId={viewerId} reload={reload} />
-        </section>
-      )}
+      </Show>
     </div>
   );
 }
 
 /** A topic take is free speech, so it is kept for listening and never scored. */
-function TopicPractice({ item, viewerId, reload }: PracticeProps) {
+function TopicPractice(props: RowProps) {
   return (
-    <div className="stack-sm takes">
+    <div class="stack-sm takes">
       <TakeRecorder
         label="Record yourself talking about it"
         maxMs={MAX_PRACTICE_MS}
-        save={async (blob, durationMs) => {
-          await api.savePractice(item.id, blob, durationMs);
-          await reload();
-        }}
+        save={(blob, durationMs) => savePractice(props.item.id, blob, durationMs)}
+        onSaved={props.reload}
       />
-      <PracticeTakes takes={item.takes} viewerId={viewerId} reload={reload} />
+      <PracticeTakes takes={props.item.takes} viewerId={props.viewerId} reload={props.reload} />
     </div>
   );
 }
 
-function PracticeTakes(props: { takes: PracticeTakeView[]; viewerId: string; reload: () => Promise<void> }) {
-  if (props.takes.length === 0) return null;
+function PracticeTakes(props: { takes: PracticeTakeView[]; viewerId: string; reload: () => void }) {
   return (
-    <ul className="list">
-      {props.takes.map((take) => (
-        <TakeRow
-          key={take.id}
-          take={take}
-          canDelete={take.recordedBy === props.viewerId}
-          remove={async () => {
-            await api.removePractice(take.id);
-            await props.reload();
-          }}
-        />
-      ))}
-    </ul>
+    <Show when={props.takes.length > 0}>
+      <ul class="list">
+        <For each={props.takes} keyed={(take) => take.id}>
+          {(take) => (
+            <TakeRow
+              take={take()}
+              canDelete={take().recordedBy === props.viewerId}
+              remove={() => removePractice(take().id)}
+              onRemoved={props.reload}
+            />
+          )}
+        </For>
+      </ul>
+    </Show>
   );
 }
 
-function AgendaForm({ lessonId, reload }: { lessonId: string; reload: () => Promise<void> }) {
-  const [kind, setKind] = useState<AgendaKind>("topic");
-  const [text, setText] = useState("");
-  const [body, setBody] = useState("");
-  const { busy, error, act } = useAction(reload);
+function AgendaForm(props: { lessonId: string; reload: () => void }) {
+  const [kind, setKind] = createSignal<AgendaKind>("topic");
+  const [text, setText] = createSignal("");
+  const [body, setBody] = createSignal("");
+  const adding = createTask();
 
-  const add = async (event: React.FormEvent) => {
+  const add = (event: SubmitEvent) => {
     event.preventDefault();
+    const chosen = kind();
     const item =
-      kind === "reading" ? { kind, text: text.trim(), body: body.trim() } : { kind, text: text.trim() };
-    if (await act(() => api.addAgendaItem(lessonId, item))) {
-      setText("");
-      setBody("");
-    }
+      chosen === "reading"
+        ? { kind: chosen, text: text().trim(), body: body().trim() }
+        : { kind: chosen, text: text().trim() };
+    void adding.run(
+      () => addAgendaItem(props.lessonId, item),
+      () => {
+        props.reload();
+        setText("");
+        setBody("");
+      },
+    );
   };
 
   return (
-    <form className="panel stack-sm" onSubmit={(event) => void add(event)}>
-      <div className="row" role="radiogroup" aria-label="Add">
-        {(["topic", "reading"] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            role="radio"
-            className="chip"
-            aria-checked={kind === option}
-            onClick={() => setKind(option)}
-          >
-            {option === "topic" ? "Topic" : "Reading"}
-          </button>
-        ))}
+    <form class="panel stack-sm" onSubmit={add}>
+      <div class="row" role="radiogroup" aria-label="Add">
+        <For each={KINDS}>
+          {(option) => (
+            <button
+              type="button"
+              role="radio"
+              class="chip"
+              aria-checked={kind() === option ? "true" : "false"}
+              onClick={() => setKind(option)}
+            >
+              {option === "topic" ? "Topic" : "Reading"}
+            </button>
+          )}
+        </For>
       </div>
-      <AgendaFields kind={kind} text={text} body={body} onText={setText} onBody={setBody} />
-      <div className="row">
-        <button type="submit" className="button primary small" disabled={busy || text.trim() === ""}>
-          Add {kind}
+      <AgendaFields kind={kind()} text={text()} body={body()} onText={setText} onBody={setBody} />
+      <div class="row">
+        <button type="submit" class="button primary small" disabled={adding.busy() || text().trim() === ""}>
+          Add {kind()}
         </button>
       </div>
-      <ErrorText>{error}</ErrorText>
+      <ErrorText>{adding.error()}</ErrorText>
     </form>
   );
 }
@@ -271,28 +281,28 @@ function AgendaFields(props: {
   onText: (text: string) => void;
   onBody: (body: string) => void;
 }) {
-  const reading = props.kind === "reading";
+  const isReading = () => props.kind === "reading";
   return (
     <>
       <input
-        className="input"
-        aria-label={reading ? "Reading title" : "Topic"}
-        placeholder={reading ? "Title, such as “Countries of South America”" : "What to talk about"}
-        maxLength={MAX_TOPIC_LENGTH}
+        class="input"
+        aria-label={isReading() ? "Reading title" : "Topic"}
+        placeholder={isReading() ? "Title, such as “Countries of South America”" : "What to talk about"}
+        maxlength={MAX_TOPIC_LENGTH}
         value={props.text}
-        onChange={(event) => props.onText(event.target.value)}
+        onInput={(event) => props.onText(event.currentTarget.value)}
       />
-      {reading && (
+      <Show when={isReading()}>
         <textarea
-          className="input"
+          class="input"
           rows={6}
           aria-label="Passage"
           placeholder="Paste the text the student reads aloud"
-          maxLength={MAX_READING_LENGTH}
+          maxlength={MAX_READING_LENGTH}
           value={props.body}
-          onChange={(event) => props.onBody(event.target.value)}
+          onInput={(event) => props.onBody(event.currentTarget.value)}
         />
-      )}
+      </Show>
     </>
   );
 }

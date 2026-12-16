@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { createMemo, For, Show } from "solid-js";
 import type { Review, SuggestionView } from "@verbatim/contract";
-import { api, errorMessage } from "../lib/api";
+import { cancelRun, confirmSuggestion, dismissSuggestion, startRun } from "../data/scoring";
+import { createTask } from "../lib/data";
 import { RUN_STATUS, isRunActive } from "../lib/labels";
 import { Empty, ErrorText, MarkedLine } from "../ui";
 
@@ -11,88 +12,93 @@ export function SuggestionsPanel(props: {
   review: Review;
   analysis: Analysis;
   onJump: (lineId: string) => void;
-  reload: () => Promise<void>;
+  reload: () => void;
 }) {
-  const { analysis, review } = props;
-  const run = analysis.run;
-  const active = run !== null && isRunActive(run.status);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const lines = new Map(review.lines.map((line) => [line.id, line]));
-
-  const act = async (action: () => Promise<unknown>) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-      await props.reload();
-    } catch (cause) {
-      setError(errorMessage(cause));
-    }
-    setBusy(false);
+  const task = createTask();
+  const run = () => props.analysis.run;
+  const activeRun = () => {
+    const latest = run();
+    return latest && isRunActive(latest.status) ? latest : null;
   };
+  const lineText = createMemo(() => new Map(props.review.lines.map((line) => [line.id, line.text])));
 
   return (
-    <div className="stack">
-      <div className="panel stack-sm">
-        {run === null && (
-          <p>WhisperX listens to the recording and flags words the student may have mispronounced.</p>
-        )}
-        {run !== null && (
-          <p>
-            {RUN_STATUS[run.status]}
-            {run.status === "complete" &&
-              ` Read ${run.wordsRead ?? 0} words and flagged ${run.suggestionsCreated ?? 0}.`}
-          </p>
-        )}
-        {run?.status === "failed" && <ErrorText>{run.error}</ErrorText>}
-        {(analysis.confirmedCount > 0 || analysis.dismissedCount > 0) && (
-          <p className="muted">
-            {analysis.confirmedCount} confirmed, {analysis.dismissedCount} dismissed.
-          </p>
-        )}
-        <div className="row">
-          {active ? (
-            <button
-              type="button"
-              className="button"
-              disabled={busy}
-              onClick={() => void act(() => api.cancelRun(run.id))}
-            >
-              Cancel
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="button primary"
-              disabled={busy || review.audio === null}
-              onClick={() => void act(() => api.startRun(review.lesson.id))}
-            >
-              {run === null ? "Find likely slips" : "Run again"}
-            </button>
+    <div class="stack">
+      <div class="panel stack-sm">
+        <Show
+          when={run()}
+          fallback={
+            <p>WhisperX listens to the recording and flags words the student may have mispronounced.</p>
+          }
+        >
+          {(latest) => (
+            <>
+              <p>
+                {RUN_STATUS[latest().status]}
+                {latest().status === "complete" &&
+                  ` Read ${latest().wordsRead ?? 0} words and flagged ${latest().suggestionsCreated ?? 0}.`}
+              </p>
+              <Show when={latest().status === "failed"}>
+                <ErrorText>{latest().error}</ErrorText>
+              </Show>
+            </>
           )}
-          {review.audio === null && <span className="muted">This lesson has no recording.</span>}
+        </Show>
+        <Show when={props.analysis.confirmedCount > 0 || props.analysis.dismissedCount > 0}>
+          <p class="muted">
+            {props.analysis.confirmedCount} confirmed, {props.analysis.dismissedCount} dismissed.
+          </p>
+        </Show>
+        <div class="row">
+          <Show
+            when={activeRun()}
+            fallback={
+              <button
+                type="button"
+                class="button primary"
+                disabled={task.busy() || props.review.audio === null}
+                onClick={() => void task.run(() => startRun(props.review.lesson.id), props.reload)}
+              >
+                {run() === null ? "Find likely slips" : "Run again"}
+              </button>
+            }
+          >
+            {(active) => (
+              <button
+                type="button"
+                class="button"
+                disabled={task.busy()}
+                onClick={() => void task.run(() => cancelRun(active().id), props.reload)}
+              >
+                Cancel
+              </button>
+            )}
+          </Show>
+          <Show when={props.review.audio === null}>
+            <span class="muted">This lesson has no recording.</span>
+          </Show>
         </div>
-        <ErrorText>{error}</ErrorText>
+        <ErrorText>{task.error()}</ErrorText>
       </div>
-      {analysis.suggestions.length === 0 && run?.status === "complete" && (
+      <Show when={props.analysis.suggestions.length === 0 && run()?.status === "complete"}>
         <Empty title="Nothing left to review">
-          <p className="muted">Every flagged word has been confirmed or dismissed.</p>
+          <p class="muted">Every flagged word has been confirmed or dismissed.</p>
         </Empty>
-      )}
-      {analysis.suggestions.length > 0 && (
-        <ul className="list">
-          {analysis.suggestions.map((suggestion) => (
-            <SuggestionRow
-              key={suggestion.id}
-              suggestion={suggestion}
-              text={lines.get(suggestion.lineId)?.text ?? ""}
-              onJump={props.onJump}
-              reload={props.reload}
-            />
-          ))}
+      </Show>
+      <Show when={props.analysis.suggestions.length > 0}>
+        <ul class="list">
+          <For each={props.analysis.suggestions} keyed={(suggestion) => suggestion.id}>
+            {(suggestion) => (
+              <SuggestionRow
+                suggestion={suggestion()}
+                text={lineText().get(suggestion().lineId) ?? ""}
+                onJump={props.onJump}
+                reload={props.reload}
+              />
+            )}
+          </For>
         </ul>
-      )}
+      </Show>
     </div>
   );
 }
@@ -101,54 +107,43 @@ function SuggestionRow(props: {
   suggestion: SuggestionView;
   text: string;
   onJump: (lineId: string) => void;
-  reload: () => Promise<void>;
+  reload: () => void;
 }) {
-  const { suggestion } = props;
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const act = async (action: () => Promise<unknown>) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-      await props.reload();
-    } catch (cause) {
-      setError(errorMessage(cause));
-      setBusy(false);
-    }
-  };
+  const task = createTask();
 
   return (
-    <li className="note stack-sm">
-      <button type="button" className="quote" onClick={() => props.onJump(suggestion.lineId)}>
-        <MarkedLine text={props.text} start={suggestion.charStart} end={suggestion.charEnd} />
+    <li class="note stack-sm">
+      <button type="button" class="quote" onClick={() => props.onJump(props.suggestion.lineId)}>
+        <MarkedLine text={props.text} start={props.suggestion.charStart} end={props.suggestion.charEnd} />
       </button>
       <p>
-        {suggestion.note}
-        {suggestion.confidence !== null && (
-          <span className="muted"> · heard with {Math.round(suggestion.confidence * 100)}% confidence</span>
-        )}
+        {props.suggestion.note}
+        <Show when={props.suggestion.confidence !== null}>
+          <span class="muted">
+            {" "}
+            · heard with {Math.round((props.suggestion.confidence ?? 0) * 100)}% confidence
+          </span>
+        </Show>
       </p>
-      <div className="row">
+      <div class="row">
         <button
           type="button"
-          className="button small"
-          disabled={busy}
-          onClick={() => void act(() => api.confirmSuggestion(suggestion.id, {}))}
+          class="button small"
+          disabled={task.busy()}
+          onClick={() => void task.run(() => confirmSuggestion(props.suggestion.id, {}), props.reload)}
         >
           Confirm
         </button>
         <button
           type="button"
-          className="button quiet small"
-          disabled={busy}
-          onClick={() => void act(() => api.dismissSuggestion(suggestion.id))}
+          class="button quiet small"
+          disabled={task.busy()}
+          onClick={() => void task.run(() => dismissSuggestion(props.suggestion.id), props.reload)}
         >
           Dismiss
         </button>
       </div>
-      <ErrorText>{error}</ErrorText>
+      <ErrorText>{task.error()}</ErrorText>
     </li>
   );
 }
