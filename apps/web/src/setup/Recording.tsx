@@ -4,10 +4,13 @@ import type { Me } from "@verbatim/contract";
 import { InstallSteps } from "../components/InstallSteps";
 import { setConsent } from "../data/account";
 import { useAccount } from "../lib/account";
-import { createTask } from "../lib/data";
+import { createPoll, createTask } from "../lib/data";
 import { allowMicrophone, createExtensionStatus, linkExtension } from "../lib/extension";
 import { ErrorText } from "../ui";
 import { Back, firstName, Question, SETUP } from "./shared";
+
+/** How often the microphone page asks the extension whether Chrome's prompt was answered. */
+const MICROPHONE_POLL_MS = 2000;
 
 const partnerName = (me: Me) => firstName(me.partner?.name ?? "your partner");
 
@@ -145,6 +148,12 @@ export function MicrophonePage() {
   const navigate = useNavigate();
   const extension = createExtension();
   const allow = createTask();
+
+  // Chrome's prompt is answered in the extension's own tab, which closes
+  // without giving this tab focus, so the answer is fetched on a timer.
+  createPoll(extension.check, () =>
+    extension.installed() && extension.microphone() !== "granted" ? MICROPHONE_POLL_MS : null,
+  );
 
   createEffect(
     () => extension.known() && !extension.linked(),
