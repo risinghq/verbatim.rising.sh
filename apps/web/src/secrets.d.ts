@@ -9,6 +9,8 @@ interface OptionalSecrets {
   /** Modal proxy auth in front of OpenPronounce. */
   OPENPRONOUNCE_KEY?: string;
   OPENPRONOUNCE_SECRET?: string;
+  /** Unset disables lesson rooms. A token with Realtime Admin on the account. */
+  RTK_API_TOKEN?: string;
 }
 
 interface Env extends OptionalSecrets {}

@@ -138,6 +138,41 @@ export async function pair(): Promise<{ tutor: Client; student: Client }> {
 
 export const audioBytes = (size: number) => new Uint8Array(size).map((_, i) => i % 251);
 
+export const HEADER_BYTES = 146;
+export const CLUSTER_BYTES = 20_000;
+export const CLUSTER_MS = 5000;
+
+/**
+ * A recording shaped like Chrome's WebM: a header, then clusters of unknown
+ * size every five seconds, each opening with a four-byte Timecode.
+ */
+export function webm(clusters: number): Uint8Array<ArrayBuffer> {
+  const bytes = new Uint8Array(HEADER_BYTES + clusters * CLUSTER_BYTES);
+  bytes.set([0x1a, 0x45, 0xdf, 0xa3]);
+  for (let i = 0; i < clusters; i++) {
+    const time = i * CLUSTER_MS;
+    bytes.set(
+      [0x1f, 0x43, 0xb6, 0x75, 0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xe7, 0x84].concat([
+        time >>> 24,
+        (time >>> 16) & 0xff,
+        (time >>> 8) & 0xff,
+        time & 0xff,
+      ]),
+      HEADER_BYTES + i * CLUSTER_BYTES,
+    );
+  }
+  return bytes;
+}
+
+type Segment = { avg_logprob: number; words: { word: string; start: number; end: number }[] };
+
+/** Whisper's answer for one piece, in seconds from the piece's start. */
+export const heard = (...segments: Segment[]) => ({ text: "", segments });
+export const segment = (avg_logprob: number, ...words: [string, number, number][]): Segment => ({
+  avg_logprob,
+  words: words.map(([word, start, end]) => ({ word, start, end })),
+});
+
 /** The R2 key of a lesson's current recording. */
 export async function audioKeyOf(lessonId: string): Promise<string> {
   const row = await env.DB.prepare("SELECT audio_key FROM lessons WHERE id = ?")

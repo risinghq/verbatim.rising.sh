@@ -2,6 +2,7 @@ import { connect } from "./db/client";
 import { Unavailable } from "./errors";
 import { scorePractice } from "./practice";
 import { scoreRetry } from "./retries";
+import { collectTracks } from "./rooms";
 import { cancelPrediction, expireRun, submitRun } from "./scoring";
 import { planTranscript, transcribePiece } from "./transcribe";
 
@@ -13,10 +14,18 @@ export type Job =
   | { kind: "score-retry"; retryId: string }
   | { kind: "score-practice"; takeId: string }
   | { kind: "transcribe"; lessonId: string; audioKey: string }
+  | { kind: "collect-tracks"; lessonId: string; recordingId: string }
   | {
       kind: "transcribe-piece";
       lessonId: string;
+      /** The transcript attempt this piece belongs to; see transcribe.ts. */
+      runId: string;
       audioKey: string;
+      /** The one person on this track, or null for a recording of the whole call. */
+      speakerId: string | null;
+      /** Where the track starts, in milliseconds after the lesson started. */
+      offsetMs: number;
+      /** The piece's place among the pieces of every track in the run. */
       index: number;
       count: number;
       /** The recording's bytes before its first cluster. */
@@ -49,6 +58,8 @@ async function run(env: Env, job: Job, attempts: number): Promise<void> {
       return scorePractice(env, db, job.takeId, final);
     case "transcribe":
       return planTranscript(env, db, job.lessonId, job.audioKey);
+    case "collect-tracks":
+      return collectTracks(env, db, job.lessonId, job.recordingId, final);
     case "transcribe-piece":
       return transcribePiece(env, db, job, final);
   }

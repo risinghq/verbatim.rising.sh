@@ -13,6 +13,7 @@ const TABLES = [
   "segments",
   "questions",
   "lines",
+  "lesson_tracks",
   "lessons",
   "api_tokens",
   "login_attempts",

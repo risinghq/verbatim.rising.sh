@@ -93,6 +93,10 @@ export const lessons = sqliteTable(
     /** Consent as it stood when the lesson started. */
     consentTutor: integer("consent_tutor", { mode: "boolean" }).notNull(),
     consentStudent: integer("consent_student", { mode: "boolean" }).notNull(),
+    /** The RealtimeKit meeting a room lesson runs in. */
+    meetingId: text("meeting_id"),
+    /** The RealtimeKit track recording of a room lesson: one audio file per participant. */
+    recordingId: text("recording_id"),
   },
   (table) => [
     index("lessons_tutor").on(table.tutorId, table.startedAt),
@@ -141,6 +145,23 @@ export const lines = sqliteTable(
     ord: integer().notNull(),
   },
   (table) => [unique("lines_lesson_ord").on(table.lessonId, table.ord)],
+);
+
+/** One person's audio in a room lesson. Its words are that person's lines. */
+export const lessonTracks = sqliteTable(
+  "lesson_tracks",
+  {
+    id: text().primaryKey(),
+    lessonId: text("lesson_id")
+      .notNull()
+      .references(() => lessons.id, { onDelete: "cascade" }),
+    /** Null when the track's participant matched no member of the lesson. */
+    speakerId: text("speaker_id"),
+    audioKey: text("audio_key").notNull(),
+    /** Where the track starts, in milliseconds after the lesson started. */
+    offsetMs: integer("offset_ms").notNull(),
+  },
+  (table) => [index("lesson_tracks_lesson").on(table.lessonId)],
 );
 
 export const annotations = sqliteTable(

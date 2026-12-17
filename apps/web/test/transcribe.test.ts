@@ -4,42 +4,19 @@ import { addQuestion, addSegment } from "../src/data/interview";
 import { review } from "../src/data/lessons";
 import { addNote, queue } from "../src/data/study";
 import type { Job } from "../src/server/jobs";
-import { audioKeyOf, type Client, ok, pair, runJob } from "./helpers";
-
-const HEADER_BYTES = 146;
-const CLUSTER_BYTES = 20_000;
-const CLUSTER_MS = 5000;
-
-/**
- * A recording shaped like Chrome's WebM: a header, then clusters of unknown
- * size every five seconds, each opening with a four-byte Timecode.
- */
-function webm(clusters: number): Uint8Array<ArrayBuffer> {
-  const bytes = new Uint8Array(HEADER_BYTES + clusters * CLUSTER_BYTES);
-  bytes.set([0x1a, 0x45, 0xdf, 0xa3]);
-  for (let i = 0; i < clusters; i++) {
-    const time = i * CLUSTER_MS;
-    bytes.set(
-      [0x1f, 0x43, 0xb6, 0x75, 0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xe7, 0x84].concat([
-        time >>> 24,
-        (time >>> 16) & 0xff,
-        (time >>> 8) & 0xff,
-        time & 0xff,
-      ]),
-      HEADER_BYTES + i * CLUSTER_BYTES,
-    );
-  }
-  return bytes;
-}
-
-type Segment = { avg_logprob: number; words: { word: string; start: number; end: number }[] };
-
-/** Whisper's answer for one piece, in seconds from the piece's start. */
-const heard = (...segments: Segment[]) => ({ text: "", segments });
-const segment = (avg_logprob: number, ...words: [string, number, number][]): Segment => ({
-  avg_logprob,
-  words: words.map(([word, start, end]) => ({ word, start, end })),
-});
+import {
+  audioKeyOf,
+  CLUSTER_BYTES,
+  CLUSTER_MS,
+  type Client,
+  HEADER_BYTES,
+  heard,
+  ok,
+  pair,
+  runJob,
+  segment,
+  webm,
+} from "./helpers";
 
 /** A finished lesson with the captions Meet gave, and a 150-cluster recording sent for transcription. */
 async function bilingualLesson(tutor: Client): Promise<{ lessonId: string; pieces: Job[] }> {

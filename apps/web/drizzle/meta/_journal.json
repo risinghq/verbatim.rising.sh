@@ -64,6 +64,13 @@
       "when": 1797028089500,
       "tag": "0008_account_controls",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797537538467,
+      "tag": "0009_rooms",
+      "breakpoints": true
     }
   ]
 }

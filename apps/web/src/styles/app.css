@@ -51,6 +51,13 @@
     background: var(--card);
   }
 
+  /* The meeting UI fills its box, so the box sets the size. */
+  .room-stage {
+    height: min(75dvh, 720px);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+  }
+
   .narrow {
     width: min(100%, var(--dialog-narrow-width));
   }
