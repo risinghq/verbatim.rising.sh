@@ -112,7 +112,12 @@ export async function collectTracks(
     if (final) return keepCaptions(env, db, lessonId, recordingId);
     throw new Unavailable(`Recording ${recordingId} is ${recording.status}`);
   }
-  const speakerOf = await speakerMatcher(env, lesson.meetingId, [lesson.tutorId, lesson.studentId]);
+  // Line times count from the recording's start, the first moment any track holds.
+  const recordedAt = Date.parse(recording.started_time ?? "");
+  const joins = recording.session_id
+    ? await rtk.peerJoins(env, recording.session_id)
+    : new Map<string, number>();
+  const members = [lesson.tutorId, lesson.studentId];
   const tracks: Track[] = [];
   for (const file of rtk.audioTracks(recording)) {
     const audioKey = `lessons/${lessonId}/tracks/${file.name}`;
@@ -121,8 +126,10 @@ export async function collectTracks(
     await env.AUDIO.put(audioKey, await response.arrayBuffer(), {
       httpMetadata: { contentType: "audio/webm" },
     });
-    const offsetMs = file.startedAt === null ? 0 : Math.max(0, file.startedAt - lesson.startedAt);
-    tracks.push({ audioKey, speakerId: speakerOf(file.userId), offsetMs });
+    const joinedAt = (file.peerId && joins.get(file.peerId)) || recordedAt;
+    const offsetMs = Number.isFinite(recordedAt) ? Math.max(0, joinedAt - recordedAt) : 0;
+    const speakerId = file.userId && members.includes(file.userId) ? file.userId : null;
+    tracks.push({ audioKey, speakerId, offsetMs });
   }
   await db.delete(lessonTracks).where(eq(lessonTracks.lessonId, lessonId));
   if (tracks.length > 0) {
@@ -131,21 +138,4 @@ export async function collectTracks(
       .values(tracks.map((track, index) => ({ id: `${recordingId}-${index}`, lessonId, ...track })));
   }
   await queuePieces(env, db, lessonId, recordingId, tracks);
-}
-
-/**
- * The lesson member a track belongs to. A file names its participant by
- * RealtimeKit's id or by the custom id this app set on joining.
- */
-async function speakerMatcher(env: Env, meetingId: string, members: string[]) {
-  const participants = await rtk.listParticipants(env, meetingId);
-  const memberOf = new Map<string, string>();
-  for (const participant of participants) {
-    const member = participant.custom_participant_id;
-    if (!member || !members.includes(member)) continue;
-    memberOf.set(participant.id, member);
-    if (participant.user_id) memberOf.set(participant.user_id, member);
-  }
-  return (fileUserId: string) =>
-    memberOf.get(fileUserId) ?? (members.includes(fileUserId) ? fileUserId : null);
 }

@@ -282,7 +282,11 @@ function LessonReview(props: { review: Review; reload: () => void }) {
               {canTag() && ", or select across lines to tag an answer"}.
             </Show>
           </p>
-          <Show when={props.review.audio === null}>
+          <Show
+            when={
+              props.review.audio === null && !["recording", "processing"].includes(props.review.lesson.status)
+            }
+          >
             <p class="muted">This lesson has no recording, so lines do not play.</p>
           </Show>
           <PlayerBar

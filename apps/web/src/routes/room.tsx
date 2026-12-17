@@ -16,6 +16,7 @@ export default function RoomPage() {
   const navigate = useNavigate();
   const [entry, setEntry] = createSignal<Entry | null>(null);
   const [stage, setStage] = createSignal<HTMLDivElement>();
+  const [mountError, setMountError] = createSignal<string>();
   const entering = createTask();
   const ending = createTask();
 
@@ -37,10 +38,14 @@ export default function RoomPage() {
       if (!node || !joined) return;
       let left = false;
       let leave: (() => Promise<unknown>) | undefined;
-      void mountMeeting(node, joined).then((meeting) => {
-        leave = () => meeting.leave();
-        if (left) void leave();
-      });
+      setMountError(undefined);
+      mountMeeting(node, joined).then(
+        (meeting) => {
+          leave = () => meeting.leave();
+          if (left) void leave();
+        },
+        (error: unknown) => setMountError(error instanceof Error ? error.message : "The room did not load."),
+      );
       return () => {
         left = true;
         void leave?.();
@@ -74,7 +79,7 @@ export default function RoomPage() {
           </section>
         }
       >
-        <ErrorText>{ending.error()}</ErrorText>
+        <ErrorText>{ending.error() ?? mountError()}</ErrorText>
         <div class="room-stage" ref={setStage} />
       </Show>
     </>
@@ -92,7 +97,15 @@ async function mountMeeting(node: HTMLElement, entry: Entry) {
     defaults: { audio: true, video: true },
   });
   meeting.self.on("roomJoined", () => void startRoomRecording(entry.lessonId));
-  const element = document.createElement("rtk-meeting") as HTMLElement & { meeting: unknown; mode: string };
+  const element = document.createElement("rtk-meeting") as HTMLElement & {
+    meeting: unknown;
+    mode: string;
+    showSetupScreen: boolean;
+  };
+  // Entering the room was the person's choice, so the SDK's own setup screen
+  // would ask twice. Without it the element joins as soon as it connects and
+  // shows a join failure in its own view.
+  element.showSetupScreen = false;
   element.mode = "fill";
   element.meeting = meeting;
   node.replaceChildren(element);

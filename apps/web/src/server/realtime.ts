@@ -9,13 +9,20 @@ export type Preset = "group_call_host" | "group_call_participant";
 
 export type RecordingStatus = "INVOKED" | "RECORDING" | "UPLOADING" | "UPLOADED" | "ERRORED" | (string & {});
 
+type RecordingFile = { download_url: string; peer_id?: string; custom_participant_id?: string | null };
+type RecordingLayer = { layer_name?: string; download_urls?: Record<string, RecordingFile> };
+
+/**
+ * A recording as GET returns it. The docs give `download_url` as a list of
+ * layers; the live API wraps that list as `{ links }`, so both are read.
+ */
 export type Recording = {
   id: string;
   status: RecordingStatus;
-  download_url?: { layer_name?: string; download_urls?: Record<string, { download_url: string }> }[] | null;
+  session_id?: string | null;
+  started_time?: string | null;
+  download_url?: RecordingLayer[] | { links?: RecordingLayer[] } | null;
 };
-
-export type Participant = { id: string; custom_participant_id?: string | null; user_id?: string | null };
 
 /**
  * One call to the RealtimeKit REST API. A 5xx is RealtimeKit's trouble, so a
@@ -56,10 +63,6 @@ export async function addParticipant(
   return data.token;
 }
 
-export async function listParticipants(env: Env, meetingId: string): Promise<Participant[]> {
-  return call<Participant[]>(env, "GET", `meetings/${meetingId}/participants?per_page=100`);
-}
-
 /** Records each participant's audio to its own file. The meeting must be live. */
 export async function startTrackRecording(env: Env, meetingId: string): Promise<string> {
   const data = await call<{ recording: { id: string } }>(env, "POST", "recordings/track", {
@@ -76,29 +79,50 @@ export async function getRecording(env: Env, recordingId: string): Promise<Recor
   return call<Recording>(env, "GET", `recordings/${recordingId}`);
 }
 
-/** startedAt is null when the file name's date_time does not parse. */
-export type TrackFile = { name: string; url: string; userId: string; startedAt: number | null };
-
-/** date_time as epoch milliseconds or seconds, or as an ISO date. */
-function fileTime(text: string | undefined): number | null {
-  if (!text) return null;
-  const number = Number(text);
-  if (Number.isFinite(number)) return number < 1e12 ? number * 1000 : number;
-  const parsed = Date.parse(text);
-  return Number.isFinite(parsed) ? parsed : null;
-}
+/** One person's audio file. userId is the custom id this app set on joining. */
+export type TrackFile = { name: string; url: string; peerId: string | null; userId: string | null };
 
 /**
  * The audio files of a finished track recording. A file is named
- * `{prefix}_{user_id}_{peer_id}_{stream_kind}_{media_kind}_{date_time}.webm`,
- * and the prefix may hold underscores, so the fields are read from the end.
+ * `{layer}_{rtk_user_id}_{peer_id}_{stream_kind}_{media_kind}_{date_time}.webm`,
+ * where date_time is when the file was written, not when its audio starts.
  */
 export function audioTracks(recording: Recording): TrackFile[] {
-  const files = (recording.download_url ?? []).flatMap((layer) => Object.entries(layer.download_urls ?? {}));
-  return files.flatMap(([name, { download_url }]) => {
-    const parts = name.replace(/\.[^.]+$/, "").split("_");
-    const [userId, , , mediaKind, dateTime] = parts.slice(-5);
-    if (parts.length < 6 || mediaKind !== "audio" || !userId) return [];
-    return [{ name, url: download_url, userId, startedAt: fileTime(dateTime) }];
-  });
+  const links = recording.download_url;
+  const layers = Array.isArray(links) ? links : (links?.links ?? []);
+  return layers
+    .flatMap((layer) => Object.entries(layer.download_urls ?? {}))
+    .filter(
+      ([name]) =>
+        name
+          .replace(/\.[^.]+$/, "")
+          .split("_")
+          .at(-2) === "audio",
+    )
+    .map(([name, file]) => ({
+      name,
+      url: file.download_url,
+      peerId: file.peer_id ?? null,
+      userId: file.custom_participant_id ?? null,
+    }));
+}
+
+type PeerEvent = { peer_id: string; event_name: string; created_at: string };
+
+/**
+ * When each peer of a session joined, in epoch milliseconds. A track starts
+ * when its peer joins or when the recording starts, whichever is later. A
+ * rejoin is a new peer with its own file.
+ */
+export async function peerJoins(env: Env, sessionId: string): Promise<Map<string, number>> {
+  const data = await call<{ participants: { peer_events?: PeerEvent[] }[] }>(
+    env,
+    "GET",
+    `sessions/${sessionId}/participants?include_peer_events=true`,
+  );
+  const joins = new Map<string, number>();
+  for (const event of data.participants.flatMap((participant) => participant.peer_events ?? [])) {
+    if (event.event_name === "PEER_JOINING") joins.set(event.peer_id, Date.parse(event.created_at));
+  }
+  return joins;
 }

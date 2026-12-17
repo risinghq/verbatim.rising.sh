@@ -54,6 +54,8 @@
   /* The meeting UI fills its box, so the box sets the size. */
   .room-stage {
     height: min(75dvh, 720px);
+    /* Below this the meeting's own controls fall off the bottom of the box. */
+    min-height: 28rem;
     border-radius: var(--radius-card);
     overflow: hidden;
   }
