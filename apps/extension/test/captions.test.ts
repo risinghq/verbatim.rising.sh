@@ -74,8 +74,8 @@ describe("caption rows become transcript lines", () => {
   test("a row is emitted once its text has been still for 1.5 seconds", async () => {
     const l = lesson();
     const region = meetPanel();
-    const row = addRow(region, "Ana", "Hello");
     l.start();
+    const row = addRow(region, "Ana", "Hello");
     await l.at(600, () => setRow(row, "Ana", "Hello there"));
     await l.at(2000);
     expect(l.lines).toEqual([]);
@@ -88,8 +88,9 @@ describe("caption rows become transcript lines", () => {
 
   test("text appended to an emitted row becomes a line of only the new words", async () => {
     const l = lesson();
-    const row = addRow(meetPanel(), "Ana", "Hello there");
+    const region = meetPanel();
     l.start();
+    const row = addRow(region, "Ana", "Hello there");
     await l.at(2000);
     await l.at(2500, () => setRow(row, "Ana", "Hello there how are you"));
     await l.at(4000);
@@ -97,10 +98,35 @@ describe("caption rows become transcript lines", () => {
     expect(l.lines).toEqual([line("Ana", "Hello there", 0, 0, 0), line("Ana", "how are you", 0, 2500, 1)]);
   });
 
+  test("Meet revising the last word or its punctuation does not repeat the emitted words", async () => {
+    const l = lesson();
+    const region = meetPanel();
+    l.start();
+    const row = addRow(region, "Ana", "La idea es esa, no? Entonces?");
+    await l.at(2000);
+    await l.at(2500, () => setRow(row, "Ana", "La idea es esa, no? Entonces qué documentos?"));
+    await l.at(4000);
+
+    expect(l.lines.map((saved) => saved.text)).toEqual(["La idea es esa, no? Entonces?", "qué documentos?"]);
+  });
+
+  test("a row on screen when the lesson starts gives only the words spoken after", async () => {
+    const l = lesson();
+    const row = addRow(meetPanel(), "Ana", "Before the lesson");
+    l.start();
+    await l.at(2000);
+    expect(l.lines).toEqual([]);
+
+    await l.at(2500, () => setRow(row, "Ana", "Before the lesson and now during it"));
+    await l.at(4000);
+    expect(l.lines).toEqual([line("Ana", "and now during it", 0, 2500, 0)]);
+  });
+
   test("a row reused for another speaker closes the first speaker's line at once", async () => {
     const l = lesson();
-    const row = addRow(meetPanel(), "Ana", "Hi");
+    const region = meetPanel();
     l.start();
+    const row = addRow(region, "Ana", "Hi");
     await l.at(500, () => setRow(row, "Ben", "Morning"));
     expect(l.lines).toEqual([line("Ana", "Hi", 0, 0, 0)]);
 
@@ -110,8 +136,9 @@ describe("caption rows become transcript lines", () => {
 
   test("a row Meet removes is emitted at once", async () => {
     const l = lesson();
-    const row = addRow(meetPanel(), "Ana", "Bye");
+    const region = meetPanel();
     l.start();
+    const row = addRow(region, "Ana", "Bye");
     await l.at(400, () => row.remove());
 
     expect(l.lines).toEqual([line("Ana", "Bye", 0, 0, 0)]);
@@ -120,9 +147,9 @@ describe("caption rows become transcript lines", () => {
   test("stopping the lesson emits every open row", async () => {
     const l = lesson();
     const region = meetPanel();
+    l.start();
     addRow(region, "Ana", "Wait");
     addRow(region, "Ben", "One second");
-    l.start();
     await l.at(800, () => l.capture.stop());
 
     expect(l.lines).toEqual([line("Ana", "Wait", 0, 0, 0), line("Ben", "One second", 0, 0, 1)]);
@@ -131,8 +158,8 @@ describe("caption rows become transcript lines", () => {
   test("a redrawn row is dropped within 10 seconds and kept after", async () => {
     const l = lesson();
     const region = meetPanel();
-    const first = addRow(region, "Ana", "Okay");
     l.start();
+    const first = addRow(region, "Ana", "Okay");
     await l.at(2000);
     await l.at(2100, () => first.remove());
     await l.at(2200, () => addRow(region, "Ana", "Okay"));
@@ -148,12 +175,12 @@ describe("caption rows become transcript lines", () => {
 test("a localized panel without Meet's class names is read by its avatars", async () => {
   const l = lesson();
   const region = meetPanel("Subtítulos");
+  l.start();
   region.insertAdjacentHTML(
     "beforeend",
     `<div><img src="a.png"><div>Lucía</div><div>Hola a todos</div></div>
 		<div role="button"><img src="x.png"><span>Ir al final</span></div>`,
   );
-  l.start();
   await l.at(2000);
 
   expect(l.capture.captionsFound).toBe(true);
