@@ -12,7 +12,7 @@ import { IDLE_AUDIO, RECORDING_LOST } from "../shared/protocol";
 import { ApiError, apiUrl, call, isRejected } from "./api";
 import * as audio from "./audio";
 import { authStatus, connected, loadAuth, rejectAuth, saveAuth, type StoredAuth } from "./auth";
-import { type CaptureRecord, loadRecord, saveRecord } from "./store";
+import { type CaptureRecord, loadRecord, updateRecord } from "./store";
 
 /** Wakes a stopped worker so buffered lines still flush during a lull. */
 const FLUSH_ALARM = "verbatim.flush";
@@ -66,13 +66,6 @@ async function updateRecordingBadge(status: CaptureState["status"]): Promise<voi
   }
 }
 
-/** Applies a change to the latest stored record. */
-async function patchRecord(change: (record: CaptureRecord) => CaptureRecord): Promise<CaptureRecord> {
-  const next = change(await loadRecord());
-  await saveRecord(next);
-  return next;
-}
-
 function startFlushLoop(): void {
   if (flushTimer === null) {
     flushTimer = setInterval(() => void flush(), FLUSH_INTERVAL_MS);
@@ -113,25 +106,22 @@ async function drain(): Promise<void> {
       // The site skips orders it already holds, so a resent batch is harmless.
       await call(auth, `/lessons/${record.sessionId}/lines`, { lines: batch });
     } catch (error) {
-      const next: CaptureRecord = {
-        ...record,
+      const next = await updateRecord((r) => ({
+        ...r,
         error: isRejected(error)
           ? null // The overlay already explains a rejected token.
           : `Upload failed, will retry: ${errorMessage(error)}`,
-      };
-      await saveRecord(next);
+      }));
       await broadcast(next);
       return;
     }
 
-    const latest = await loadRecord();
-    const next: CaptureRecord = {
-      ...latest,
-      buffer: latest.buffer.slice(batch.length),
-      uploaded: latest.uploaded + batch.length,
+    const next = await updateRecord((r) => ({
+      ...r,
+      buffer: r.buffer.slice(batch.length),
+      uploaded: r.uploaded + batch.length,
       error: null,
-    };
-    await saveRecord(next);
+    }));
     await broadcast(next);
   }
 }
@@ -149,23 +139,16 @@ async function startLesson(tabId: number | null): Promise<CaptureRecord> {
 
   const auth = connected(await loadAuth());
   if (auth === null) {
-    const next: CaptureRecord = {
-      ...current,
-      status: "idle",
-      error: null,
-    };
-    await saveRecord(next);
-    return next;
+    return updateRecord((r) => ({ ...r, status: "idle", error: null }));
   }
 
-  await saveRecord({ ...current, status: "starting", error: null });
-  await broadcast({ ...current, status: "starting", error: null });
+  await broadcast(await updateRecord((r) => ({ ...r, status: "starting", error: null })));
 
   try {
     const { id: sessionId } = await call<{ id: string }>(auth, "/lessons");
     // Use one clock origin for captions and audio.
     const captureStartedAtMs = Date.now();
-    const next: CaptureRecord = {
+    const next = await updateRecord(() => ({
       status: "recording",
       sessionId,
       uploaded: 0,
@@ -175,20 +158,17 @@ async function startLesson(tabId: number | null): Promise<CaptureRecord> {
       captureStartedAtMs,
       tabId,
       audio: { ...IDLE_AUDIO, status: "unarmed" },
-    };
-    await saveRecord(next);
+    }));
     startFlushLoop();
     // Start audio in parallel. Startup delay is stored as its offset.
     void beginAudio().then(async () => broadcast(await loadRecord()));
     return next;
   } catch (error) {
-    const next: CaptureRecord = {
-      ...current,
+    return updateRecord((r) => ({
+      ...r,
       status: isRejected(error) ? "idle" : "error",
       error: isRejected(error) ? null : errorMessage(error),
-    };
-    await saveRecord(next);
-    return next;
+    }));
   }
 }
 
@@ -203,7 +183,7 @@ async function beginAudio(): Promise<void> {
   const mic = await audio.readMicPermission();
   if (!(await audio.isArmed(record.tabId))) {
     await audio.closeOffscreen();
-    await patchRecord((r) => ({
+    await updateRecord((r) => ({
       ...r,
       audio: { ...r.audio, status: "unarmed", armed: false, mic, error: null },
     }));
@@ -224,7 +204,7 @@ async function beginAudio(): Promise<void> {
       }
       return;
     }
-    await patchRecord((r) => ({
+    await updateRecord((r) => ({
       ...r,
       audio: {
         status: "recording",
@@ -238,7 +218,7 @@ async function beginAudio(): Promise<void> {
       },
     }));
   } catch (error) {
-    await patchRecord((r) => ({
+    await updateRecord((r) => ({
       ...r,
       audio: {
         ...r.audio,
@@ -253,13 +233,10 @@ async function beginAudio(): Promise<void> {
 async function stopLesson(): Promise<CaptureRecord> {
   const current = await loadRecord();
   if (current.sessionId === null) {
-    const next = { ...current, status: "idle" as const };
-    await saveRecord(next);
-    return next;
+    return updateRecord((r) => ({ ...r, status: "idle" }));
   }
 
-  await saveRecord({ ...current, status: "stopping" });
-  await broadcast({ ...current, status: "stopping" });
+  await broadcast(await updateRecord((r) => ({ ...r, status: "stopping" })));
 
   // Flush before closing because append() rejects non-recording sessions.
   await flush();
@@ -270,16 +247,14 @@ async function stopLesson(): Promise<CaptureRecord> {
   // Keep the session open until buffered lines are saved. Audio continues with
   // the lesson.
   if (auth === null || afterFlush.buffer.length > 0) {
-    const next: CaptureRecord = {
-      ...afterFlush,
+    return updateRecord((r) => ({
+      ...r,
       status: "recording",
       error:
         auth !== null
-          ? `${afterFlush.buffer.length} lines still to upload. Press Stop again in a moment.`
+          ? `${r.buffer.length} lines still to upload. Press Stop again in a moment.`
           : "Verbatim rejected this browser's key before the lesson was saved. Reconnect, then press Stop again.",
-    };
-    await saveRecord(next);
-    return next;
+    }));
   }
 
   const stopped = await endAudioRecording(afterFlush);
@@ -287,13 +262,11 @@ async function stopLesson(): Promise<CaptureRecord> {
   try {
     await call(auth, `/lessons/${stopped.sessionId}/finish`);
   } catch (error) {
-    const next: CaptureRecord = {
-      ...stopped,
+    return updateRecord((r) => ({
+      ...r,
       status: "recording",
       error: `Could not close the lesson: ${errorMessage(error)}`,
-    };
-    await saveRecord(next);
-    return next;
+    }));
   }
 
   return finalizeAudio(await loadRecord(), auth);
@@ -312,7 +285,7 @@ async function endAudioRecording(record: CaptureRecord): Promise<CaptureRecord> 
       sizeBytes: stopped.sizeBytes,
       mimeType: stopped.mimeType,
     });
-    return patchRecord((r) => ({
+    return updateRecord((r) => ({
       ...r,
       audio: {
         ...r.audio,
@@ -322,7 +295,7 @@ async function endAudioRecording(record: CaptureRecord): Promise<CaptureRecord> 
       },
     }));
   } catch (error) {
-    return patchRecord((r) => ({
+    return updateRecord((r) => ({
       ...r,
       audio: {
         ...r.audio,
@@ -342,7 +315,7 @@ async function finalizeAudio(record: CaptureRecord, auth: StoredAuth): Promise<C
     try {
       await call(auth, `${lessonPath}/abandon-audio`);
     } catch (error) {
-      return patchRecord((r) => ({
+      return updateRecord((r) => ({
         ...r,
         status: "error",
         error: `Could not close the lesson: ${errorMessage(error)}`,
@@ -351,7 +324,7 @@ async function finalizeAudio(record: CaptureRecord, auth: StoredAuth): Promise<C
     return resetAfterStop(record);
   }
 
-  await patchRecord((r) => ({
+  await updateRecord((r) => ({
     ...r,
     audio: { ...r.audio, status: "uploading", error: null },
   }));
@@ -371,7 +344,7 @@ async function finalizeAudio(record: CaptureRecord, auth: StoredAuth): Promise<C
     const message = errorMessage(error);
     // A lost offscreen blob cannot be recovered by retrying.
     const lost = message.includes(RECORDING_LOST);
-    return patchRecord((r) => ({
+    return updateRecord((r) => ({
       ...r,
       status: "error",
       error: lost
@@ -394,7 +367,7 @@ async function resetAfterStop(record: CaptureRecord): Promise<CaptureRecord> {
   await audio.closeOffscreen();
   // The tab keeps its capture grant until navigation, so the next lesson can
   // start audio immediately.
-  return patchRecord((r) => ({
+  return updateRecord((r) => ({
     ...r,
     status: "idle",
     sessionId: null,
@@ -412,19 +385,16 @@ async function resetAfterStop(record: CaptureRecord): Promise<CaptureRecord> {
   }));
 }
 
-async function bufferLines(lines: CaptionLine[]): Promise<CaptureRecord> {
-  const record = await loadRecord();
-  if (record.status !== "recording" || record.sessionId === null) {
-    return record;
-  }
-  let nextOrder = record.nextOrder;
-  const next: CaptureRecord = {
-    ...record,
-    buffer: [...record.buffer, ...lines.map((line) => ({ ...line, order: nextOrder++ }))],
-    nextOrder,
-  };
-  await saveRecord(next);
-  return next;
+function bufferLines(lines: CaptionLine[]): Promise<CaptureRecord> {
+  return updateRecord((record) => {
+    if (record.status !== "recording" || record.sessionId === null) return record;
+    let nextOrder = record.nextOrder;
+    return {
+      ...record,
+      buffer: [...record.buffer, ...lines.map((line) => ({ ...line, order: nextOrder++ }))],
+      nextOrder,
+    };
+  });
 }
 
 type BackgroundTargetMessage = { target: "background"; type: "audio:micGranted" };
@@ -470,7 +440,7 @@ export function registerBackground(): void {
       void (async () => {
         if ("target" in message) {
           // The permission page reports a successful grant.
-          const record = await patchRecord((r) => ({
+          const record = await updateRecord((r) => ({
             ...r,
             audio: { ...r.audio, mic: "granted" },
           }));
@@ -610,7 +580,7 @@ export function registerBackground(): void {
     await updateRecordingBadge(record.status);
     // A worker restart also loses the offscreen recording.
     if (record.audio.status === "recording" && !(await audio.hasOffscreen())) {
-      await patchRecord((r) => ({
+      await updateRecord((r) => ({
         ...r,
         audio: {
           ...r.audio,

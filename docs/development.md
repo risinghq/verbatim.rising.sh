@@ -38,15 +38,17 @@ Lesson analysis needs Replicate to reach the Worker, so it does not finish on
 
 At the root:
 
-| Command             | Does                                                         |
-| ------------------- | ------------------------------------------------------------ |
-| `bun run dev`       | The site and the Worker on `http://localhost:5173`.          |
-| `bun run format`    | Formats code and Markdown with oxfmt.                        |
-| `bun run lint`      | oxlint, with warnings as errors.                             |
-| `bun run typecheck` | Every package's `typecheck`.                                 |
-| `bun run test`      | Every package's tests.                                       |
-| `bun run build`     | Every package's build.                                       |
-| `bun run check`     | Format check, lint, typecheck, test and build. CI runs this. |
+| Command             | Does                                                                       |
+| ------------------- | -------------------------------------------------------------------------- |
+| `bun run dev`       | The site and the Worker on `http://localhost:5173`.                        |
+| `bun run format`    | Formats code and Markdown with oxfmt.                                      |
+| `bun run lint`      | oxlint, with warnings as errors.                                           |
+| `bun run typecheck` | Every package's `typecheck`.                                               |
+| `bun run test`      | Every package's tests.                                                     |
+| `bun run build`     | Every package's build.                                                     |
+| `bun run check`     | Format check, lint, typecheck, test and build. CI runs this.               |
+| `bun run e2e`       | The browser tests against a seeded local site ([e2e](#end-to-end-tests)).  |
+| `bun run meet`      | The extension in a call, by hand ([e2e](#trying-the-extension-in-a-call)). |
 
 In `apps/web`:
 
@@ -110,3 +112,46 @@ Google are the only fakes: tests stub `fetch` for them.
 Jobs go to a queue nothing consumes, so a test runs each job through the queue
 handler itself ([`vitest.config.ts`](../apps/web/vitest.config.ts)). The
 extension tests in `apps/extension/test` run in happy-dom.
+
+## End-to-end tests
+
+The browser tests in [`e2e/`](../e2e) run the real site and the real extension
+in Chromium. The site runs on port 5199 (`E2E_PORT` changes it), so it can run
+beside `bun run dev`. It starts from empty D1 and R2 state in `e2e/.state`,
+migrated and seeded with a tutor, a student, lessons, notes and audio
+([`seed.ts`](../e2e/src/seed.ts)). The seed makes its audio with `ffmpeg`. A
+test signs in with a session cookie for a seeded user, so it needs
+`SESSION_SECRET` in `apps/web/.dev.vars` and no Google login.
+
+```sh
+(cd e2e && bunx playwright install chromium)   # once
+bun run e2e
+E2E_HEADED=1 bun run e2e                       # watch the browser
+```
+
+The extension is built against the e2e site into its own output folder. Requests
+to `meet.google.com` are answered with a fake call,
+[`fixtures/meet.html`](../e2e/fixtures/meet.html). It renders captions with the
+markup the extension reads from Meet and plays a tone for tab audio.
+[`capture.spec.ts`](../e2e/tests/capture.spec.ts) presses the toolbar button,
+plays a scripted conversation, stops the lesson, and reads the saved lines and
+audio back from the site.
+
+Chromium runs without `--use-fake-ui-for-media-stream` and
+`--use-fake-device-for-media-stream`. With them, Chromium rejects tab capture as
+if no device existed.
+
+## Trying the extension in a call
+
+```sh
+bun run meet                   # the fake call, signed in as the tutor
+bun run meet -- --user sam     # as the student
+bun run meet -- --real         # real Meet
+```
+
+`bun run meet` starts the seeded e2e site and opens a Chromium with the
+extension connected. The fake call has a box to type caption lines as either
+speaker and a button that plays the test script. Start a lesson with the toolbar
+button or Alt+Shift+V, then open `http://localhost:5199` to see it. With
+`--real`, the browser opens real Meet in a profile kept in `e2e/.profile`, so
+the Google login survives between runs. Close the browser to stop the site.

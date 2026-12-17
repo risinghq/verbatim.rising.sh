@@ -1,6 +1,6 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
-import { app } from "./vite.app";
+import { app } from "./vite.app.ts";
 
 export default defineConfig(async () => ({
   plugins: [

@@ -15,6 +15,19 @@ const encoder = new TextEncoder();
  */
 export type AudioFetcher = (url: string) => Promise<{ bytes: Uint8Array; contentType: string | null } | null>;
 
+/** An AudioFetcher over HTTP: the Worker answers 404 for a take removed since the deck loaded. */
+export function httpAudioFetcher(load: (url: string) => Promise<Response>): AudioFetcher {
+  return async (url) => {
+    const res = await load(url);
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error("Could not load a model recording, so nothing was exported. Try again.");
+    return {
+      bytes: new Uint8Array(await res.arrayBuffer()),
+      contentType: res.headers.get("Content-Type"),
+    };
+  };
+}
+
 export type PackApkgOptions = AnkiFormatOptions & {
   includeAudio?: boolean;
   preserveSchedule?: boolean;

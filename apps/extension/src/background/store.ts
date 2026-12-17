@@ -40,6 +40,20 @@ export async function loadRecord(): Promise<CaptureRecord> {
   return (stored[STORAGE_KEY] as CaptureRecord | undefined) ?? EMPTY_RECORD;
 }
 
-export async function saveRecord(record: CaptureRecord): Promise<void> {
-  await browser.storage.session.set({ [STORAGE_KEY]: record });
+/**
+ * Serializes record changes. Each change reads the record after every earlier
+ * change has saved, so a caption line buffered during an upload or an audio
+ * update is never overwritten by a stale copy.
+ */
+let writes: Promise<unknown> = Promise.resolve();
+
+/** Applies a change to the latest stored record and returns what was saved. */
+export function updateRecord(change: (record: CaptureRecord) => CaptureRecord): Promise<CaptureRecord> {
+  const next = writes.then(async () => {
+    const record = change(await loadRecord());
+    await browser.storage.session.set({ [STORAGE_KEY]: record });
+    return record;
+  });
+  writes = next.catch(() => undefined);
+  return next;
 }
