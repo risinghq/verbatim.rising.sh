@@ -1,6 +1,6 @@
-import { and, eq, notLike, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, like, notLike, or, sql } from "drizzle-orm";
 import { batch, type Db } from "./db/client";
-import { annotations, lessons, lines, segments } from "./db/schema";
+import { annotations, lessons, lines, segments, users } from "./db/schema";
 import { reason, Unavailable } from "./errors";
 import type { Job } from "./jobs";
 import { moveLine, moveNote, type Span } from "./reanchor";
@@ -22,6 +22,8 @@ const PIECE_BYTES = 2_000_000;
 const WINDOW_BYTES = 65_536;
 /** Below this Whisper's segments were invented: words at a cut, or speech on silence. */
 const MIN_AVG_LOGPROB = -1;
+/** A queue takes at most 100 messages in one sendBatch. */
+const MESSAGES_PER_BATCH = 100;
 
 const PAUSE_MS = 1200;
 const SENTENCE_MIN_MS = 1500;
@@ -31,19 +33,49 @@ const LINE_MAX_MS = 15_000;
 const ROWS_PER_INSERT = 12;
 
 type Piece = Extract<Job, { kind: "transcribe-piece" }>;
-/** A word Whisper heard, in milliseconds of the recording. */
+/** A word Whisper heard, in milliseconds after the lesson started. */
 type Word = { text: string; startMs: number; endMs: number };
+/** What one piece leaves in R2 until the transcript is assembled. */
+type Heard = { speakerId: string | null; words: Word[] };
 type Caption = { speakerId: string | null; speakerLabel: string | null; startMs: number; endMs: number };
 
-/** The lesson, if it still waits on this recording's transcript. */
-async function pending(db: Db, lessonId: string, audioKey: string) {
-  const lesson = await db.select().from(lessons).where(eq(lessons.id, lessonId)).get();
-  return lesson?.status === "processing" && lesson.audioKey === audioKey ? lesson : null;
+/**
+ * One recording of a lesson. A known speaker makes every word theirs; a null
+ * speaker is a recording of the whole call, whose words take the speaker of
+ * the caption line at that moment.
+ */
+export type Track = { audioKey: string; speakerId: string | null; offsetMs: number };
+
+/**
+ * A run is one attempt at a lesson's transcript: its room recording, or else
+ * the last path segment of its uploaded recording. A new upload starts a new
+ * run, and the old run's jobs find the lesson no longer waits on them.
+ */
+const uploadRun = (audioKey: string) => audioKey.slice(audioKey.lastIndexOf("/") + 1);
+
+function runOf(lesson: { recordingId: string | null; audioKey: string | null }): string | null {
+  return lesson.recordingId ?? (lesson.audioKey ? uploadRun(lesson.audioKey) : null);
 }
 
-const recordingId = (audioKey: string) => audioKey.slice(audioKey.lastIndexOf("/") + 1);
-const piecesPrefix = (lessonId: string, audioKey: string) =>
-  `transcripts/${lessonId}/${recordingId(audioKey)}/`;
+/** The lesson rows still waiting on this run. */
+function waitsOn(lessonId: string, runId: string) {
+  return and(
+    eq(lessons.id, lessonId),
+    eq(lessons.status, "processing"),
+    or(
+      eq(lessons.recordingId, runId),
+      and(isNull(lessons.recordingId), like(lessons.audioKey, `%/${runId}`)),
+    ),
+  );
+}
+
+/** The lesson, if it still waits on this run's transcript. */
+async function pending(db: Db, lessonId: string, runId: string) {
+  const lesson = await db.select().from(lessons).where(eq(lessons.id, lessonId)).get();
+  return lesson?.status === "processing" && runOf(lesson) === runId ? lesson : null;
+}
+
+const piecesPrefix = (lessonId: string, runId: string) => `transcripts/${lessonId}/${runId}/`;
 
 async function readRange(bucket: R2Bucket, key: string, offset: number, length: number) {
   const object = await bucket.get(key, { range: { offset, length } });
@@ -51,33 +83,30 @@ async function readRange(bucket: R2Bucket, key: string, offset: number, length: 
   return new Uint8Array(await object.arrayBuffer());
 }
 
-/** Ends the wait with the caption lines the lesson already has. */
-async function keepCaptions(env: Env, db: Db, lessonId: string, audioKey: string): Promise<void> {
-  await db
-    .update(lessons)
-    .set({ status: "ready" })
-    .where(and(eq(lessons.id, lessonId), eq(lessons.status, "processing"), eq(lessons.audioKey, audioKey)));
-  await deletePieces(env.AUDIO, lessonId, audioKey);
+/** Ends the wait with the caption lines the lesson already has, if any. */
+export async function keepCaptions(env: Env, db: Db, lessonId: string, runId: string): Promise<void> {
+  await db.update(lessons).set({ status: "ready" }).where(waitsOn(lessonId, runId));
+  await deletePieces(env.AUDIO, lessonId, runId);
 }
 
-async function deletePieces(bucket: R2Bucket, lessonId: string, audioKey: string): Promise<void> {
-  const listed = await bucket.list({ prefix: piecesPrefix(lessonId, audioKey) });
+async function deletePieces(bucket: R2Bucket, lessonId: string, runId: string): Promise<void> {
+  const listed = await bucket.list({ prefix: piecesPrefix(lessonId, runId) });
   if (listed.objects.length > 0) await bucket.delete(listed.objects.map((object) => object.key));
 }
 
+type Cut = { headerBytes: number; ranges: { from: number; to: number; startMs: number }[] };
+
 /**
- * Cuts the recording at clusters into pieces of about PIECE_BYTES and queues
- * one job per piece. A file with no cluster is not a WebM Chrome wrote, so the
- * lesson keeps its captions.
+ * Cuts a recording at clusters into ranges of about PIECE_BYTES. A file with
+ * no cluster is not a WebM this code can cut, so it gives none.
  */
-export async function planTranscript(env: Env, db: Db, lessonId: string, audioKey: string): Promise<void> {
-  if (!(await pending(db, lessonId, audioKey))) return;
-  const stored = await env.AUDIO.head(audioKey);
-  if (!stored) return keepCaptions(env, db, lessonId, audioKey);
+async function cutTrack(bucket: R2Bucket, audioKey: string): Promise<Cut | null> {
+  const stored = await bucket.head(audioKey);
+  if (!stored) return null;
   const window = (offset: number) =>
-    readRange(env.AUDIO, audioKey, offset, Math.min(WINDOW_BYTES, stored.size - offset));
+    readRange(bucket, audioKey, offset, Math.min(WINDOW_BYTES, stored.size - offset));
   const first = nextCluster(await window(0));
-  if (!first) return keepCaptions(env, db, lessonId, audioKey);
+  if (!first) return null;
   const cuts: Cluster[] = [first];
   for (let target = first.offset + PIECE_BYTES; target < stored.size;) {
     const next = nextCluster(await window(target));
@@ -85,18 +114,56 @@ export async function planTranscript(env: Env, db: Db, lessonId: string, audioKe
     cuts.push({ offset: target + next.offset, timeMs: next.timeMs });
     target += next.offset + PIECE_BYTES;
   }
-  const pieces = cuts.map((cut, index): Piece => ({
+  return {
+    headerBytes: first.offset,
+    ranges: cuts.map((cut, index) => ({
+      from: cut.offset,
+      to: cuts[index + 1]?.offset ?? stored.size,
+      startMs: cut.timeMs,
+    })),
+  };
+}
+
+/**
+ * Queues one job per piece of every track. The pieces count across all the
+ * tracks, so the last one to finish, whichever track it is from, assembles the
+ * transcript. With nothing to cut, the lesson keeps its captions.
+ */
+export async function queuePieces(
+  env: Env,
+  db: Db,
+  lessonId: string,
+  runId: string,
+  tracks: Track[],
+): Promise<void> {
+  const cuts = await Promise.all(
+    tracks.map(async (track) => ({ track, cut: await cutTrack(env.AUDIO, track.audioKey) })),
+  );
+  const ranges = cuts.flatMap(({ track, cut }) =>
+    cut ? cut.ranges.map((range) => ({ ...track, ...range, headerBytes: cut.headerBytes })) : [],
+  );
+  if (ranges.length === 0) return keepCaptions(env, db, lessonId, runId);
+  const pieces = ranges.map((range, index): Piece => ({
     kind: "transcribe-piece",
     lessonId,
-    audioKey,
+    runId,
     index,
-    count: cuts.length,
-    headerBytes: first.offset,
-    from: cut.offset,
-    to: cuts[index + 1]?.offset ?? stored.size,
-    startMs: cut.timeMs,
+    count: ranges.length,
+    ...range,
   }));
-  await env.JOBS.sendBatch(pieces.map((body) => ({ body })));
+  for (let i = 0; i < pieces.length; i += MESSAGES_PER_BATCH) {
+    await env.JOBS.sendBatch(pieces.slice(i, i + MESSAGES_PER_BATCH).map((body) => ({ body })));
+  }
+}
+
+/** Transcribes an uploaded recording of the whole call, whose speakers come from the captions. */
+export async function planTranscript(env: Env, db: Db, lessonId: string, audioKey: string): Promise<void> {
+  const runId = uploadRun(audioKey);
+  const lesson = await pending(db, lessonId, runId);
+  if (!lesson) return;
+  await queuePieces(env, db, lessonId, runId, [
+    { audioKey, speakerId: null, offsetMs: lesson.audioOffsetMs ?? 0 },
+  ]);
 }
 
 function base64(bytes: Uint8Array): string {
@@ -107,8 +174,8 @@ function base64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-/** Whisper's words in recording milliseconds, without the segments it was unsure of. */
-export function heardWords(output: Ai_Cf_Openai_Whisper_Large_V3_Turbo_Output, startMs: number): Word[] {
+/** Whisper's words from startMs on, without the segments it was unsure of. */
+function heardWords(output: Ai_Cf_Openai_Whisper_Large_V3_Turbo_Output, startMs: number): Word[] {
   return (output.segments ?? [])
     .filter((segment) => (segment.avg_logprob ?? 0) >= MIN_AVG_LOGPROB)
     .flatMap((segment) => segment.words ?? [])
@@ -126,7 +193,8 @@ export function heardWords(output: Ai_Cf_Openai_Whisper_Large_V3_Turbo_Output, s
  * writes the lines. A piece that fails on its last attempt leaves the captions.
  */
 export async function transcribePiece(env: Env, db: Db, piece: Piece, final: boolean): Promise<void> {
-  if (!(await pending(db, piece.lessonId, piece.audioKey))) return;
+  if (!(await pending(db, piece.lessonId, piece.runId))) return;
+  const prefix = piecesPrefix(piece.lessonId, piece.runId);
   try {
     const header = await readRange(env.AUDIO, piece.audioKey, 0, piece.headerBytes);
     const body = await readRange(env.AUDIO, piece.audioKey, piece.from, piece.to - piece.from);
@@ -141,19 +209,19 @@ export async function transcribePiece(env: Env, db: Db, piece: Piece, final: boo
     }).catch((cause: unknown) => {
       throw new Unavailable(reason(cause, "Whisper failed"));
     });
-    const words = heardWords(output, piece.startMs);
-    await env.AUDIO.put(
-      `${piecesPrefix(piece.lessonId, piece.audioKey)}${piece.index}.json`,
-      JSON.stringify(words),
-    );
+    const heard: Heard = {
+      speakerId: piece.speakerId,
+      words: heardWords(output, piece.offsetMs + piece.startMs),
+    };
+    await env.AUDIO.put(`${prefix}${piece.index}.json`, JSON.stringify(heard));
   } catch (cause) {
     if (!final) throw cause;
     console.error(`transcribing ${piece.lessonId} piece ${piece.index} failed`, cause);
-    return keepCaptions(env, db, piece.lessonId, piece.audioKey);
+    return keepCaptions(env, db, piece.lessonId, piece.runId);
   }
-  const listed = await env.AUDIO.list({ prefix: piecesPrefix(piece.lessonId, piece.audioKey) });
+  const listed = await env.AUDIO.list({ prefix });
   if (listed.objects.length < piece.count) return;
-  await assemble(env, db, piece.lessonId, piece.audioKey, listed.objects);
+  await assemble(env, db, piece.lessonId, piece.runId, listed.objects);
 }
 
 /** The speaker of the caption line around a moment, or the nearest one within three seconds. */
@@ -176,7 +244,7 @@ type Line = { words: Word[]; speaker: Caption | null };
  * Groups words into transcript lines. A line ends at a pause, a change of
  * speaker, a sentence end, or a clause end once it runs long.
  */
-export function groupLines(words: Word[], speakerOf: (word: Word) => Caption | null): Line[] {
+function groupLines(words: Word[], speakerOf: (word: Word) => Caption | null): Line[] {
   const grouped: Line[] = [];
   let current: Line | null = null;
   let speaker: Caption | null = null;
@@ -200,6 +268,31 @@ export function groupLines(words: Word[], speakerOf: (word: Word) => Caption | n
     }
   }
   return grouped;
+}
+
+/**
+ * The lines of every track, in time order. A known speaker's words are
+ * grouped on their own, so two people talking at once make two lines.
+ */
+function transcriptLines(parts: Heard[], captions: Caption[], names: Map<string, string>): Line[] {
+  const bySpeaker = new Map<string | null, Word[]>();
+  for (const part of parts)
+    bySpeaker.set(part.speakerId, [...(bySpeaker.get(part.speakerId) ?? []), ...part.words]);
+  return [...bySpeaker]
+    .flatMap(([speakerId, heard]) => {
+      const words = heard.toSorted((a, b) => a.startMs - b.startMs);
+      if (speakerId === null) {
+        return groupLines(words, (word) => speakerAt(captions, (word.startMs + word.endMs) / 2));
+      }
+      const speaker: Caption = {
+        speakerId,
+        speakerLabel: names.get(speakerId) ?? null,
+        startMs: 0,
+        endMs: 0,
+      };
+      return groupLines(words, () => speaker);
+    })
+    .toSorted((a, b) => a.words[0]!.startMs - b.words[0]!.startMs);
 }
 
 type Note = { id: string; lineId: string; charStart: number | null; charEnd: number | null };
@@ -233,29 +326,27 @@ function moves(old: Span[], next: Span[], notes: Note[], tags: Tag[], db: Db) {
 
 /**
  * Replaces the lesson's lines with the transcript in one batch. Ids come from
- * the recording, so two pieces that finish together write the same rows once.
+ * the run, so two pieces that finish together write the same rows once.
  */
 async function assemble(
   env: Env,
   db: Db,
   lessonId: string,
-  audioKey: string,
+  runId: string,
   objects: R2Object[],
 ): Promise<void> {
-  const lesson = await pending(db, lessonId, audioKey);
+  const lesson = await pending(db, lessonId, runId);
   if (!lesson) return;
   const parts = await Promise.all(
-    objects.map(async (object) => {
+    objects.map(async (object): Promise<Heard> => {
       const stored = await env.AUDIO.get(object.key);
-      return stored ? ((await stored.json()) as Word[]) : [];
+      return stored ? await stored.json() : { speakerId: null, words: [] };
     }),
   );
-  const words = parts.flat().toSorted((a, b) => a.startMs - b.startMs);
-  if (words.length === 0) return keepCaptions(env, db, lessonId, audioKey);
-  const offset = lesson.audioOffsetMs ?? 0;
-  const prefix = `${recordingId(audioKey)}-`;
+  if (parts.every((part) => part.words.length === 0)) return keepCaptions(env, db, lessonId, runId);
+  const prefix = `${runId}-`;
   const old = notLike(lines.id, `${prefix}%`);
-  const [captions, notes, tags] = await Promise.all([
+  const [captions, notes, tags, members] = await Promise.all([
     db
       .select()
       .from(lines)
@@ -273,16 +364,20 @@ async function assemble(
       .select({ id: segments.id, startLineId: segments.startLineId, endLineId: segments.endLineId })
       .from(segments)
       .where(eq(segments.lessonId, lessonId)),
+    db
+      .select({ id: users.id, name: users.name })
+      .from(users)
+      .where(inArray(users.id, [lesson.tutorId, lesson.studentId])),
   ]);
-  const grouped = groupLines(words, (word) => speakerAt(captions, offset + (word.startMs + word.endMs) / 2));
-  const rows = grouped.map((line, ord) => ({
+  const names = new Map(members.map((member) => [member.id, member.name]));
+  const rows = transcriptLines(parts, captions, names).map((line, ord) => ({
     id: `${prefix}${ord}`,
     lessonId,
     speakerId: line.speaker?.speakerId ?? null,
     speakerLabel: line.speaker?.speakerLabel ?? null,
     text: line.words.map((word) => word.text).join(" "),
-    startMs: offset + line.words[0]!.startMs,
-    endMs: offset + line.words.at(-1)!.endMs,
+    startMs: line.words[0]!.startMs,
+    endMs: line.words.at(-1)!.endMs,
     ord,
   }));
   const inserts = [];
@@ -305,10 +400,7 @@ async function assemble(
     ...inserts,
     ...moves(captions, rows, notes, tags, db),
     db.delete(lines).where(and(eq(lines.lessonId, lessonId), old)),
-    db
-      .update(lessons)
-      .set({ status: "ready" })
-      .where(and(eq(lessons.id, lessonId), eq(lessons.status, "processing"), eq(lessons.audioKey, audioKey))),
+    db.update(lessons).set({ status: "ready" }).where(waitsOn(lessonId, runId)),
   ]);
-  await deletePieces(env.AUDIO, lessonId, audioKey);
+  await deletePieces(env.AUDIO, lessonId, runId);
 }

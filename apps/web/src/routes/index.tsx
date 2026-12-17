@@ -28,9 +28,14 @@ export default function LessonsPage() {
       <PageHeader title="Lessons">
         <WhenLoaded>
           <Show when={lessons().length > 0 && me().partner}>
-            <button type="button" class="button primary" disabled={planning.busy()} onClick={plan}>
+            <button type="button" class="button" disabled={planning.busy()} onClick={plan}>
               Plan next lesson
             </button>
+          </Show>
+          <Show when={me().partner}>
+            <a href="/room" class="button primary">
+              Open the lesson room
+            </a>
           </Show>
         </WhenLoaded>
       </PageHeader>

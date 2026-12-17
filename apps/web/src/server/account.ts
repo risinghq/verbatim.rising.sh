@@ -8,6 +8,7 @@ import {
   apiTokens,
   cards,
   lessons,
+  lessonTracks,
   lines,
   practiceTakes,
   retries,
@@ -37,6 +38,10 @@ async function lessonObjectKeys(db: Db, lessonIds: SQLWrapper): Promise<string[]
   const lessonCards = db.select({ id: cards.id }).from(cards).where(inArray(cards.lessonId, lessonIds));
   const groups = await Promise.all([
     db.select({ key: lessons.audioKey }).from(lessons).where(inArray(lessons.id, lessonIds)),
+    db
+      .select({ key: lessonTracks.audioKey })
+      .from(lessonTracks)
+      .where(inArray(lessonTracks.lessonId, lessonIds)),
     db.select({ key: runs.wordsKey }).from(runs).where(inArray(runs.lessonId, lessonIds)),
     db
       .select({ key: practiceTakes.audioKey })

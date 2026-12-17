@@ -19,7 +19,7 @@ import { audioTypeOf, putAudio, serveObject } from "./storage";
 export const MAX_LESSON_BYTES = 100_000_000;
 import { findUser, type User } from "./users";
 
-async function pairOf(db: Db, user: User): Promise<{ tutor: User; student: User }> {
+export async function pairOf(db: Db, user: User): Promise<{ tutor: User; student: User }> {
   if (!user.partnerId) throw new Refused("Not paired with a tutor/student yet");
   const partner = await findUser(db, user.partnerId);
   if (!partner) throw new Refused("Paired user no longer exists");
