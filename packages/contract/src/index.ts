@@ -188,6 +188,8 @@ export type Me = {
   picture: string | null;
   /** Lessons from a past partnership stay readable after the pair splits. */
   hasLessons: boolean;
+  /** Review cards due now for a student; 0 for a tutor. */
+  dueCards: number;
 };
 
 export const MAX_NAME_LENGTH = 80;

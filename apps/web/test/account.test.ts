@@ -134,4 +134,14 @@ describe("profile", () => {
     await student.run(rename, "  Sam S.  ");
     expect((await student.run(me))?.name).toBe("Sam S.");
   });
+
+  it("counts the student's due cards until they are graded", async () => {
+    const { tutor, student } = await pair();
+    const { cardId } = await notedLesson(tutor, student);
+    expect((await student.run(me))?.dueCards).toBe(1);
+    expect((await tutor.run(me))?.dueCards).toBe(0);
+
+    await student.run(grade, cardId, 4);
+    expect((await student.run(me))?.dueCards).toBe(0);
+  });
 });

@@ -91,6 +91,12 @@
     font-size: var(--text-xs);
   }
 
+  @media (hover: none) {
+    .key-hints {
+      display: none;
+    }
+  }
+
   /* Buttons */
   .button {
     display: inline-flex;
@@ -390,6 +396,19 @@
     color: var(--tone-text);
   }
 
+  .nav-count {
+    min-width: 1.125rem;
+    margin-left: auto;
+    padding: 0 var(--space-1);
+    border-radius: 999px;
+    background: var(--inverse);
+    font-size: var(--text-2xs);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.125rem;
+    color: var(--inverse-text);
+    text-align: center;
+  }
+
   .sidebar-foot {
     display: flex;
     flex-direction: column;
@@ -538,6 +557,56 @@
     }
   }
 
+  /* A phone cannot fit the five sections in a top row, so they become a tab bar
+     at the bottom, in thumb reach. The page title names the app's place. */
+  @media (max-width: 40rem) {
+    .shell {
+      grid-template-rows: minmax(0, 1fr);
+    }
+
+    .sidebar {
+      position: fixed;
+      inset: auto 0 0;
+      padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--border);
+      border-bottom: 0;
+    }
+
+    .brand {
+      display: none;
+    }
+
+    .nav {
+      flex: 1;
+      overflow: visible;
+    }
+
+    .nav a {
+      position: relative;
+      flex: 1 1 0;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      padding: var(--space-1) 0;
+      font-size: var(--text-2xs);
+    }
+
+    .nav-count {
+      position: absolute;
+      top: 2px;
+      left: calc(50% + 6px);
+      margin: 0;
+    }
+
+    .page {
+      padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .page-header {
+      top: 0;
+    }
+  }
+
   /* Lists */
   .list {
     display: flex;
@@ -661,6 +730,18 @@
   .table .num {
     text-align: right;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* On a narrow screen the numbers scroll sideways under the row's label. */
+  .table tbody th,
+  .table td {
+    white-space: nowrap;
+  }
+
+  .table tr > :first-child {
+    position: sticky;
+    left: 0;
+    background: var(--card);
   }
 
   .occurrences {
