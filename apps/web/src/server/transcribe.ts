@@ -1,8 +1,9 @@
-import { and, eq, notLike } from "drizzle-orm";
+import { and, eq, notLike, sql } from "drizzle-orm";
 import { batch, type Db } from "./db/client";
-import { lessons, lines } from "./db/schema";
+import { annotations, lessons, lines, segments } from "./db/schema";
 import { reason, Unavailable } from "./errors";
 import type { Job } from "./jobs";
+import { moveLine, moveNote, type Span } from "./reanchor";
 import { nextCluster, type Cluster } from "./webm";
 
 const MODEL = "@cf/openai/whisper-large-v3-turbo";
@@ -201,6 +202,35 @@ export function groupLines(words: Word[], speakerOf: (word: Word) => Caption | n
   return grouped;
 }
 
+type Note = { id: string; lineId: string; charStart: number | null; charEnd: number | null };
+type Tag = { id: string; startLineId: string; endLineId: string };
+
+/** The updates that put each note and answer tag on the new line that holds its words. */
+function moves(old: Span[], next: Span[], notes: Note[], tags: Tag[], db: Db) {
+  const byId = new Map(old.map((line) => [line.id, line]));
+  const updates = [];
+  for (const note of notes) {
+    const line = byId.get(note.lineId);
+    const anchor = line && moveNote(line, note, next);
+    if (anchor) updates.push(db.update(annotations).set(anchor).where(eq(annotations.id, note.id)));
+  }
+  for (const tag of tags) {
+    const first = byId.get(tag.startLineId);
+    const last = byId.get(tag.endLineId);
+    const start = first && moveLine(first, next);
+    const end = last && moveLine(last, next);
+    if (!start || !end) continue;
+    const [from, to] = start.ord <= end.ord ? [start, end] : [end, start];
+    updates.push(
+      db
+        .update(segments)
+        .set({ startLineId: from.id, endLineId: to.id, startOrd: from.ord, endOrd: to.ord })
+        .where(eq(segments.id, tag.id)),
+    );
+  }
+  return updates;
+}
+
 /**
  * Replaces the lesson's lines with the transcript in one batch. Ids come from
  * the recording, so two pieces that finish together write the same rows once.
@@ -223,17 +253,28 @@ async function assemble(
   const words = parts.flat().toSorted((a, b) => a.startMs - b.startMs);
   if (words.length === 0) return keepCaptions(env, db, lessonId, audioKey);
   const offset = lesson.audioOffsetMs ?? 0;
-  const captions = await db
-    .select({
-      speakerId: lines.speakerId,
-      speakerLabel: lines.speakerLabel,
-      startMs: lines.startMs,
-      endMs: lines.endMs,
-    })
-    .from(lines)
-    .where(eq(lines.lessonId, lessonId));
-  const grouped = groupLines(words, (word) => speakerAt(captions, offset + (word.startMs + word.endMs) / 2));
   const prefix = `${recordingId(audioKey)}-`;
+  const old = notLike(lines.id, `${prefix}%`);
+  const [captions, notes, tags] = await Promise.all([
+    db
+      .select()
+      .from(lines)
+      .where(and(eq(lines.lessonId, lessonId), old)),
+    db
+      .select({
+        id: annotations.id,
+        lineId: annotations.lineId,
+        charStart: annotations.charStart,
+        charEnd: annotations.charEnd,
+      })
+      .from(annotations)
+      .where(eq(annotations.lessonId, lessonId)),
+    db
+      .select({ id: segments.id, startLineId: segments.startLineId, endLineId: segments.endLineId })
+      .from(segments)
+      .where(eq(segments.lessonId, lessonId)),
+  ]);
+  const grouped = groupLines(words, (word) => speakerAt(captions, offset + (word.startMs + word.endMs) / 2));
   const rows = grouped.map((line, ord) => ({
     id: `${prefix}${ord}`,
     lessonId,
@@ -253,9 +294,17 @@ async function assemble(
         .onConflictDoNothing(),
     );
   }
+  // The notes and answer tags move onto the new lines before the old ones go,
+  // since deleting a line deletes its notes and their cards. The old lines
+  // first step aside from the orders the new ones take.
   await batch(db, [
-    db.delete(lines).where(and(eq(lines.lessonId, lessonId), notLike(lines.id, `${prefix}%`))),
+    db
+      .update(lines)
+      .set({ ord: sql`-${lines.ord} - 1` })
+      .where(and(eq(lines.lessonId, lessonId), old)),
     ...inserts,
+    ...moves(captions, rows, notes, tags, db),
+    db.delete(lines).where(and(eq(lines.lessonId, lessonId), old)),
     db
       .update(lessons)
       .set({ status: "ready" })
