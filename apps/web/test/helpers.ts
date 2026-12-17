@@ -138,6 +138,14 @@ export async function pair(): Promise<{ tutor: Client; student: Client }> {
 
 export const audioBytes = (size: number) => new Uint8Array(size).map((_, i) => i % 251);
 
+/** The R2 key of a lesson's current recording. */
+export async function audioKeyOf(lessonId: string): Promise<string> {
+  const row = await env.DB.prepare("SELECT audio_key FROM lessons WHERE id = ?")
+    .bind(lessonId)
+    .first<{ audio_key: string }>();
+  return row!.audio_key;
+}
+
 /** The JSON of a response that must have succeeded. */
 export async function ok<T>(sent: Promise<Response>): Promise<T> {
   const res = await sent;
@@ -179,6 +187,8 @@ export async function recordedLesson(
       raw: { body: audioBytes(4096), type: "audio/webm" },
     }),
   );
+  // These bytes hold no WebM cluster, so the transcript job keeps the caption lines.
+  await runJob({ kind: "transcribe", lessonId, audioKey: await audioKeyOf(lessonId) });
   const { lines } = await student.run(review, lessonId);
   return { lessonId, lineIds: lines.toSorted((a, b) => a.order - b.order).map((line) => line.id) };
 }

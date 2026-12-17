@@ -11,6 +11,7 @@ import { batch, type Db } from "./db/client";
 import { agendaItems, annotations, lessons, lines, users } from "./db/schema";
 import { conflict, notFound, Refused } from "./errors";
 import { practiceAudioKeys } from "./practice";
+import type { Job } from "./jobs";
 import { forgetRunWords } from "./scoring";
 import { audioTypeOf, putAudio, serveObject } from "./storage";
 
@@ -186,10 +187,15 @@ export async function finishCapture(db: Db, user: User, lessonId: string): Promi
 
 export type AudioUpload = { request: Request; size: number; durationMs: number; offsetMs: number };
 
-/** Stores the lesson recording and marks the lesson ready. A new upload replaces the old one. */
+/**
+ * Stores the lesson recording and queues its transcript; the lesson stays
+ * processing until the transcript replaces the caption lines. A new upload
+ * replaces the old recording and is transcribed again.
+ */
 export async function attachAudio(
   db: Db,
   bucket: R2Bucket,
+  jobs: Queue<Job>,
   user: User,
   lessonId: string,
   upload: AudioUpload,
@@ -209,15 +215,16 @@ export async function attachAudio(
       audioDurationMs: upload.durationMs,
       audioOffsetMs: upload.offsetMs,
       endedAt: lesson.endedAt ?? Date.now(),
-      status: "ready",
+      status: "processing",
     })
     .where(eq(lessons.id, lesson.id));
+  await jobs.send({ kind: "transcribe", lessonId: lesson.id, audioKey: key } satisfies Job);
   if (lesson.audioKey) {
     await bucket.delete(lesson.audioKey);
     // Their timings belong to the old recording.
     await forgetRunWords(db, bucket, lesson.id);
   }
-  return "ready";
+  return "processing";
 }
 
 /**
@@ -236,14 +243,14 @@ export async function serveLessonAudio(
   return serveObject(bucket, lesson.audioKey, request, "private, no-cache");
 }
 
-/** Closes a lesson whose recording never arrived. A lesson with audio stays ready. */
+/** Closes a lesson whose recording never arrived. A lesson with audio keeps its status. */
 export async function finishWithoutAudio(db: Db, user: User, lessonId: string): Promise<LessonStatus> {
   const lesson = await ownLesson(db, user, lessonId);
   if (lesson.status === "recording") {
     throw conflict("Lesson session is still recording; finish capture first");
   }
   if (lesson.status === "planned") throw conflict("This lesson has not started yet");
-  if (lesson.status === "ready") return lesson.status;
+  if (lesson.status === "ready" || lesson.audioKey) return lesson.status;
   await db
     .update(lessons)
     .set({ endedAt: lesson.endedAt ?? Date.now(), status: "incomplete" })

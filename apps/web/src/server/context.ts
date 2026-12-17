@@ -34,5 +34,5 @@ export async function signedIn() {
 export async function extensionUser() {
   const request = currentRequest();
   const user = await tokenUser(env, request);
-  return { db: connect(env), bucket: env.AUDIO, user, request };
+  return { db: connect(env), bucket: env.AUDIO, jobs: env.JOBS, user, request };
 }

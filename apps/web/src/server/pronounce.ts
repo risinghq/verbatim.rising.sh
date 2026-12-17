@@ -1,11 +1,8 @@
 import type { ScoredWord } from "@verbatim/contract";
-import { reason } from "./errors";
+import { reason, Unavailable } from "./errors";
 
 /** Word errors kept on a score. */
 const MAX_SCORED_WORDS = 12;
-
-/** OpenPronounce is starting or overloaded; the same take can be sent again later. */
-export class Unavailable extends Error {}
 
 /** Word errors from an OpenPronounce reply, most confident first. */
 export function scoredWords(payload: unknown): ScoredWord[] {

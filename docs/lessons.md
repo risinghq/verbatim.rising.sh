@@ -169,9 +169,11 @@ from one of two sources:
   ([scoring.md](scoring.md#heard-words)). The tab uses the words WhisperX heard
   within 1.5 seconds of the student's lines, or of every line when the student
   has none.
-- **The captions** of the student's lines, or of every line when the student has
-  none. The tab uses them when no analysis has run, while the words load, and
-  when they fail to load.
+- **The transcript** of the student's lines, or of every line when the student
+  has none. The tab uses it when no analysis has run, while the words load, and
+  when they fail to load. The lines are Whisper's once the recording is
+  transcribed ([capture.md](capture.md#how-it-works)), and Meet's captions
+  before that or when transcription fails.
 
 Each sentence of the passage shows:
 
@@ -191,7 +193,7 @@ A note anchors where the captions place the sentence, or else on the line
 nearest the heard words. A sentence is placed only when at least one of its
 words was heard as written.
 
-Caption marks compare text with Meet's captions, not with the sound. A misheard
-mark can be a caption error, so the tab asks the tutor to listen before noting
-it. When under 30% of a passage's words were heard, the tab says the passage was
-likely not read in this lesson and shows it plain.
+Transcript marks compare text with the transcript, not with the sound. A
+misheard mark can be a transcription error, so the tab asks the tutor to listen
+before noting it. When under 30% of a passage's words were heard, the tab says
+the passage was likely not read in this lesson and shows it plain.

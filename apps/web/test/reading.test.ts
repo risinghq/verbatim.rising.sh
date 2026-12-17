@@ -72,7 +72,7 @@ describe("readPassage", () => {
     expect(first?.anchor).toEqual({ lineId: "l1", range: null });
   });
 
-  it("reports a passage the captions do not hold as not found", () => {
+  it("reports a passage the transcript does not hold as not found", () => {
     const reading = readPassage(passage, [line("l1", "We talked about my weekend instead.", 0)]);
     expect(reading.found).toBe(false);
     expect(readPassage(passage, []).found).toBe(false);
@@ -107,7 +107,7 @@ describe("readPassageFromAudio", () => {
     ]);
   });
 
-  it("plays each sentence from its word times and keeps the caption anchor", () => {
+  it("plays each sentence from its word times and keeps the transcript anchor", () => {
     const heard = [
       ...heardFrom("Peru borders Brazil and Chile.", 5200),
       ...heardFrom("Its capital is Lima.", 10100),
@@ -118,7 +118,7 @@ describe("readPassageFromAudio", () => {
     expect(second?.span).toEqual({ startMs: 10100, endMs: 11250 });
   });
 
-  it("anchors to the nearest line when the captions missed the sentence", () => {
+  it("anchors to the nearest line when the transcript missed the sentence", () => {
     const lines = [line("l1", "Um, sorry, the connection dropped.", 5000)];
     const [first] = readPassageFromAudio(
       passage,

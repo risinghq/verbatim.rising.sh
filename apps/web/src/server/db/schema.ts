@@ -121,7 +121,10 @@ export const agendaItems = sqliteTable(
   (table) => [index("agenda_items_lesson").on(table.lessonId)],
 );
 
-/** One Meet caption line. Lines are never edited, so annotation ranges stay valid. */
+/**
+ * One transcript line: a Meet caption, replaced by Whisper's line once the
+ * recording is transcribed. Lines are never edited, so annotation ranges stay valid.
+ */
 export const lines = sqliteTable(
   "lines",
   {
@@ -134,7 +137,7 @@ export const lines = sqliteTable(
     text: text().notNull(),
     startMs: integer("start_ms").notNull(),
     endMs: integer("end_ms").notNull(),
-    /** The extension's sequence number; a resent line is skipped. */
+    /** The extension's sequence number, so a resent line is skipped, or the transcript's line order. */
     ord: integer().notNull(),
   },
   (table) => [unique("lines_lesson_ord").on(table.lessonId, table.ord)],

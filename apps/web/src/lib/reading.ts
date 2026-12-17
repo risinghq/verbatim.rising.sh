@@ -5,7 +5,7 @@ export type WordMark = "heard" | "unclear" | "misheard" | "missed";
 
 /**
  * A passage word, by its offsets in the sentence, and what was heard in its place. The score is
- * WhisperX's for that word; null when the marks come from captions.
+ * WhisperX's for that word; null when the marks come from the transcript.
  */
 export type ReadWord = {
   start: number;
@@ -33,7 +33,7 @@ const SENTENCE_BREAK = /(?<=[.!?])\s+/;
 /** Below this share of words heard as written, the alignment is noise: the passage was not read. */
 const FOUND_SHARE = 0.3;
 
-/** How far a heard word may fall outside the reader's caption lines and still be theirs. */
+/** How far a heard word may fall outside the reader's transcript lines and still be theirs. */
 const LINE_TOLERANCE_MS = 1_500;
 
 /** Short words align too noisily to call unclear. */
@@ -95,7 +95,7 @@ function tally(sentences: ReadSentence[]): Reading {
 
 type Spoken = Word & { line: number };
 
-/** Marks a passage against the captions of the lines it was read in. */
+/** Marks a passage against the transcript lines it was read in. */
 export function readPassage(passage: string, lines: readonly SpokenLine[]): Reading {
   const spoken: Spoken[] = lines.flatMap((line, index) =>
     words(line.text).map((word) => ({ ...word, line: index })),
@@ -121,7 +121,7 @@ type HeardKey = { key: string; word: HeardWord };
 
 /**
  * Marks a passage against the words WhisperX heard in the recording, kept to the reader's
- * caption lines (all words when there are none). A note anchors where the captions place the
+ * transcript lines (all words when there are none). A note anchors where the transcript places the
  * sentence, or else on the line spoken at that time.
  */
 export function readPassageFromAudio(

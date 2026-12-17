@@ -34,11 +34,12 @@ in the source tree.
    "Audio: this call and your microphone." and the toolbar icon carries a red
    **REC** badge. Tab capture mutes the tab, so the extension routes the
    captured audio back to your speakers.
-6. The lesson appears in the site's lesson list. A finished lesson has status
-   `ready`, an `audio_key`, an `audio_duration_ms`, and an `audio_offset_ms`.
-   Inspect them from `apps/web` with
-   `bunx cf d1 raw <database id> --local --sql "select * from lessons"`, with
-   the id from `resources.ts`.
+6. The lesson appears in the site's lesson list. It stays `processing` while
+   Whisper transcribes the recording, about a minute for each eight minutes of
+   call. A finished lesson has status `ready`, an `audio_key`, an
+   `audio_duration_ms`, and an `audio_offset_ms`. Inspect them from `apps/web`
+   with `bunx cf d1 raw <database id> --local --sql "select * from lessons"`,
+   with the id from `resources.ts`.
 
 ## What the panel tells you
 
@@ -49,7 +50,7 @@ in the source tree.
 | Toolbar icon used outside Meet                   | The extension opens the site.                                                                                                                                                              |
 | Audio started late                               | `audioOffsetMs` holds the gap between the lesson start and the first audio sample.                                                                                                         |
 | Lesson ends with no recording                    | The lesson is closed as `incomplete` instead of `ready`.                                                                                                                                   |
-| Upload fails                                     | The recording is kept, the panel offers **Retry saving audio**, and the lesson stays `processing` until it uploads.                                                                        |
+| Upload fails                                     | The recording is kept, the panel offers **Retry saving audio**, and the lesson stays `processing` until it uploads and is transcribed.                                                     |
 | Token refused                                    | The panel says "Verbatim rejected this browser's key. Reconnect to keep uploading." Its **Reconnect** button reopens `/connect`. Captured lines stay queued and upload after reconnecting. |
 
 ## How it works
@@ -93,6 +94,28 @@ in the source tree.
   The upload needs a `Content-Length` (411 without one) and at most 100 MB (413
   above it). A new upload replaces the old recording. A lesson whose recording
   never arrives is closed with `POST /api/lessons/:id/abandon-audio`.
+- **Transcript.** Meet's captions follow one language a listener picks, so a
+  lesson that moves between Spanish and English loses half its speech. The
+  upload queues a `transcribe` job
+  ([`transcribe.ts`](../apps/web/src/server/transcribe.ts)) that replaces the
+  caption lines with Whisper's (`@cf/openai/whisper-large-v3-turbo` on Workers
+  AI). It runs with `language: "es"` and a prompt that names both languages,
+  which keeps each word in the language it was spoken.
+  - Whisper fails on an hour in one call, so the job cuts the WebM at clusters
+    ([`webm.ts`](../apps/web/src/server/webm.ts)) into pieces of about 2 MB.
+    Each piece is the file's header plus its clusters, and one
+    `transcribe-piece` job transcribes it. A piece's times start at its first
+    cluster's Timecode.
+  - Segments with an average log probability under -1 are dropped. Whisper
+    invents those at a cut and on silence.
+  - Each piece's words wait in R2 under `transcripts/<lesson>/<recording>/`. The
+    last piece to finish groups the words into lines at pauses, sentence ends
+    and speaker changes, and swaps them for the caption lines in one batch. A
+    word takes the speaker of the caption line it falls in, or of the nearest
+    one within three seconds.
+  - A recording with no cluster, or a piece that still fails on its tenth
+    attempt, ends the wait with the caption lines. A new upload replaces the
+    transcript, and the notes on the old lines go with them.
 - **Time.** A line's `startMs` and `endMs` share one origin with the recording:
   the instant the service worker starts the lesson. To seek the audio to a line,
   use `startMs - audioOffsetMs`. WebM written by `MediaRecorder` carries no
