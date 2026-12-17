@@ -113,9 +113,15 @@ in the source tree.
     and speaker changes, and swaps them for the caption lines in one batch. A
     word takes the speaker of the caption line it falls in, or of the nearest
     one within three seconds.
+  - The same batch moves the notes and answer tags off the old lines
+    ([`reanchor.ts`](../apps/web/src/server/reanchor.ts)). A note goes to the
+    new line that shares the most time with its old line, or the nearest one
+    when none does. A note on some words keeps them when that line holds the
+    same words, and otherwise covers the whole line. A note's card moves with
+    it. Pending suggestions on the old lines are deleted.
   - A recording with no cluster, or a piece that still fails on its tenth
     attempt, ends the wait with the caption lines. A new upload replaces the
-    transcript, and the notes on the old lines go with them.
+    transcript the same way.
 - **Time.** A line's `startMs` and `endMs` share one origin with the recording:
   the instant the service worker starts the lesson. To seek the audio to a line,
   use `startMs - audioOffsetMs`. WebM written by `MediaRecorder` carries no

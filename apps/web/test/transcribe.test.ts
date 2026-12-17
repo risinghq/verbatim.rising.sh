@@ -1,6 +1,8 @@
 import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { addQuestion, addSegment } from "../src/data/interview";
 import { review } from "../src/data/lessons";
+import { addNote, queue } from "../src/data/study";
 import type { Job } from "../src/server/jobs";
 import { audioKeyOf, type Client, ok, pair, runJob } from "./helpers";
 
@@ -138,6 +140,78 @@ describe("recording transcription", () => {
     ]);
     const leftover = await env.AUDIO.list({ prefix: `transcripts/${lessonId}/` });
     expect(leftover.objects).toEqual([]);
+  });
+
+  it("keeps the notes and answer tags written on the captions, on the transcript lines that hold them", async () => {
+    const { tutor, student } = await pair();
+    const { lessonId, pieces } = await bilingualLesson(tutor);
+    const [hello, library] = (await tutor.run(review, lessonId)).lines.map((line) => line.id) as [
+      string,
+      string,
+    ];
+    // "I fui library": the word "fui", and the whole greeting.
+    const { id: wordNote } = await tutor.run(addNote, lessonId, {
+      lineId: library,
+      type: "grammar",
+      note: "Past of go",
+      correction: "went",
+      charStart: 2,
+      charEnd: 5,
+    });
+    const { id: lineNote } = await tutor.run(addNote, lessonId, {
+      lineId: hello,
+      type: "filler",
+      note: "Warm",
+    });
+    const { id: questionId } = await tutor.run(addQuestion, {
+      topic: "behavioral",
+      difficulty: "easy",
+      prompt: "Where did you go?",
+      tags: [],
+    });
+    const { id: tagId } = await tutor.run(addSegment, lessonId, {
+      questionId,
+      startLineId: hello,
+      endLineId: library,
+    });
+
+    const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
+    run.mockResolvedValueOnce(
+      heard(
+        segment(-0.2, ["Hola,", 0.1, 0.5], ["Sam.", 0.6, 1.0]),
+        segment(
+          -0.3,
+          ["Yo", 2.1, 2.4],
+          ["fui", 2.4, 2.7],
+          ["to", 2.7, 2.9],
+          ["the", 2.9, 3.0],
+          ["library.", 3.0, 3.6],
+        ),
+      ),
+    );
+    run.mockResolvedValueOnce(heard());
+    for (const piece of pieces) expect(await runJob(piece)).toMatchObject({ acked: true });
+
+    const { lesson, lines, annotations, segments } = await tutor.run(review, lessonId);
+    expect(lesson.status).toBe("ready");
+    const textOf = new Map(lines.map((line) => [line.id, line.text]));
+    const moved = new Map(annotations.map((note) => [note.id, note]));
+    const word = moved.get(wordNote)!;
+    expect(textOf.get(word.lineId)?.slice(word.charStart!, word.charEnd!)).toBe("fui");
+    expect(textOf.get(moved.get(lineNote)!.lineId)).toBe("Hola, Sam.");
+    expect(moved.get(lineNote)).toMatchObject({ charStart: null, charEnd: null });
+    expect(segments).toEqual([
+      expect.objectContaining({
+        id: tagId,
+        startLineId: lines[0]!.id,
+        endLineId: lines[1]!.id,
+        startOrder: 0,
+        endOrder: 1,
+      }),
+    ]);
+    expect((await student.run(queue))!.due.map((card) => card.annotation.id).toSorted()).toEqual(
+      [wordNote, lineNote].toSorted(),
+    );
   });
 
   it("retries a busy model, then keeps the captions when it never answers", async () => {
