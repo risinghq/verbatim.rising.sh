@@ -3,6 +3,10 @@ dist
 .wrangler
 .output
 .wxt
+e2e/.state
+e2e/.profile
+e2e/test-results
+e2e/playwright-report
 .dev.vars
 .env
 .env.*

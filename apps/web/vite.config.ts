@@ -1,6 +1,6 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig, type Plugin } from "vite";
-import { app } from "./vite.app";
+import { app } from "./vite.app.ts";
 
 /**
  * The build renders the page shell by loading the `ssr` bundle in Node, which
@@ -21,6 +21,10 @@ export default defineConfig(({ command }) => ({
     ...app,
     shellWithoutBindings,
     // In dev the Worker is the one server environment, so all server code runs in workerd.
-    cloudflare({ viteEnvironment: { name: command === "build" ? "worker" : "ssr" } }),
+    cloudflare({
+      viteEnvironment: { name: command === "build" ? "worker" : "ssr" },
+      // The e2e site keeps its D1 and R2 apart from the dev site's.
+      persistState: process.env.VERBATIM_STATE_DIR ? { path: process.env.VERBATIM_STATE_DIR } : true,
+    }),
   ],
 }));

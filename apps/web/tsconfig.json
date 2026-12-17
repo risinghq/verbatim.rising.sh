@@ -3,6 +3,8 @@
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "jsx": "preserve",
+    // Vite's native config loader needs the extension on vite.config.ts imports.
+    "allowImportingTsExtensions": true,
     "jsxImportSource": "@solidjs/web",
     "types": [
       "./worker-configuration.d.ts",

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fake Meet</title>
+    <!--
+      A stand-in call page for the extension. It reproduces only what the
+      caption reader depends on: a region labelled "Captions", rows with the
+      row, speaker and text classes, and text that grows word by word. The tone
+      gives tab capture something to record.
+    -->
+    <style>
+      body {
+        margin: 0;
+        font:
+          15px/1.4 system-ui,
+          sans-serif;
+        background: #1f2328;
+        color: #e6e6e6;
+        display: grid;
+        grid-template-rows: 1fr auto auto;
+        height: 100vh;
+      }
+      main {
+        display: grid;
+        place-items: center;
+        color: #8b949e;
+      }
+      [role="region"] {
+        padding: 12px 24px;
+        min-height: 120px;
+        background: #000a;
+      }
+      .nMcdL {
+        margin: 4px 0;
+      }
+      .NWpY1d {
+        font-weight: 600;
+        margin-right: 8px;
+      }
+      form {
+        display: flex;
+        gap: 8px;
+        padding: 12px 24px;
+        background: #2d333b;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+      }
+      input {
+        flex: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <main>Fake Meet call · the Verbatim overlay sits on top</main>
+    <div role="region" aria-label="Captions" id="captions"></div>
+    <form id="manual">
+      <select id="speaker">
+        <option>Tina Tutor</option>
+        <option>Sam Student</option>
+      </select>
+      <input id="text" placeholder="Type a caption line" autocomplete="off" />
+      <button>Say</button>
+      <button type="button" id="script">Play script</button>
+      <button type="button" id="tone">Tone off</button>
+    </form>
+    <script>
+      const region = document.getElementById("captions");
+      const SCRIPT = [
+        ["Tina Tutor", "Tell me how you would design a rate limiter."],
+        ["Sam Student", "I would start with the requirements and the expected traffic."],
+        ["Tina Tutor", "Good. What happens when one node fails?"],
+        ["Sam Student", "The other nodes take its keys, so we use consistent hashing."],
+      ];
+      const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+      /** Shows one caption row and grows it word by word, like live captions. */
+      async function say(speaker, text, wordMs = 120) {
+        const row = document.createElement("div");
+        row.className = "nMcdL";
+        const name = document.createElement("span");
+        name.className = "NWpY1d";
+        name.textContent = speaker;
+        const words = document.createElement("span");
+        words.className = "ygicle";
+        row.append(name, words);
+        region.append(row);
+        // Keep the panel short, as a call does.
+        while (region.children.length > 4) region.firstElementChild.remove();
+        for (const word of text.split(" ")) {
+          words.textContent = words.textContent ? `${words.textContent} ${word}` : word;
+          await sleep(wordMs);
+        }
+      }
+
+      async function playScript(wordMs) {
+        for (const [speaker, text] of SCRIPT) await say(speaker, text, wordMs);
+      }
+
+      let tone = null;
+      function setTone(on) {
+        if (on && tone === null) {
+          const context = new AudioContext();
+          const oscillator = context.createOscillator();
+          const gain = context.createGain();
+          oscillator.frequency.value = 523;
+          gain.gain.value = 0.1;
+          oscillator.connect(gain).connect(context.destination);
+          oscillator.start();
+          tone = context;
+        } else if (!on && tone !== null) {
+          void tone.close();
+          tone = null;
+        }
+        document.getElementById("tone").textContent = tone === null ? "Tone off" : "Tone on";
+      }
+
+      document.getElementById("manual").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const input = document.getElementById("text");
+        if (input.value.trim() === "") return;
+        void say(document.getElementById("speaker").value, input.value.trim());
+        input.value = "";
+      });
+      document.getElementById("script").addEventListener("click", () => void playScript());
+      document.getElementById("tone").addEventListener("click", () => setTone(tone === null));
+
+      window.fakeMeet = { say, playScript, setTone, script: SCRIPT };
+    </script>
+  </body>
+</html>
