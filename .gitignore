@@ -1,6 +1,6 @@
 node_modules
 dist
-.wrangler
+.cloudflare
 .output
 .wxt
 e2e/.state
@@ -12,6 +12,6 @@ e2e/playwright-report
 .env.*
 !.env.example
 *.log
-worker-configuration.d.ts
+apps/web/public/verbatim-extension.zip
 __pycache__/
 .DS_Store

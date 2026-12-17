@@ -1,0 +1,30 @@
+import { bindings, defineConfig, triggers } from "cf/config";
+import { AUDIO_BUCKET, D1_DATABASE_ID, JOBS_QUEUE } from "./resources.ts";
+import * as entrypoint from "./src/worker.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+  worker: {
+    name: "verbatim",
+    compatibilityDate: "2026-10-01",
+    entrypoint,
+    domains: ["verbatim.rising.sh"],
+    workersDev: true,
+    assets: {
+      notFoundHandling: "single-page-application",
+      // The Worker answers these paths. Any other is a file, or a page the browser renders.
+      runWorkerFirst: ["/_server/*", "/api/*", "/auth/*", "/logout", "/scoring/*"],
+    },
+    triggers: [triggers.queue({ name: JOBS_QUEUE, maxBatchSize: 10, maxRetries: 10 })],
+    env: {
+      // Its migrations live in drizzle/, which the d1 scripts in package.json pass as --dir.
+      DB: bindings.d1({ id: D1_DATABASE_ID }),
+      AUDIO: bindings.r2({ name: AUDIO_BUCKET }),
+      JOBS: bindings.queue({ name: JOBS_QUEUE }),
+      // The optional secrets are typed in src/secrets.d.ts.
+      SESSION_SECRET: bindings.secret(),
+      GOOGLE_CLIENT_ID: bindings.secret(),
+      GOOGLE_CLIENT_SECRET: bindings.secret(),
+    },
+    observability: { enabled: true },
+  },
+});

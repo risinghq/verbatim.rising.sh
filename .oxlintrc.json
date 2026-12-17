@@ -38,5 +38,5 @@
     "solid/valid-use-server": "error",
     "solid/validate-jsx-nesting": "error"
   },
-  "ignorePatterns": ["dist", "worker-configuration.d.ts", ".wrangler", "infra"]
+  "ignorePatterns": ["dist", ".cloudflare", "infra"]
 }

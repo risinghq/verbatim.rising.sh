@@ -12,7 +12,7 @@ export type Job =
   | { kind: "score-retry"; retryId: string }
   | { kind: "score-practice"; takeId: string };
 
-/** Matches max_retries in wrangler.jsonc. */
+/** Matches the queue trigger's maxRetries in cloudflare.config.ts. */
 const MAX_ATTEMPTS = 10;
 /** OpenPronounce on Modal needs about this long to start a cold container. */
 const UNAVAILABLE_RETRY_SECONDS = 30;

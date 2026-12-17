@@ -6,8 +6,10 @@ A push to `master` deploys once `bun run check` passes. The `deploy` job in
 `CLOUDFLARE_ACCOUNT_ID` from the repository's Actions secrets.
 
 The Worker serves `verbatim.rising.sh` as a custom domain.
-[`wrangler.jsonc`](../apps/web/wrangler.jsonc) names its D1 database, R2 bucket
-and queue. Run every `wrangler` command on this page from `apps/web`.
+[`cloudflare.config.ts`](../apps/web/cloudflare.config.ts) binds its D1
+database, R2 bucket and queue, whose ids live in
+[`resources.ts`](../apps/web/resources.ts). Run every `cf` command on this page
+from `apps/web`.
 
 Each deploy also serves the extension as `/verbatim-extension.zip` for loading
 unpacked ([capture](capture.md#installing-from-the-site)). The store release is
@@ -15,13 +17,13 @@ separate ([Chrome Web Store](capture.md#chrome-web-store)).
 
 ## A new Cloudflare account
 
-Create the resources once, then put the printed `database_id` in
-`wrangler.jsonc`:
+Create the resources once, then put the printed database id in `resources.ts`
+and in the `db:migrate:*` scripts in `package.json`:
 
 ```sh
-bunx wrangler d1 create verbatim
-bunx wrangler r2 bucket create verbatim-audio
-bunx wrangler queues create verbatim-jobs
+bunx cf d1 create --name verbatim
+bunx cf r2 buckets create --name verbatim-audio
+bunx cf queues create --queue-name verbatim-jobs
 ```
 
 ## Secrets
@@ -29,9 +31,9 @@ bunx wrangler queues create verbatim-jobs
 Worker secrets are set once and survive every deploy:
 
 ```sh
-openssl rand -hex 32 | bunx wrangler secret put SESSION_SECRET
-bunx wrangler secret put GOOGLE_CLIENT_ID
-bunx wrangler secret put GOOGLE_CLIENT_SECRET
+bunx cf workers secrets update SESSION_SECRET --worker verbatim --text "$(openssl rand -hex 32)"
+bunx cf workers secrets update GOOGLE_CLIENT_ID --worker verbatim --text "<client id>"
+bunx cf workers secrets update GOOGLE_CLIENT_SECRET --worker verbatim --text "<client secret>"
 ```
 
 The optional scoring secrets are in [scoring](scoring.md#setup).

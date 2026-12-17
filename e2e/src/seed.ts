@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { STATE_DIR, WEB, run } from "./site";
+import { AUDIO_BUCKET, D1_DATABASE_ID } from "../../apps/web/resources";
+import { STATE_DIR, cf, run } from "./site";
 
 /**
  * The seeded world. tina tutors sam; pa and pb are a second pair. `new` has
@@ -347,15 +348,10 @@ function heardWords() {
   });
 }
 
-function wrangler(...args: string[]) {
-  return run("bunx", ["wrangler", ...args, "--local", "--persist-to", STATE_DIR], { cwd: WEB });
-}
-
 /** Fills the e2e site's empty D1 and R2. Needs ffmpeg for the audio. */
 export async function seed(): Promise<void> {
   const dir = resolve(STATE_DIR, "seed");
   await mkdir(dir, { recursive: true });
-  await writeFile(resolve(dir, "seed.sql"), statements().join("\n"));
   await writeFile(resolve(dir, "words.json"), JSON.stringify(heardWords()));
   // Distinct tones keep the lesson and a take apart by ear.
   for (const [file, hz, seconds] of [
@@ -379,17 +375,19 @@ export async function seed(): Promise<void> {
     ]);
   }
 
-  await wrangler("d1", "execute", "DB", "--file", resolve(dir, "seed.sql"));
+  await cf("d1", "raw", D1_DATABASE_ID, "--sql", statements().join("\n"));
   for (const [file, type] of [
     ["lesson.webm", "audio/webm"],
     ["take.webm", "audio/webm"],
     ["words.json", "application/json"],
   ] as const) {
-    await wrangler(
+    await cf(
       "r2",
-      "object",
+      "objects",
       "put",
-      `verbatim-audio/seed/${file}`,
+      `seed/${file}`,
+      "--bucket-name",
+      AUDIO_BUCKET,
       "--file",
       resolve(dir, file),
       "--content-type",

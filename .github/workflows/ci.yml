@@ -62,6 +62,7 @@ jobs:
       - run: bun run db:migrate:remote
         working-directory: apps/web
 
-      # Worker secrets are set once with wrangler and survive every deploy.
-      - run: bun run deploy
+      # Worker secrets are set once with cf (docs/deploy.md) and survive every deploy.
+      # --force lets cf upload from CI when the dashboard changed the Worker since the last deploy.
+      - run: bun run deploy --force
         working-directory: apps/web

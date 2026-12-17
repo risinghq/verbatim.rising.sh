@@ -10,13 +10,14 @@ bun run dev
 
 `bun run dev` starts Vite with the Cloudflare plugin. The Worker, D1, R2 and the
 Queue run locally in workerd, and their state lives in
-`apps/web/.wrangler/state`. Delete that folder to start from an empty database.
+`apps/web/.cloudflare/state`. Delete that folder to start from an empty
+database.
 
 ## Packages
 
 The repository is a Bun workspace of three packages
 ([architecture](architecture.md#packages)). Run a package's script with
-`bun run --filter <name> <script>` or from inside its folder. Run `wrangler` and
+`bun run --filter <name> <script>` or from inside its folder. Run `cf` and
 `drizzle-kit` from `apps/web`, where their config lives.
 
 ## Local secrets
@@ -52,15 +53,14 @@ At the root:
 
 In `apps/web`:
 
-| Command                    | Does                                                                  |
-| -------------------------- | --------------------------------------------------------------------- |
-| `bun run build`            | Builds the site into `dist/client` and the Worker into `dist/worker`. |
-| `bun run preview`          | Serves the build locally.                                             |
-| `bun run db:generate`      | Writes a migration in `drizzle/` from `src/server/db/schema.ts`.      |
-| `bun run db:migrate:local` | Applies migrations to the local D1.                                   |
-| `bun run types`            | Regenerates `worker-configuration.d.ts` from `wrangler.jsonc`.        |
-| `bun run typecheck`        | `bun run types`, then tsc.                                            |
-| `bun run extension:zip`    | Builds the extension's site package and copies it into `dist/client`. |
+| Command                    | Does                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| `bun run build`            | Builds the site and the Worker into `.cloudflare/output`.                    |
+| `bun run db:generate`      | Writes a migration in `drizzle/` from `src/server/db/schema.ts`.             |
+| `bun run db:migrate:local` | Applies migrations to the local D1.                                          |
+| `bun run types`            | Writes the binding types to `.cloudflare/types` from `cloudflare.config.ts`. |
+| `bun run typecheck`        | `bun run types`, then tsc.                                                   |
+| `bun run extension:zip`    | Builds the extension's site package and copies it into `public`.             |
 
 In `apps/extension`:
 

@@ -16,23 +16,23 @@ Set each value as a Worker secret, from `apps/web`. Locally, put them in
 **Replicate.** Create an API token on a Replicate account with billing, then:
 
 ```sh
-bunx wrangler secret put REPLICATE_API_TOKEN
+bunx cf workers secrets update REPLICATE_API_TOKEN --worker verbatim --text "<token>"
 ```
 
 **Callback secret.** Replicate's requests to the Worker are authorized with
 tokens derived from a secret you generate:
 
 ```sh
-openssl rand -hex 32 | bunx wrangler secret put SCORING_CALLBACK_SECRET
+bunx cf workers secrets update SCORING_CALLBACK_SECRET --worker verbatim --text "$(openssl rand -hex 32)"
 ```
 
 **OpenPronounce.** Deploy it with
 [`infra/openpronounce`](../infra/openpronounce/README.md), then:
 
 ```sh
-bunx wrangler secret put OPENPRONOUNCE_URL     # https://<workspace>--verbatim-openpronounce.modal.run
-bunx wrangler secret put OPENPRONOUNCE_KEY     # Modal proxy token id
-bunx wrangler secret put OPENPRONOUNCE_SECRET  # Modal proxy token secret
+bunx cf workers secrets update OPENPRONOUNCE_URL --worker verbatim --text "https://<workspace>--verbatim-openpronounce.modal.run"
+bunx cf workers secrets update OPENPRONOUNCE_KEY --worker verbatim --text "<Modal proxy token id>"
+bunx cf workers secrets update OPENPRONOUNCE_SECRET --worker verbatim --text "<Modal proxy token secret>"
 ```
 
 | Variable                                    | Needed by       | When unset                                                                           |

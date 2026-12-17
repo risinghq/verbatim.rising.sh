@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { readFile, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
+import { D1_DATABASE_ID } from "../../apps/web/resources";
 import { SESSION_COOKIE, sessionCookieValue } from "../../apps/web/src/server/session-cookie";
 
 export const ROOT = resolve(import.meta.dirname, "../..");
@@ -12,10 +13,10 @@ export const EXTENSION = resolve(ROOT, "apps/extension");
 export const PORT = Number(process.env.E2E_PORT ?? 5199);
 export const ORIGIN = `http://localhost:${PORT}`;
 
-/** D1 and R2 for the e2e site. The dev site keeps `apps/web/.wrangler/state`. */
+/** D1 and R2 for the e2e site. The dev site keeps `apps/web/.cloudflare/state`. */
 export const STATE_DIR = resolve(import.meta.dirname, "../.state");
 
-/** The env the web dev server and wrangler need to share the e2e state. */
+/** The env the web dev server and cf need to share the e2e state. */
 export const siteEnv = { ...process.env, VERBATIM_STATE_DIR: STATE_DIR };
 
 /**
@@ -31,12 +32,15 @@ export async function run(
   await promisify(execFile)(command, args, { ...options, maxBuffer: 64 * 1024 * 1024 });
 }
 
+/** Runs the cf CLI against the e2e site's local D1 and R2. */
+export function cf(...args: string[]) {
+  return run("bunx", ["cf", ...args, "--local", "--persist-to", STATE_DIR], { cwd: WEB });
+}
+
 /** Drops the e2e site's data and applies every migration to an empty database. */
 export async function resetState(): Promise<void> {
   await rm(STATE_DIR, { recursive: true, force: true });
-  await run("bunx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", "--persist-to", STATE_DIR], {
-    cwd: WEB,
-  });
+  await cf("d1", "migrations", "apply", D1_DATABASE_ID, "--dir", "drizzle");
 }
 
 async function sessionSecret(): Promise<string> {
