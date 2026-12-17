@@ -13,6 +13,12 @@ Queue run locally in workerd, and their state lives in
 `apps/web/.cloudflare/state`. Delete that folder to start from an empty
 database.
 
+Workers AI has no local runtime. By default the AI binding is not connected, so
+the transcribe job fails and a lesson keeps its Meet captions. To run Whisper
+from a local site, set `CLOUDFLARE_API_TOKEN` and start it with
+`VERBATIM_REMOTE_AI=1 bun run dev`. Each call then runs on the account and is
+billed.
+
 ## Packages
 
 The repository is a Bun workspace of three packages
