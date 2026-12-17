@@ -34,8 +34,8 @@ type Draft = {
   firstSeenMs: number;
   lastChangedMs: number;
   /**
-   * Text already emitted for this row. Set when a row settles but stays on
-   * screen. Anything Meet appends afterwards is emitted as a separate line.
+   * Text already emitted for this row, or on screen when the lesson started.
+   * Anything Meet appends afterwards is emitted as a separate line.
    */
   emitted: string;
 };
@@ -79,6 +79,11 @@ export class CaptionCapture {
     // Polling lets settled rows finalize after the DOM goes quiet.
     this.pollTimer = setInterval(() => this.scan(), POLL_INTERVAL_MS);
     this.scan();
+    // Meet keeps rows spoken before the lesson on screen. They have no audio
+    // behind them, so only words added after the start are lesson lines.
+    for (const draft of this.drafts.values()) {
+      draft.emitted = draft.text;
+    }
   }
 
   /** Stops observation and emits remaining drafts. */
@@ -160,9 +165,7 @@ export class CaptionCapture {
 
   /** Emits the part of a draft that has not been emitted yet. */
   private finalize(draft: Draft): void {
-    const remainder = draft.text.startsWith(draft.emitted)
-      ? draft.text.slice(draft.emitted.length).trim()
-      : draft.text.trim();
+    const remainder = wordsAfter(draft.emitted, draft.text);
     if (remainder === "") return;
 
     const key = `${draft.speaker ?? ""}\0${remainder}`;
@@ -207,6 +210,26 @@ export class CaptionCapture {
     }
     return null;
   }
+}
+
+/**
+ * Returns the words of `text` past the part that matches `emitted`. Meet
+ * revises a row's last words and punctuation as it listens ("Entonces?" becomes
+ * "Entonces qué documentos?"), so words are compared without case or
+ * punctuation. A revised word is emitted again with the words after it.
+ */
+function wordsAfter(emitted: string, text: string): string {
+  const said = emitted.split(/\s+/).filter(Boolean).map(comparable);
+  const words = text.split(/\s+/).filter(Boolean);
+  let same = 0;
+  while (same < said.length && same < words.length && said[same] === comparable(words[same]!)) {
+    same++;
+  }
+  return words.slice(same).join(" ");
+}
+
+function comparable(word: string): string {
+  return word.replace(/\p{P}/gu, "").toLowerCase();
 }
 
 /** Returns caption rows without Meet's controls. */
