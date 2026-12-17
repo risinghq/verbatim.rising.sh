@@ -6,18 +6,20 @@ import type { Job } from "../src/server/jobs";
 import { type Client, heard, pair, runJob, segment, webm } from "./helpers";
 
 const FILES = "https://recordings.test/";
+const fileOf = (peer: string) => `default_rtk-user_${peer}_peer_audio_1797539259161.0366.webm`;
 
 /**
- * RealtimeKit's REST API and its recording storage for one meeting. The tutor's
- * file names them by RealtimeKit's participant id and the student's by the
- * custom id this app set, so both ways of naming a track are covered.
+ * RealtimeKit's REST API and its recording storage for one meeting, in the
+ * shapes the live API returns. The tutor is in the room before the recording
+ * starts; the student joins studentJoinsAfterMs later.
  */
 function fakeRealtimeKit(tutor: Client, student: Client, studentJoinsAfterMs: number) {
-  const startedAt = Date.now();
-  const files = {
-    [`rec_rtk-tutor_peer-1_webcam_audio_${startedAt}.webm`]: webm(2),
-    [`rec_${student.id}_peer-2_webcam_audio_${(startedAt + studentJoinsAfterMs) / 1000}.webm`]: webm(2),
-  };
+  const recordedAt = Date.parse("2026-12-17T20:25:44.280Z");
+  const at = (ms: number) => new Date(recordedAt + ms).toISOString();
+  const people = [
+    { user: tutor, peer: "peer-1", joinedAt: at(-4000) },
+    { user: student, peer: "peer-2", joinedAt: at(studentJoinsAfterMs) },
+  ];
   const routes: Record<string, unknown> = {
     "POST meetings": { id: "meeting-1" },
     "POST meetings/meeting-1/participants": { token: "join-token" },
@@ -26,22 +28,32 @@ function fakeRealtimeKit(tutor: Client, student: Client, studentJoinsAfterMs: nu
     "GET recordings/recording-1": {
       id: "recording-1",
       status: "UPLOADED",
-      download_url: [
-        {
-          download_urls: Object.fromEntries(
-            Object.keys(files).map((name) => [name, { download_url: FILES + name }]),
-          ),
-        },
-      ],
+      session_id: "session-1",
+      started_time: at(0),
+      download_url: {
+        links: [
+          {
+            layer_name: "default",
+            download_urls: Object.fromEntries(
+              people.map(({ user, peer }) => [
+                fileOf(peer),
+                { download_url: FILES + fileOf(peer), peer_id: peer, custom_participant_id: user.id },
+              ]),
+            ),
+          },
+        ],
+      },
     },
-    "GET meetings/meeting-1/participants?per_page=100": [
-      { id: "rtk-tutor", custom_participant_id: tutor.id },
-      { id: "rtk-student", custom_participant_id: student.id },
-    ],
+    "GET sessions/session-1/participants?include_peer_events=true": {
+      participants: people.map(({ user, peer, joinedAt }) => ({
+        custom_participant_id: user.id,
+        peer_events: [{ peer_id: peer, event_name: "PEER_JOINING", created_at: joinedAt }],
+      })),
+    },
   };
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input);
-    if (url.startsWith(FILES)) return new Response(files[url.slice(FILES.length)]);
+    if (url.startsWith(FILES)) return new Response(webm(2));
     const path = url.replace(/^.*\/realtime\/kit\/[^/]+\//, "");
     const data = routes[`${init?.method ?? "GET"} ${path}`];
     if (data === undefined) return new Response("not found", { status: 404 });
