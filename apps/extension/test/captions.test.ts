@@ -71,31 +71,35 @@ afterEach(() => {
 });
 
 describe("caption rows become transcript lines", () => {
-  test("a row is emitted once its text has been still for 1.5 seconds", async () => {
+  test("a row's finished sentences are emitted once its text has been still for 1.5 seconds", async () => {
     const l = lesson();
     const region = meetPanel();
     l.start();
-    const row = addRow(region, "Ana", "Hello");
-    await l.at(600, () => setRow(row, "Ana", "Hello there"));
+    const row = addRow(region, "Ana", "Hello.");
+    await l.at(600, () => setRow(row, "Ana", "Hello. How are"));
     await l.at(2000);
     expect(l.lines).toEqual([]);
 
     await l.at(3000);
-    expect(l.lines).toEqual([line("Ana", "Hello there", 0, 600, 0)]);
+    expect(l.lines).toEqual([line("Ana", "Hello.", 0, 600, 0)]);
     await l.at(6000);
     expect(l.lines).toHaveLength(1);
   });
 
-  test("text appended to an emitted row becomes a line of only the new words", async () => {
+  test("Meet rewriting a row's last sentence after a pause gives one line, as rewritten", async () => {
     const l = lesson();
     const region = meetPanel();
     l.start();
-    const row = addRow(region, "Ana", "Hello there");
-    await l.at(2000);
-    await l.at(2500, () => setRow(row, "Ana", "Hello there how are you"));
-    await l.at(4000);
+    const row = addRow(region, "Ana", "Así que en sí this.");
+    await l.at(2500, () => setRow(row, "Ana", "Así que en sí this is."));
+    await l.at(5000, () => setRow(row, "Ana", "Así que en sí this investigar ahora. Y luego."));
+    await l.at(7000);
+    await l.at(7500, () => row.remove());
 
-    expect(l.lines).toEqual([line("Ana", "Hello there", 0, 0, 0), line("Ana", "how are you", 0, 2500, 1)]);
+    expect(l.lines).toEqual([
+      line("Ana", "Así que en sí this investigar ahora.", 0, 5000, 0),
+      line("Ana", "Y luego.", 5000, 5000, 1),
+    ]);
   });
 
   test("Meet revising the last word or its punctuation does not repeat the emitted words", async () => {
@@ -104,22 +108,36 @@ describe("caption rows become transcript lines", () => {
     l.start();
     const row = addRow(region, "Ana", "La idea es esa, no? Entonces?");
     await l.at(2000);
-    await l.at(2500, () => setRow(row, "Ana", "La idea es esa, no? Entonces qué documentos?"));
-    await l.at(4000);
+    await l.at(2500, () => setRow(row, "Ana", "La idea es esa, no. Entonces qué documentos?"));
+    await l.at(3000, () => row.remove());
 
-    expect(l.lines.map((saved) => saved.text)).toEqual(["La idea es esa, no? Entonces?", "qué documentos?"]);
+    expect(l.lines.map((saved) => saved.text)).toEqual(["La idea es esa, no?", "Entonces qué documentos?"]);
   });
 
   test("a row on screen when the lesson starts gives only the words spoken after", async () => {
     const l = lesson();
-    const row = addRow(meetPanel(), "Ana", "Before the lesson");
+    const region = meetPanel();
+    addRow(region, "Ben", "Earlier.");
+    const row = addRow(region, "Ana", "Before the lesson.");
     l.start();
+    await l.at(2500, () => setRow(row, "Ana", "Before the lesson. And now during it."));
+    await l.at(3000, () => setRow(row, "Ana", "Before the lesson. And now during it. Bye."));
+    await l.at(5000);
+
+    expect(l.lines).toEqual([line("Ana", "And now during it.", 2500, 3000, 0)]);
+  });
+
+  test("a new row closes the rows before it, so lines keep the order they were spoken in", async () => {
+    const l = lesson();
+    const region = meetPanel();
+    l.start();
+    addRow(region, "Ana", "Did you read it?");
     await l.at(2000);
     expect(l.lines).toEqual([]);
 
-    await l.at(2500, () => setRow(row, "Ana", "Before the lesson and now during it"));
-    await l.at(4000);
-    expect(l.lines).toEqual([line("Ana", "and now during it", 0, 2500, 0)]);
+    await l.at(2500, () => addRow(region, "Ben", "Yes. Twice."));
+    await l.at(4500);
+    expect(l.lines).toEqual([line("Ana", "Did you read it?", 0, 0, 0), line("Ben", "Yes.", 2500, 2500, 1)]);
   });
 
   test("a row reused for another speaker closes the first speaker's line at once", async () => {
@@ -130,7 +148,7 @@ describe("caption rows become transcript lines", () => {
     await l.at(500, () => setRow(row, "Ben", "Morning"));
     expect(l.lines).toEqual([line("Ana", "Hi", 0, 0, 0)]);
 
-    await l.at(2000);
+    await l.at(1000, () => l.capture.stop());
     expect(l.lines).toEqual([line("Ana", "Hi", 0, 0, 0), line("Ben", "Morning", 500, 500, 1)]);
   });
 
@@ -148,11 +166,11 @@ describe("caption rows become transcript lines", () => {
     const l = lesson();
     const region = meetPanel();
     l.start();
-    addRow(region, "Ana", "Wait");
-    addRow(region, "Ben", "One second");
+    const row = addRow(region, "Ana", "Wait");
+    await l.at(300, () => setRow(row, "Ana", "Wait. One second"));
     await l.at(800, () => l.capture.stop());
 
-    expect(l.lines).toEqual([line("Ana", "Wait", 0, 0, 0), line("Ben", "One second", 0, 0, 1)]);
+    expect(l.lines).toEqual([line("Ana", "Wait. One second", 0, 300, 0)]);
   });
 
   test("a redrawn row is dropped within 10 seconds and kept after", async () => {
@@ -160,15 +178,14 @@ describe("caption rows become transcript lines", () => {
     const region = meetPanel();
     l.start();
     const first = addRow(region, "Ana", "Okay");
-    await l.at(2000);
     await l.at(2100, () => first.remove());
-    await l.at(2200, () => addRow(region, "Ana", "Okay"));
-    await l.at(5000);
+    const redrawn = addRow(region, "Ana", "Okay");
+    await l.at(2200, () => redrawn.remove());
     expect(l.lines).toEqual([line("Ana", "Okay", 0, 0, 0)]);
 
-    await l.at(12_500, () => addRow(region, "Ana", "Okay"));
-    await l.at(14_000);
-    expect(l.lines).toEqual([line("Ana", "Okay", 0, 0, 0), line("Ana", "Okay", 12_500, 12_500, 1)]);
+    const later = addRow(region, "Ana", "Okay");
+    await l.at(12_500, () => later.remove());
+    expect(l.lines).toEqual([line("Ana", "Okay", 0, 0, 0), line("Ana", "Okay", 2200, 2200, 1)]);
   });
 });
 
@@ -178,11 +195,11 @@ test("a localized panel without Meet's class names is read by its avatars", asyn
   l.start();
   region.insertAdjacentHTML(
     "beforeend",
-    `<div><img src="a.png"><div>Lucía</div><div>Hola a todos</div></div>
+    `<div><img src="a.png"><div>Lucía</div><div>Hola a todos. Empecemos</div></div>
 		<div role="button"><img src="x.png"><span>Ir al final</span></div>`,
   );
   await l.at(2000);
 
   expect(l.capture.captionsFound).toBe(true);
-  expect(l.lines).toEqual([line("Lucía", "Hola a todos", 0, 0, 0)]);
+  expect(l.lines).toEqual([line("Lucía", "Hola a todos.", 0, 0, 0)]);
 });
