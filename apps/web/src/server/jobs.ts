@@ -4,7 +4,7 @@ import { scorePractice } from "./practice";
 import { scoreRetry } from "./retries";
 import { collectTracks } from "./rooms";
 import { cancelPrediction, expireRun, submitRun } from "./scoring";
-import { planTranscript, transcribePiece } from "./transcribe";
+import { transcribePiece } from "./transcribe";
 
 /** Work the Worker queues for itself on verbatim-jobs. */
 export type Job =
@@ -13,7 +13,6 @@ export type Job =
   | { kind: "cancel-prediction"; predictionId: string }
   | { kind: "score-retry"; retryId: string }
   | { kind: "score-practice"; takeId: string }
-  | { kind: "transcribe"; lessonId: string; audioKey: string }
   | { kind: "collect-tracks"; lessonId: string; recordingId: string }
   | {
       kind: "transcribe-piece";
@@ -21,7 +20,7 @@ export type Job =
       /** The transcript attempt this piece belongs to; see transcribe.ts. */
       runId: string;
       audioKey: string;
-      /** The one person on this track, or null for a recording of the whole call. */
+      /** The one person on this track, or null for a participant who is not in the lesson. */
       speakerId: string | null;
       /** Where the track starts, in milliseconds after the lesson started. */
       offsetMs: number;
@@ -56,8 +55,6 @@ async function run(env: Env, job: Job, attempts: number): Promise<void> {
       return scoreRetry(env, db, job.retryId, final);
     case "score-practice":
       return scorePractice(env, db, job.takeId, final);
-    case "transcribe":
-      return planTranscript(env, db, job.lessonId, job.audioKey);
     case "collect-tracks":
       return collectTracks(env, db, job.lessonId, job.recordingId, final);
     case "transcribe-piece":

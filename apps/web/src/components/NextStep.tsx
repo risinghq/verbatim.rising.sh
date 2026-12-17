@@ -2,7 +2,6 @@ import { Match, Show, Switch } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useAccount } from "../lib/account";
 import { createPoll } from "../lib/data";
-import { createExtensionStatus } from "../lib/extension";
 import { firstName, PARTNER_POLL_MS, SETUP } from "../setup/shared";
 
 type Props = {
@@ -102,28 +101,17 @@ export function NextStep(props: Props) {
 }
 
 function RecordStep(props: { partner: string }) {
-  const { me } = useAccount();
-  const { status } = createExtensionStatus();
-  const linked = () => {
-    const answer = status();
-    return answer?.ok === true && answer.connected && answer.account === me().email;
-  };
   return (
     <Panel title="Record your first lesson">
       <p class="muted">
-        Open the Meet call with {props.partner}, turn on captions, and click the Verbatim button in Chrome's
-        toolbar or press Alt+Shift+V.
+        Open the lesson room and ask {props.partner} to open it too. The room records each of you on your own
+        track.
       </p>
-      <Show when={status()}>
-        <p class="small-print">
-          <Show
-            when={linked()}
-            fallback={<a href={SETUP.extension}>Set up the extension on this computer</a>}
-          >
-            <a href="/connect">Trouble connecting?</a>
-          </Show>
-        </p>
-      </Show>
+      <div>
+        <a href="/room" class="button primary">
+          Open the lesson room
+        </a>
+      </div>
     </Panel>
   );
 }

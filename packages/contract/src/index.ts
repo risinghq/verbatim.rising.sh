@@ -1,4 +1,4 @@
-/** Names and shapes the Worker, the site and the extension all use. */
+/** Names and shapes the Worker and the site both use. */
 
 export const ROLES = ["tutor", "student"] as const;
 export type Role = (typeof ROLES)[number];
@@ -112,55 +112,6 @@ export type ScoreStatus = "scoring" | "complete" | "failed";
 
 /** One word OpenPronounce heard differently from the expected text. */
 export type ScoredWord = { word: string; expected: string; heard: string; confidence: number };
-
-/** Caption lines one append call may carry. */
-export const MAX_LINES_PER_APPEND = 50;
-
-/** A caption the extension considers final and no longer editable. */
-export type CaptionLine = {
-  /** Unique position within the lesson, used to make uploads idempotent. */
-  order: number;
-  text: string;
-  /** Milliseconds since capture started. The recording uses the same clock. */
-  startMs: number;
-  endMs: number;
-  /** Speaker name exactly as Meet rendered it, when one was shown. */
-  speakerLabel?: string;
-};
-
-/** The ID Chrome derives from the manifest `key` in apps/extension/wxt.config.ts. */
-export const EXTENSION_ID = "lekedgolgpdocenlpjgmmcbmgphjmjje";
-
-/** What the site sends the extension through `chrome.runtime.sendMessage`. */
-export type ExtensionMessage =
-  | {
-      type: "verbatim:connect";
-      /** An API token. The sender's origin becomes the API origin. */
-      token: string;
-      account?: string | null;
-    }
-  | { type: "verbatim:ping" }
-  /** Opens the extension's page that asks for the microphone. */
-  | { type: "verbatim:allowMicrophone" };
-
-export type ExtensionReply = { ok: true; extensionVersion: string } | { ok: false; error: string };
-
-export type MicrophoneState = "granted" | "prompt" | "denied" | "unknown";
-
-/** The ping reply: what the setup checklist needs to know about this browser. */
-export type ExtensionStatus =
-  | {
-      ok: true;
-      extensionVersion: string;
-      /** The extension holds a token the server has not rejected. */
-      connected: boolean;
-      /** The account the token was issued to, when the site named it. */
-      account: string | null;
-      microphone: MicrophoneState;
-      /** The extension's tab that shows Chrome's microphone prompt is open. */
-      microphonePrompt: boolean;
-    }
-  | { ok: false; error: string };
 
 /** A user's answer to recording the pair's lessons; null until they answer. Recording needs both to be "yes". */
 export type RecordingConsent = "yes" | "no";
@@ -494,8 +445,5 @@ export type SearchHit = {
   lineId: string | null;
   text: string;
 };
-
-export type ApiToken = { id: string; name: string; createdAt: number; lastUsedAt: number | null };
-export type IssuedToken = ApiToken & { token: string };
 
 export * from "./scheduling";

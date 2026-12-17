@@ -15,8 +15,6 @@ const TABLES = [
   "lines",
   "lesson_tracks",
   "lessons",
-  "api_tokens",
-  "login_attempts",
   "users",
 ];
 

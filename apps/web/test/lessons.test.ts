@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  acceptInvite,
-  createInvite,
-  issueToken,
-  me,
-  previewInvite,
-  setConsent,
-  setRole,
-} from "../src/data/account";
+import { acceptInvite, createInvite, me, previewInvite, setConsent, setRole } from "../src/data/account";
 import {
   addAgendaItem,
   lessons,
@@ -19,11 +11,7 @@ import {
   search,
 } from "../src/data/lessons";
 import { addNote } from "../src/data/study";
-import { audioBytes, type Client, ok, ORIGIN, pair, recordedLesson, send, signUp } from "./helpers";
-import { exports } from "cloudflare:workers";
-
-/** The extension's call to open a lesson. */
-const start = (client: Client) => client.extension("/api/lessons", { method: "POST" });
+import { audioBytes, pair, recordedLesson, send, signUp } from "./helpers";
 
 describe("pairing", () => {
   it("pairs one tutor with one student through a single-use invite", async () => {
@@ -52,14 +40,8 @@ describe("pairing", () => {
     });
     expect(await student.refused(createInvite)).toBe(409);
 
-    // A lesson waits for both people to answer yes, and each sees the other's answer.
-    expect((await start(tutor)).status).toBe(400);
-    await tutor.run(setConsent, "yes");
     await student.run(setConsent, "no");
     expect((await tutor.run(me))?.partner?.recordingConsent).toBe("no");
-    expect((await start(tutor)).status).toBe(400);
-    await student.run(setConsent, "yes");
-    expect((await start(student)).status).toBe(201);
   });
 
   it("lets a person without a role accept an invite link and take the open side", async () => {
@@ -83,35 +65,7 @@ describe("pairing", () => {
   });
 });
 
-describe("lesson capture", () => {
-  it("stores caption lines once, matches speakers by name, and closes on finish", async () => {
-    const { tutor, student } = await pair();
-    const { id } = await ok<{ id: string }>(start(tutor));
-    const post = (client: Client, step: string, json?: unknown) =>
-      client.extension(`/api/lessons/${id}/${step}`, { method: "POST", json });
-    const first = [
-      { order: 0, text: "Hello there.", startMs: 0, endMs: 900, speakerLabel: "tina tutor" },
-      { order: 1, text: "Hi!", startMs: 900, endMs: 1500, speakerLabel: "Someone Else" },
-    ];
-    expect(await ok(post(student, "lines", { lines: first }))).toEqual({ inserted: 2, skipped: 0 });
-    // The extension resends after a dropped request; stored orders are skipped.
-    const resend = [...first, { order: 2, text: "Shall we start?", startMs: 1500, endMs: 3000 }];
-    expect(await ok(post(tutor, "lines", { lines: resend }))).toEqual({ inserted: 1, skipped: 2 });
-
-    const { lines } = await student.run(review, id);
-    expect(lines.map((line) => [line.order, line.speakerId, line.speakerLabel])).toEqual([
-      [0, tutor.id, "tina tutor"],
-      [1, null, "Someone Else"],
-      [2, null, null],
-    ]);
-
-    expect(await ok(post(tutor, "finish"))).toEqual({ status: "processing" });
-    expect((await post(tutor, "lines", { lines: resend })).status).toBe(409);
-    expect(await ok(post(tutor, "abandon-audio"))).toEqual({ status: "incomplete" });
-    const [summary] = await student.run(lessons);
-    expect(summary).toMatchObject({ id, status: "incomplete", hasAudio: false, partnerName: "Tina Tutor" });
-  });
-
+describe("lesson recording", () => {
   it("keeps a lesson and its recording to its two members", async () => {
     const { tutor, student } = await pair();
     const { lessonId } = await recordedLesson(tutor, student);
@@ -119,41 +73,11 @@ describe("lesson capture", () => {
     const stranger = await signUp("Stan Stranger");
     expect(await stranger.refused(review, lessonId)).toBe(403);
     expect((await stranger.send(audio)).status).toBe(403);
-    const lines = { method: "POST", json: { lines: [] } };
-    expect((await stranger.extension(`/api/lessons/${lessonId}/lines`, lines)).status).toBe(403);
     expect(await tutor.refused(review, "missing")).toBe(404);
     expect((await send(audio)).status).toBe(401);
   });
-});
 
-describe("lesson recording", () => {
-  it("refuses audio before finish and audio without a length", async () => {
-    const { tutor } = await pair();
-    const { id } = await ok<{ id: string }>(start(tutor));
-    const path = `/api/lessons/${id}/audio?durationMs=1000`;
-    const upload = { method: "PUT", raw: { body: audioBytes(64), type: "audio/webm" } };
-    expect((await tutor.extension(path, upload)).status).toBe(409);
-
-    await ok(tutor.extension(`/api/lessons/${id}/finish`, { method: "POST" }));
-    const { token } = await tutor.run(issueToken, "Test browser");
-    // A plain stream has no Content-Length, so the upload size is unknown.
-    const body = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(audioBytes(64));
-        controller.close();
-      },
-    });
-    const streamed = await exports.default.fetch(
-      new Request(`${ORIGIN}${path}`, {
-        method: "PUT",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "audio/webm" },
-        body,
-      }),
-    );
-    expect(streamed.status).toBe(411);
-  });
-
-  it("serves the recording with ranges and revalidation, and replaces it on a second upload", async () => {
+  it("serves the recording with ranges and revalidation", async () => {
     const { tutor, student } = await pair();
     const { lessonId } = await recordedLesson(tutor, student);
     const path = `/api/lessons/${lessonId}/audio`;
@@ -171,26 +95,12 @@ describe("lesson recording", () => {
 
     const etag = whole.headers.get("ETag")!;
     expect((await student.send(path, { headers: { "If-None-Match": etag } })).status).toBe(304);
-
-    const replaced = await tutor.extension(`${path}?durationMs=7000&offsetMs=-250`, {
-      method: "PUT",
-      raw: { body: audioBytes(2048), type: "audio/ogg; codecs=opus" },
-    });
-    expect(await replaced.json()).toEqual({ status: "processing" });
-    const fresh = await student.send(path, { headers: { "If-None-Match": etag } });
-    expect(fresh.status).toBe(200);
-    expect(fresh.headers.get("Content-Type")).toBe("audio/ogg");
-    expect((await fresh.arrayBuffer()).byteLength).toBe(2048);
-    expect((await student.run(review, lessonId)).audio).toEqual({
-      url: path,
-      durationMs: 7000,
-      offsetMs: -250,
-    });
+    expect((await student.run(review, lessonId)).audio).toEqual({ url: path, durationMs: 6000, offsetMs: 0 });
   });
 });
 
 describe("lesson plans", () => {
-  it("lets both people fill an agenda that the next call records into", async () => {
+  it("lets both people fill an agenda", async () => {
     const { tutor, student } = await pair();
     const { id } = await student.run(planLesson, "  Countries  ");
     await student.run(addAgendaItem, id, { kind: "topic", text: "Where I want to travel" });
@@ -201,8 +111,6 @@ describe("lesson plans", () => {
     });
     expect(await tutor.refused(addAgendaItem, id, { kind: "reading", text: "Chile" })).toBe(400);
     expect(await student.refused(removeAgendaItem, readingId)).toBe(403);
-    const upload = { method: "PUT", raw: { body: audioBytes(64), type: "audio/webm" } };
-    expect((await tutor.extension(`/api/lessons/${id}/audio?durationMs=1000`, upload)).status).toBe(409);
 
     const [planned] = await tutor.run(lessons);
     expect(planned).toMatchObject({
@@ -211,17 +119,11 @@ describe("lesson plans", () => {
       title: "Countries",
       agenda: ["Where I want to travel", "Peru"],
     });
-
-    // Starting a call takes the plan instead of opening an empty lesson.
-    expect(await ok(start(tutor))).toEqual({ id });
-    const { lesson, agenda } = await student.run(review, id);
-    expect(lesson).toMatchObject({ title: "Countries", status: "recording" });
+    const { agenda } = await student.run(review, id);
     expect(agenda.map((item) => [item.kind, item.text, item.body, item.isOwn])).toEqual([
       ["topic", "Where I want to travel", null, true],
       ["reading", "Peru", "Peru is a country in South America.", false],
     ]);
-    expect(await tutor.refused(removePlan, id)).toBe(409);
-    expect((await ok<{ id: string }>(start(tutor))).id).not.toBe(id);
   });
 
   it("deletes a plan that will not happen", async () => {

@@ -3,14 +3,8 @@ import { env, exports } from "cloudflare:workers";
 import { createRequestEvent } from "@solidjs/web";
 import { provideRequestEvent } from "@solidjs/web/storage";
 import { vi } from "vitest";
-import {
-  acceptInvite,
-  createInvite,
-  issueToken as issueSiteToken,
-  setConsent,
-  setRole,
-} from "../src/data/account";
-import { review } from "../src/data/lessons";
+import type { LessonStatus } from "@verbatim/contract";
+import { acceptInvite, createInvite, setConsent, setRole } from "../src/data/account";
 import { Refused } from "../src/server/errors";
 import type { Job } from "../src/server/jobs";
 import { SESSION_COOKIE, sessionCookieValue } from "../src/server/session-cookie";
@@ -38,20 +32,15 @@ type Init = {
   method?: string;
   json?: unknown;
   cookie?: string;
-  bearer?: string;
-  /** The client address Cloudflare reports. */
-  address?: string;
   /** A raw body, sent with its type and a Content-Length. */
   raw?: { body: Uint8Array<ArrayBuffer>; type: string };
   headers?: Record<string, string>;
 };
 
-/** A plain HTTP request to the Worker: the extension's API, files, sign-in and scoring callbacks. */
+/** A plain HTTP request to the Worker: files, sign-in and scoring callbacks. */
 export function send(path: string, init: Init = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   if (init.cookie) headers.set("Cookie", init.cookie);
-  if (init.bearer) headers.set("Authorization", `Bearer ${init.bearer}`);
-  if (init.address) headers.set("CF-Connecting-IP", init.address);
   if (init.json !== undefined) headers.set("Content-Type", "application/json");
   if (init.raw) {
     headers.set("Content-Type", init.raw.type);
@@ -91,11 +80,10 @@ export async function signIn(userId: string, version = 0): Promise<string> {
 
 export type Client = ReturnType<typeof clientFor>;
 
-/** A signed-in user: the site's server functions and files, and the extension's API. */
+/** A signed-in user: the site's server functions and files. */
 export function clientFor(id: string, cookie: string) {
   const run = <Args extends unknown[], Result>(fn: (...args: Args) => Promise<Result>, ...args: Args) =>
     callWith({ Cookie: cookie }, fn, ...args);
-  let token: Promise<string> | undefined;
   return {
     id,
     cookie,
@@ -104,11 +92,6 @@ export function clientFor(id: string, cookie: string) {
     refused: <Args extends unknown[]>(fn: (...args: Args) => Promise<unknown>, ...args: Args) =>
       refusal(run(fn, ...args)),
     send: (path: string, init: Init = {}) => send(path, { ...init, cookie }),
-    /** A request from this person's connected extension. */
-    extension: async (path: string, init: Init = {}) => {
-      token ??= run(issueSiteToken, "Test browser").then((issued) => issued.token);
-      return send(path, { ...init, bearer: await token });
-    },
   };
 }
 
@@ -173,14 +156,6 @@ export const segment = (avg_logprob: number, ...words: [string, number, number][
   words: words.map(([word, start, end]) => ({ word, start, end })),
 });
 
-/** The R2 key of a lesson's current recording. */
-export async function audioKeyOf(lessonId: string): Promise<string> {
-  const row = await env.DB.prepare("SELECT audio_key FROM lessons WHERE id = ?")
-    .bind(lessonId)
-    .first<{ audio_key: string }>();
-  return row!.audio_key;
-}
-
 /** The JSON of a response that must have succeeded. */
 export async function ok<T>(sent: Promise<Response>): Promise<T> {
   const res = await sent;
@@ -188,42 +163,84 @@ export async function ok<T>(sent: Promise<Response>): Promise<T> {
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
+export type SeedLine = { text: string; speaker: Client; startMs: number; endMs: number };
+
 /**
- * A finished lesson with three caption lines and a recording. The student says
- * the second line, which runs from 2 to 4 seconds into the call.
+ * A lesson of the pair written straight to D1, in the state a room and its
+ * transcript leave it. Returns the line ids in transcript order.
  */
-export async function recordedLesson(
+export async function seedLesson(
+  tutor: Client,
+  student: Client,
+  seed: {
+    status: LessonStatus;
+    recordingId?: string;
+    audio?: { bytes: Uint8Array<ArrayBuffer>; durationMs: number };
+    lines: SeedLine[];
+  },
+): Promise<{ lessonId: string; lineIds: string[] }> {
+  const lessonId = crypto.randomUUID();
+  const audioKey = seed.audio ? `lessons/${lessonId}/audio.webm` : null;
+  if (seed.audio) {
+    await env.AUDIO.put(audioKey!, seed.audio.bytes, { httpMetadata: { contentType: "audio/webm" } });
+  }
+  const now = Date.now();
+  await env.DB.prepare(
+    `INSERT INTO lessons (id, tutor_id, student_id, started_at, ended_at, status, audio_key, audio_type,
+       audio_duration_ms, consent_tutor, consent_student, recording_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?)`,
+  )
+    .bind(
+      lessonId,
+      tutor.id,
+      student.id,
+      now,
+      now,
+      seed.status,
+      audioKey,
+      seed.audio ? "audio/webm" : null,
+      seed.audio?.durationMs ?? null,
+      seed.recordingId ?? null,
+    )
+    .run();
+  const lineIds = seed.lines.map(() => crypto.randomUUID());
+  if (seed.lines.length > 0) {
+    await env.DB.batch(
+      seed.lines.map((line, ord) =>
+        env.DB.prepare(
+          `INSERT INTO lines (id, lesson_id, speaker_id, speaker_label, text, start_ms, end_ms, ord)
+           VALUES (?, ?, ?, (SELECT name FROM users WHERE id = ?), ?, ?, ?, ?)`,
+        ).bind(
+          lineIds[ord],
+          lessonId,
+          line.speaker.id,
+          line.speaker.id,
+          line.text,
+          line.startMs,
+          line.endMs,
+          ord,
+        ),
+      ),
+    );
+  }
+  return { lessonId, lineIds };
+}
+
+/**
+ * A transcribed lesson with three lines and a six-second recording. The student
+ * says the second line, which runs from 2 to 4 seconds into the lesson.
+ */
+export function recordedLesson(
   tutor: Client,
   student: Client,
 ): Promise<{ lessonId: string; lineIds: string[] }> {
-  const { id: lessonId } = await ok<{ id: string }>(tutor.extension("/api/lessons", { method: "POST" }));
-  await ok(
-    tutor.extension(`/api/lessons/${lessonId}/lines`, {
-      method: "POST",
-      json: {
-        lines: [
-          { order: 0, text: "Tell me about your week.", startMs: 0, endMs: 2000, speakerLabel: "Tina Tutor" },
-          {
-            order: 1,
-            text: "I went to the library yesterday.",
-            startMs: 2000,
-            endMs: 4000,
-            speakerLabel: "Sam Student",
-          },
-          { order: 2, text: "What did you read?", startMs: 4000, endMs: 6000, speakerLabel: "Tina Tutor" },
-        ],
-      },
-    }),
-  );
-  await ok(tutor.extension(`/api/lessons/${lessonId}/finish`, { method: "POST" }));
-  await ok(
-    tutor.extension(`/api/lessons/${lessonId}/audio?durationMs=6000`, {
-      method: "PUT",
-      raw: { body: audioBytes(4096), type: "audio/webm" },
-    }),
-  );
-  // These bytes hold no WebM cluster, so the transcript job keeps the caption lines.
-  await runJob({ kind: "transcribe", lessonId, audioKey: await audioKeyOf(lessonId) });
-  const { lines } = await student.run(review, lessonId);
-  return { lessonId, lineIds: lines.toSorted((a, b) => a.order - b.order).map((line) => line.id) };
+  return seedLesson(tutor, student, {
+    status: "ready",
+    audio: { bytes: audioBytes(4096), durationMs: 6000 },
+    lines: [
+      { text: "Tell me about your week.", speaker: tutor, startMs: 0, endMs: 2000 },
+      { text: "I went to the library yesterday.", speaker: student, startMs: 2000, endMs: 4000 },
+      { text: "What did you read?", speaker: tutor, startMs: 4000, endMs: 6000 },
+    ],
+  });
 }

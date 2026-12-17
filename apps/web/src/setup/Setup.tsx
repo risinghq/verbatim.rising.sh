@@ -4,7 +4,7 @@ import type { Me } from "@verbatim/contract";
 import { useAccount } from "../lib/account";
 import { pendingInvite } from "../lib/invite";
 import { AcceptPage, CodePage, InvitePage, RolePage, StartPage } from "./Pairing";
-import { ExtensionPage, MicrophonePage, RecordingPage } from "./Recording";
+import { RecordingPage } from "./Recording";
 import { SETUP } from "./shared";
 
 type Page = keyof typeof SETUP | "accept";
@@ -21,12 +21,10 @@ function pageFor(me: Me, path: string, invite: string | null): Page {
     if (me.role !== null) return "invite";
     return path === SETUP.role ? "role" : "start";
   }
-  if (path === SETUP.extension) return "extension";
-  if (path === SETUP.microphone) return "microphone";
   return "recording";
 }
 
-/** One question or task per page, from the first sign-in to a ready extension. */
+/** One question per page, from the first sign-in to the recording answer. */
 export function Setup() {
   const { me } = useAccount();
   const location = useLocation();
@@ -82,12 +80,6 @@ export function Setup() {
             </Match>
             <Match when={page() === "recording"}>
               <RecordingPage />
-            </Match>
-            <Match when={page() === "extension"}>
-              <ExtensionPage />
-            </Match>
-            <Match when={page() === "microphone"}>
-              <MicrophonePage />
             </Match>
           </Switch>
         </div>

@@ -93,11 +93,11 @@ when:
   `LOW_CONFIDENCE` (0.35);
 - it is at least `MIN_WORD_LENGTH` (2) characters after stripping punctuation;
 - its time, `start × 1000 + audioOffsetMs`, falls within 1.5 seconds of a
-  caption line, and that line was spoken by the student.
+  transcript line, and that line was spoken by the student.
 
 Words are ranked lowest score first, and at most `MAX_SUGGESTIONS_PER_RUN` (40)
 become drafts. A draft anchors to the word's character range when the word
-appears in the caption text on a word boundary, and is line-level otherwise.
+appears in the line text on a word boundary, and is line-level otherwise.
 `saveResults` skips any span that already has a suggestion, confirmed or
 dismissed, or a note, so a second run proposes only new spans.
 

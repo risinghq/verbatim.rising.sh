@@ -90,7 +90,7 @@ function LessonsBody(props: { lessons: Read<LessonSummary[]>; planning: Task; on
               <Show when={planned().length > 0}>
                 <section class="stack-sm">
                   <h2>Up next</h2>
-                  <p class="muted">The next call the extension records picks up the first plan.</p>
+                  <p class="muted">The next lesson room records into the first plan.</p>
                   <LessonList lessons={planned()} />
                 </section>
               </Show>

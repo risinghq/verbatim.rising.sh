@@ -1,13 +1,13 @@
 # Verbatim
 
-Verbatim turns an English-tutoring lesson held on Google Meet into a transcript
-with audio, per-sentence playback, tutor notes, and a spaced-repetition queue of
-the things the student got wrong. It is built for one tutor paired with one
-student.
+Verbatim turns an English-tutoring lesson into a transcript with audio,
+per-sentence playback, tutor notes, and a spaced-repetition queue of the things
+the student got wrong. It is built for one tutor paired with one student.
 
-A Chrome extension captures Meet's live captions and one mixed recording of the
-call. A site served by one Cloudflare Worker, with D1 and R2 behind it, is where
-the pair reviews, annotates and studies.
+The pair holds the lesson in a Verbatim room, a call that records each person's
+audio on its own track, so every line knows who said it. The site, served by one
+Cloudflare Worker with D1 and R2 behind it, is where the pair then reviews,
+annotates and studies.
 
 ```sh
 git clone https://github.com/risinghq/verbatim.rising.sh.git && cd verbatim.rising.sh
@@ -37,10 +37,12 @@ month  /mʌnθ/ → /mʌnt/  64%
 
 ## Features
 
-- Live caption and call-audio capture from Google Meet, with both people's
-  recorded consent checked at the start of each lesson.
-- Per-sentence playback from a single private recording, with 250 ms of padding
-  around each caption.
+- Lesson rooms on Cloudflare RealtimeKit that record one audio track per person,
+  with both people's recorded consent checked at the start of each lesson.
+- A Whisper transcript of each track, with the speaker of every line known from
+  its track.
+- Per-sentence playback from a private recording, with 250 ms of padding around
+  each line.
 - Six note types (pronunciation, grammar, word choice, filler, interview
   structure, technical), anchored to a whole line or to a word range.
 - A flashcard study queue scheduled with SM-2 (front/back reveal, interval

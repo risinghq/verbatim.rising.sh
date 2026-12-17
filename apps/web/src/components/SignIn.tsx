@@ -3,7 +3,7 @@ import { ErrorText } from "../ui";
 
 const STEPS = [
   { title: "Plan the lesson", body: "Write the topics and readings you want to cover, together." },
-  { title: "Talk on Google Meet", body: "One click records the call with its captions and audio." },
+  { title: "Talk in the lesson room", body: "The room records each of you and writes down who said what." },
   { title: "Review every line", body: "Notes, better wordings and questions come back as practice cards." },
 ];
 
@@ -21,8 +21,8 @@ export function SignIn(props: { invited: boolean }) {
         <div class="stack-sm">
           <h1 class="welcome-title">Your language lessons, word for word.</h1>
           <p class="muted welcome-lead">
-            For a tutor and a student who meet on Google Meet. Verbatim keeps what was said, so you can come
-            back to it and practise it.
+            For a tutor and a student. Meet in a Verbatim room, and it keeps what each of you said, so you can
+            come back to it and practise it.
           </p>
         </div>
         <ol class="steps">

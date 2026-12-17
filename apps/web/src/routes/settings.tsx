@@ -1,18 +1,10 @@
-import { createSignal, For, refresh, Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import { MAX_NAME_LENGTH } from "@verbatim/contract";
-import {
-  deleteAccount,
-  leavePartner,
-  rename,
-  revokeToken,
-  setConsent,
-  tokens as loadTokens,
-} from "../data/account";
+import { deleteAccount, leavePartner, rename, setConsent } from "../data/account";
 import { useAccount } from "../lib/account";
 import { EXPORT_URL } from "../lib/api";
-import { createRead, createTask } from "../lib/data";
-import { formatDateTime } from "../lib/format";
-import { Avatar, ErrorText, PageHeader, Ready } from "../ui";
+import { createTask } from "../lib/data";
+import { Avatar, ErrorText, PageHeader } from "../ui";
 
 export default function SettingsPage() {
   const { me } = useAccount();
@@ -25,7 +17,6 @@ export default function SettingsPage() {
         <Show when={me().partner}>
           <Consent />
         </Show>
-        <Tokens />
         <YourData />
         <DeleteAccount />
       </div>
@@ -68,7 +59,7 @@ function Profile() {
           />
         </label>
         <p class="muted small-print" id="name-hint">
-          Use the name Google Meet shows for you. Verbatim matches the speaker of each caption by it.
+          Your partner sees this name in the room and on each transcript line.
         </p>
         <ErrorText>{saving.error()}</ErrorText>
         <div class="row">
@@ -176,62 +167,13 @@ function Consent() {
       <h2>Recording</h2>
       <label class="check">
         <input type="checkbox" checked={agreed()} disabled={saving.busy()} onChange={toggle} />
-        <span>I agree that Meet calls with {partner()} are recorded, with their captions and audio.</span>
+        <span>I agree that lesson rooms with {partner()} are recorded.</span>
       </label>
       <p class="muted">
         {partnerAnswer()} A lesson is recorded only when both of you agree. Turning this off stops new
         recordings; past lessons stay. <a href="/privacy">How recordings are kept</a>
       </p>
       <ErrorText>{saving.error()}</ErrorText>
-    </section>
-  );
-}
-
-function Tokens() {
-  const tokens = createRead(loadTokens);
-  const revoking = createTask();
-
-  return (
-    <section class="panel stack-sm">
-      <h2>Connected extensions</h2>
-      <p class="muted">
-        Each connection holds a token that records for you. Revoke one you no longer use.{" "}
-        <a href="/connect">Connect this browser</a>.
-      </p>
-      <Ready>
-        <Show when={tokens().length > 0} fallback={<p class="muted">No extension is connected.</p>}>
-          <ul class="list">
-            <For each={tokens()} keyed={(token) => token.id}>
-              {(token) => (
-                <li class="list-row">
-                  <span class="list-main">
-                    <strong>{token().name}</strong>
-                    <span class="muted">
-                      Connected {formatDateTime(token().createdAt)}
-                      {token().lastUsedAt
-                        ? ` · last used ${formatDateTime(token().lastUsedAt!)}`
-                        : " · never used"}
-                    </span>
-                  </span>
-                  <button
-                    type="button"
-                    class="button danger"
-                    onClick={() =>
-                      void revoking.run(
-                        () => revokeToken(token().id),
-                        () => refresh(tokens),
-                      )
-                    }
-                  >
-                    Revoke
-                  </button>
-                </li>
-              )}
-            </For>
-          </ul>
-        </Show>
-      </Ready>
-      <ErrorText>{revoking.error()}</ErrorText>
     </section>
   );
 }

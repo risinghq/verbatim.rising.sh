@@ -3,16 +3,13 @@ import { respond } from "@solidjs/web";
 import { ROLES } from "@verbatim/contract";
 import { z } from "zod";
 import * as account from "../server/account";
-import * as apiTokens from "../server/api-tokens";
-import { id, signedIn, visitor } from "../server/context";
-import { notFound } from "../server/errors";
+import { signedIn, visitor } from "../server/context";
 import { parse } from "../server/http";
 import * as pairing from "../server/pairing";
 import { endedSession } from "../server/session";
 import { renameUser } from "../server/users";
 
 const inviteCode = z.string().min(1).max(32);
-const tokenName = z.string().trim().min(1).max(80);
 
 /** The person looking at the site, or null when signed out: a visitor is not an error. */
 export async function me() {
@@ -61,19 +58,4 @@ export async function deleteAccount(confirm: string) {
   account.confirmDeletion(user, parse(z.string(), confirm));
   await account.deleteAccount(db, bucket, user);
   return respond(undefined, { headers: { "Set-Cookie": endedSession() } });
-}
-
-export async function tokens() {
-  const { db, user } = await signedIn();
-  return apiTokens.listTokens(db, user.id);
-}
-
-export async function issueToken(name: string) {
-  const { db, user } = await signedIn();
-  return apiTokens.issueToken(db, user.id, parse(tokenName, name));
-}
-
-export async function revokeToken(tokenId: string) {
-  const { db, user } = await signedIn();
-  if (!(await apiTokens.revokeToken(db, user.id, parse(id, tokenId)))) throw notFound("not found");
 }

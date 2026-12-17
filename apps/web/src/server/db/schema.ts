@@ -45,30 +45,6 @@ export const users = sqliteTable(
   (table) => [check("email_lowercase", sql`${table.email} = lower(${table.email})`)],
 );
 
-/** Counts failed bearer tokens per address. Times are Unix seconds. */
-export const loginAttempts = sqliteTable("login_attempts", {
-  key: text().primaryKey(),
-  attempts: integer().notNull(),
-  windowStart: integer("window_start").notNull(),
-  lockedUntil: integer("locked_until").notNull().default(0),
-});
-
-/** A token the extension holds. Only its SHA-256 is stored. */
-export const apiTokens = sqliteTable(
-  "api_tokens",
-  {
-    id: text().primaryKey(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    name: text().notNull(),
-    tokenHash: text("token_hash").notNull().unique(),
-    createdAt: integer("created_at").notNull(),
-    lastUsedAt: integer("last_used_at"),
-  },
-  (table) => [index("api_tokens_user").on(table.userId)],
-);
-
 export const lessons = sqliteTable(
   "lessons",
   {
@@ -126,8 +102,8 @@ export const agendaItems = sqliteTable(
 );
 
 /**
- * One transcript line: a Meet caption, replaced by Whisper's line once the
- * recording is transcribed. Lines are never edited, so annotation ranges stay valid.
+ * One transcript line, as Whisper heard it on one person's track. Lines are
+ * never edited, so annotation ranges stay valid.
  */
 export const lines = sqliteTable(
   "lines",
@@ -141,7 +117,7 @@ export const lines = sqliteTable(
     text: text().notNull(),
     startMs: integer("start_ms").notNull(),
     endMs: integer("end_ms").notNull(),
-    /** The extension's sequence number, so a resent line is skipped, or the transcript's line order. */
+    /** The line's place in the transcript. */
     ord: integer().notNull(),
   },
   (table) => [unique("lines_lesson_ord").on(table.lessonId, table.ord)],

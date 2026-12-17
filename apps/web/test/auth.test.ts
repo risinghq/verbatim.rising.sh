@@ -1,8 +1,9 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import type { ServerFunction } from "@solidjs/web/server-functions/server";
-import { issueToken, me, revokeToken, tokens } from "../src/data/account";
-import { callWith, ORIGIN, refusal, send, signUp } from "./helpers";
+import { me } from "../src/data/account";
+import { lessons } from "../src/data/lessons";
+import { callWith, ORIGIN, send, signUp } from "./helpers";
 
 const base64url = (value: unknown) =>
   btoa(JSON.stringify(value)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
@@ -96,48 +97,8 @@ describe("Google sign-in", () => {
   });
 });
 
-/** Finishes a lesson that does not exist: 404 for a token that is let in. */
-const useToken = (bearer: string, address?: string) =>
-  send("/api/lessons/missing/finish", { method: "POST", bearer, address });
-
-describe("API tokens", () => {
-  it("open the extension's API and nothing of the site", async () => {
-    const ana = await signUp("Ana");
-    const issued = await ana.run(issueToken, "Chrome");
-
-    expect((await useToken(issued.token)).status).toBe(404);
-    expect((await send("/api/me/export", { bearer: issued.token })).status).toBe(401);
-    expect(await refusal(callWith({ Authorization: `Bearer ${issued.token}` }, tokens))).toBe(401);
-
-    const listed = await ana.run(tokens);
-    expect(listed).toEqual([expect.objectContaining({ id: issued.id, lastUsedAt: Date.now() })]);
-    expect(listed[0]).not.toHaveProperty("token");
-
-    await ana.run(revokeToken, issued.id);
-    expect((await useToken(issued.token)).status).toBe(401);
-  });
-
-  it("locks an address out after five unknown tokens in 15 minutes", async () => {
-    const ana = await signUp("Ana");
-    const { token } = await ana.run(issueToken, "Chrome");
-    for (let attempt = 1; attempt <= 5; attempt++) {
-      expect((await useToken(`vb_guess${attempt}`, "203.0.113.9")).status).toBe(401);
-    }
-    const locked = await useToken("vb_guess6", "203.0.113.9");
-    expect(locked.status).toBe(429);
-    expect(locked.headers.get("Retry-After")).toBe("900");
-
-    // A valid token still works from the locked address; another address is not locked.
-    expect((await useToken(token, "203.0.113.9")).status).toBe(404);
-    expect((await useToken("vb_guess7", "198.51.100.1")).status).toBe(401);
-
-    vi.setSystemTime(Date.now() + 15 * 60 * 1000 + 1000);
-    expect((await useToken("vb_guess8", "203.0.113.9")).status).toBe(401);
-  });
-});
-
 const call = (headers: Record<string, string>) => {
-  const { id } = tokens as ServerFunction<[], unknown>;
+  const { id } = lessons as ServerFunction<[], unknown>;
   return send(`/_server/data/${id}`, { method: "POST", headers: { Origin: ORIGIN, ...headers } });
 };
 

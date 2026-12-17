@@ -3,106 +3,107 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { addQuestion, addSegment } from "../src/data/interview";
 import { review } from "../src/data/lessons";
 import { addNote, queue } from "../src/data/study";
+import { connect } from "../src/server/db/client";
 import type { Job } from "../src/server/jobs";
+import { queuePieces } from "../src/server/transcribe";
 import {
-  audioKeyOf,
   CLUSTER_BYTES,
   CLUSTER_MS,
   type Client,
   HEADER_BYTES,
   heard,
-  ok,
   pair,
   runJob,
+  seedLesson,
   segment,
   webm,
 } from "./helpers";
 
-/** A finished lesson with the captions Meet gave, and a 150-cluster recording sent for transcription. */
-async function bilingualLesson(tutor: Client): Promise<{ lessonId: string; pieces: Job[] }> {
-  const { id: lessonId } = await ok<{ id: string }>(tutor.extension("/api/lessons", { method: "POST" }));
-  await ok(
-    tutor.extension(`/api/lessons/${lessonId}/lines`, {
-      method: "POST",
-      json: {
-        lines: [
-          { order: 0, text: "Hola Sam", startMs: 0, endMs: 2000, speakerLabel: "Tina Tutor" },
-          { order: 1, text: "I fui library", startMs: 2000, endMs: 5000, speakerLabel: "Sam Student" },
-        ],
-      },
-    }),
-  );
-  await ok(tutor.extension(`/api/lessons/${lessonId}/finish`, { method: "POST" }));
-  const uploaded = await ok(
-    tutor.extension(`/api/lessons/${lessonId}/audio?durationMs=750000&offsetMs=250`, {
-      method: "PUT",
-      raw: { body: webm(150), type: "audio/webm" },
-    }),
-  );
-  expect(uploaded).toEqual({ status: "processing" });
+/**
+ * A room lesson that still holds an earlier transcript, sent for a new run:
+ * the tutor's 150-cluster track from 250 ms, and the student's 2-cluster
+ * track from two seconds in.
+ */
+async function bilingualLesson(tutor: Client, student: Client): Promise<{ lessonId: string; pieces: Job[] }> {
+  const { lessonId } = await seedLesson(tutor, student, {
+    status: "processing",
+    recordingId: "run-1",
+    lines: [
+      { text: "Hola Sam", speaker: tutor, startMs: 0, endMs: 2000 },
+      { text: "I fui library", speaker: student, startMs: 2000, endMs: 5000 },
+    ],
+  });
+  const tracks = [
+    { audioKey: `lessons/${lessonId}/tracks/tutor.webm`, speakerId: tutor.id, offsetMs: 250 },
+    { audioKey: `lessons/${lessonId}/tracks/student.webm`, speakerId: student.id, offsetMs: 2000 },
+  ];
+  await env.AUDIO.put(tracks[0]!.audioKey, webm(150));
+  await env.AUDIO.put(tracks[1]!.audioKey, webm(2));
 
   const sendBatch = vi.spyOn(env.JOBS, "sendBatch");
-  expect(await runJob({ kind: "transcribe", lessonId, audioKey: await audioKeyOf(lessonId) })).toMatchObject({
-    acked: true,
-  });
+  await queuePieces(env, connect(env), lessonId, "run-1", tracks);
   const pieces = sendBatch.mock.calls.flatMap(([messages]) =>
     [...messages].map((message) => message.body as Job),
   );
   return { lessonId, pieces };
 }
 
+const greeting = () => heard(segment(-0.2, ["Hola,", 0.1, 0.5], ["Sam.", 0.6, 1.0]));
+const answer = () =>
+  heard(
+    segment(
+      -0.3,
+      ["Yo", 0.1, 0.4],
+      ["fui", 0.4, 0.7],
+      ["to", 0.7, 0.9],
+      ["the", 0.9, 1.0],
+      ["library.", 1.0, 1.6],
+    ),
+  );
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
 describe("recording transcription", () => {
-  it("replaces the captions with Whisper's words in both languages, keeping the speakers", async () => {
+  it("transcribes each track in pieces, in both languages, under its speaker", async () => {
     const { tutor, student } = await pair();
-    const { lessonId, pieces } = await bilingualLesson(tutor);
-    // 3 MB cut at the cluster two megabytes in: cluster 100, at 500 seconds.
+    const { lessonId, pieces } = await bilingualLesson(tutor, student);
+    // The tutor's 3 MB track is cut at the cluster two megabytes in: cluster 100, at 500 seconds.
     expect(pieces).toMatchObject([
       {
         kind: "transcribe-piece",
+        speakerId: tutor.id,
         index: 0,
-        count: 2,
+        count: 3,
         headerBytes: HEADER_BYTES,
         from: HEADER_BYTES,
         startMs: 0,
       },
       {
+        speakerId: tutor.id,
         index: 1,
-        count: 2,
         from: HEADER_BYTES + 100 * CLUSTER_BYTES,
         to: HEADER_BYTES + 150 * CLUSTER_BYTES,
+        startMs: 100 * CLUSTER_MS,
       },
+      { speakerId: student.id, index: 2, offsetMs: 2000, startMs: 0 },
     ]);
-    expect(pieces[1]).toMatchObject({ startMs: 100 * CLUSTER_MS });
 
     const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
-    run.mockResolvedValueOnce(
-      heard(
-        segment(-0.2, ["Hola,", 0.1, 0.5], ["Sam.", 0.6, 1.0]),
-        segment(
-          -0.3,
-          ["Yo", 2.1, 2.4],
-          ["fui", 2.4, 2.7],
-          ["to", 2.7, 2.9],
-          ["the", 2.9, 3.0],
-          ["library.", 3.0, 3.6],
-        ),
-      ),
-    );
+    run.mockResolvedValueOnce(greeting());
     // The piece ends in words Whisper made up, with a low log probability.
     run.mockResolvedValueOnce(
       heard(
         segment(-0.4, ["What", 1.0, 1.3], ["did", 1.3, 1.5], ["you", 1.5, 1.7], ["read?", 1.7, 2.2]),
-        segment(-2.25, ["Gracias", 290, 291]),
+        segment(-2.25, ["Gracias", 240, 241]),
       ),
     );
-    const [first, second] = pieces as [Job, Job];
+    run.mockResolvedValueOnce(answer());
+    const [first, ...rest] = pieces as [Job, ...Job[]];
     expect(await runJob(first)).toMatchObject({ acked: true });
     expect((await student.run(review, lessonId)).lesson.status).toBe("processing");
-    expect(await runJob(second)).toMatchObject({ acked: true });
+    for (const piece of rest) expect(await runJob(piece)).toMatchObject({ acked: true });
 
     const sent = run.mock.calls[0]![1] as { audio: string; language: string };
     expect(sent.language).toBe("es");
@@ -112,16 +113,16 @@ describe("recording transcription", () => {
     expect(lesson.status).toBe("ready");
     expect(lines.map((line) => [line.text, line.speakerLabel, line.startMs, line.endMs])).toEqual([
       ["Hola, Sam.", "Tina Tutor", 350, 1250],
-      ["Yo fui to the library.", "Sam Student", 2350, 3850],
-      ["What did you read?", "Sam Student", 501_250, 502_450],
+      ["Yo fui to the library.", "Sam Student", 2100, 3600],
+      ["What did you read?", "Tina Tutor", 501_250, 502_450],
     ]);
     const leftover = await env.AUDIO.list({ prefix: `transcripts/${lessonId}/` });
     expect(leftover.objects).toEqual([]);
   });
 
-  it("keeps the notes and answer tags written on the captions, on the transcript lines that hold them", async () => {
+  it("moves the notes and answer tags of the earlier transcript onto the lines that hold them", async () => {
     const { tutor, student } = await pair();
-    const { lessonId, pieces } = await bilingualLesson(tutor);
+    const { lessonId, pieces } = await bilingualLesson(tutor, student);
     const [hello, library] = (await tutor.run(review, lessonId)).lines.map((line) => line.id) as [
       string,
       string,
@@ -153,20 +154,9 @@ describe("recording transcription", () => {
     });
 
     const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
-    run.mockResolvedValueOnce(
-      heard(
-        segment(-0.2, ["Hola,", 0.1, 0.5], ["Sam.", 0.6, 1.0]),
-        segment(
-          -0.3,
-          ["Yo", 2.1, 2.4],
-          ["fui", 2.4, 2.7],
-          ["to", 2.7, 2.9],
-          ["the", 2.9, 3.0],
-          ["library.", 3.0, 3.6],
-        ),
-      ),
-    );
+    run.mockResolvedValueOnce(greeting());
     run.mockResolvedValueOnce(heard());
+    run.mockResolvedValueOnce(answer());
     for (const piece of pieces) expect(await runJob(piece)).toMatchObject({ acked: true });
 
     const { lesson, lines, annotations, segments } = await tutor.run(review, lessonId);
@@ -191,9 +181,9 @@ describe("recording transcription", () => {
     );
   });
 
-  it("retries a busy model, then keeps the captions when it never answers", async () => {
+  it("retries a busy model, then keeps the earlier transcript when it never answers", async () => {
     const { tutor, student } = await pair();
-    const { lessonId, pieces } = await bilingualLesson(tutor);
+    const { lessonId, pieces } = await bilingualLesson(tutor, student);
     vi.spyOn(env.AI, "run").mockRejectedValue(new Error("7009: Upstream service unavailable"));
 
     const retried = await runJob(pieces[0]!);

@@ -35,7 +35,7 @@ export async function sessionUser(env: Env, request: Request): Promise<User | un
   return user;
 }
 
-/** Cookie only. An extension token is not the person, so it cannot read or manage the account. */
+/** The signed-in person, refused with 401 without a valid session cookie. */
 export async function requireSession(env: Env, request: Request): Promise<User> {
   const user = await sessionUser(env, request);
   if (!user) throw new Refused("unauthorized", 401);

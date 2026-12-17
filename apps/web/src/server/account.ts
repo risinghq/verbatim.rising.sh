@@ -5,7 +5,6 @@ import { batch, type Db } from "./db/client";
 import {
   agendaItems,
   annotations,
-  apiTokens,
   cards,
   lessons,
   lessonTracks,
@@ -116,8 +115,7 @@ export async function deleteAccount(db: Db, bucket: R2Bucket, user: User): Promi
       .update(annotations)
       .set({ modelAudioKey: null, modelDurationMs: null })
       .where(eq(annotations.authorId, user.id)),
-    db.delete(apiTokens).where(eq(apiTokens.userId, user.id)),
-    // The caption label is the person's Meet name.
+    // A line's label is the speaker's name when the transcript was written.
     db.update(lines).set({ speakerLabel: standIn }).where(eq(lines.speakerId, user.id)),
     db
       .update(users)

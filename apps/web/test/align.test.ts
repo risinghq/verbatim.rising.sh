@@ -22,7 +22,7 @@ describe("align", () => {
       landed: ["peru", "borders", "brazil"],
     },
     {
-      name: "fit pairs a misheard word with what the captions heard",
+      name: "fit pairs a misheard word with what the transcript heard",
       a: "Peru borders Brazil",
       b: "okay Peru orders Brazil",
       landed: ["peru", "orders", "brazil"],

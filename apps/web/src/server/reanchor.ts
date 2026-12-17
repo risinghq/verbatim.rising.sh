@@ -6,7 +6,7 @@ const gap = (a: Span, b: Span) => Math.abs((a.startMs + a.endMs) / 2 - (b.startM
 
 /**
  * The new lines that share time with the old one, most shared first. With
- * none, the nearest one. Caption times trail the speech by a second or two, so
+ * none, the nearest one. Two transcripts split speech at different points, so
  * the old line rarely matches one new line exactly.
  */
 export function candidates(old: Span, next: Span[]): Span[] {
