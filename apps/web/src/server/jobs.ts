@@ -1,8 +1,9 @@
 import { connect } from "./db/client";
+import { Unavailable } from "./errors";
 import { scorePractice } from "./practice";
-import { Unavailable } from "./pronounce";
 import { scoreRetry } from "./retries";
 import { cancelPrediction, expireRun, submitRun } from "./scoring";
+import { planTranscript, transcribePiece } from "./transcribe";
 
 /** Work the Worker queues for itself on verbatim-jobs. */
 export type Job =
@@ -10,15 +11,31 @@ export type Job =
   | { kind: "expire-run"; runId: string }
   | { kind: "cancel-prediction"; predictionId: string }
   | { kind: "score-retry"; retryId: string }
-  | { kind: "score-practice"; takeId: string };
+  | { kind: "score-practice"; takeId: string }
+  | { kind: "transcribe"; lessonId: string; audioKey: string }
+  | {
+      kind: "transcribe-piece";
+      lessonId: string;
+      audioKey: string;
+      index: number;
+      count: number;
+      /** The recording's bytes before its first cluster. */
+      headerBytes: number;
+      /** The piece's byte range, from one cluster to the next cut or the end. */
+      from: number;
+      to: number;
+      /** The recording time of its first cluster. */
+      startMs: number;
+    };
 
 /** Matches the queue trigger's maxRetries in cloudflare.config.ts. */
 const MAX_ATTEMPTS = 10;
-/** OpenPronounce on Modal needs about this long to start a cold container. */
+/** OpenPronounce on Modal needs about this long to start a cold container, and Whisper to shed load. */
 const UNAVAILABLE_RETRY_SECONDS = 30;
 
 async function run(env: Env, job: Job, attempts: number): Promise<void> {
   const db = connect(env);
+  const final = attempts >= MAX_ATTEMPTS;
   switch (job.kind) {
     case "submit-run":
       return submitRun(env, db, job.runId, job.origin);
@@ -27,28 +44,35 @@ async function run(env: Env, job: Job, attempts: number): Promise<void> {
     case "cancel-prediction":
       return cancelPrediction(env, job.predictionId);
     case "score-retry":
-      return scoreRetry(env, db, job.retryId, attempts >= MAX_ATTEMPTS);
+      return scoreRetry(env, db, job.retryId, final);
     case "score-practice":
-      return scorePractice(env, db, job.takeId, attempts >= MAX_ATTEMPTS);
+      return scorePractice(env, db, job.takeId, final);
+    case "transcribe":
+      return planTranscript(env, db, job.lessonId, job.audioKey);
+    case "transcribe-piece":
+      return transcribePiece(env, db, job, final);
   }
 }
 
 /**
- * Runs each job on its own. An unavailable scorer retries after a pause; any
- * other throw retries at once, until the queue's attempts run out.
+ * Runs the jobs of a batch side by side, so the pieces of one recording reach
+ * Whisper together. An unavailable model retries after a pause; any other
+ * throw retries at once, until the queue's attempts run out.
  */
 export async function handleJobs(batch: MessageBatch<Job>, env: Env): Promise<void> {
-  for (const message of batch.messages) {
-    try {
-      await run(env, message.body, message.attempts);
-      message.ack();
-    } catch (cause) {
-      if (cause instanceof Unavailable) {
-        message.retry({ delaySeconds: UNAVAILABLE_RETRY_SECONDS });
-      } else {
-        console.error(`job ${message.body.kind} failed`, cause);
-        message.retry();
+  await Promise.all(
+    batch.messages.map(async (message) => {
+      try {
+        await run(env, message.body, message.attempts);
+        message.ack();
+      } catch (cause) {
+        if (cause instanceof Unavailable) {
+          message.retry({ delaySeconds: UNAVAILABLE_RETRY_SECONDS });
+        } else {
+          console.error(`job ${message.body.kind} failed`, cause);
+          message.retry();
+        }
       }
-    }
-  }
+    }),
+  );
 }

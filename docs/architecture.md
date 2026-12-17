@@ -57,8 +57,8 @@ A feature module throws `Refused`
 `worker.ts` turns it into `{ message, status }` for a server function.
 
 The queue handler, `handleJobs` in [`jobs.ts`](../apps/web/src/server/jobs.ts),
-runs five jobs: `submit-run`, `expire-run`, `cancel-prediction`, `score-retry`
-and `score-practice`.
+runs seven jobs: `transcribe`, `transcribe-piece`, `submit-run`, `expire-run`,
+`cancel-prediction`, `score-retry` and `score-practice`.
 
 ## Pages
 
@@ -101,6 +101,7 @@ the `.tsx` files in `src/routes/`.
 | [`pronounce.ts`](../apps/web/src/server/pronounce.ts)                                                                                             | The OpenPronounce request both kinds of take use.                          |
 | [`interview.ts`](../apps/web/src/server/interview.ts)                                                                                             | The question bank, answer segments and rubrics.                            |
 | [`scoring.ts`](../apps/web/src/server/scoring.ts)                                                                                                 | Lesson analysis runs, flagging words, suggestions.                         |
+| [`transcribe.ts`](../apps/web/src/server/transcribe.ts), [`webm.ts`](../apps/web/src/server/webm.ts)                                              | The Whisper transcript that replaces a recording's caption lines.          |
 | [`trends.ts`](../apps/web/src/server/trends.ts)                                                                                                   | Aggregates across the viewer's lessons.                                    |
 | [`storage.ts`](../apps/web/src/server/storage.ts)                                                                                                 | Serving an R2 object with ETag and range support.                          |
 | [`db/schema.ts`](../apps/web/src/server/db/schema.ts), [`db/client.ts`](../apps/web/src/server/db/client.ts)                                      | The drizzle schema and the D1 client.                                      |

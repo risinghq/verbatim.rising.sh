@@ -20,6 +20,8 @@ export default defineConfig({
       DB: bindings.d1({ id: D1_DATABASE_ID }),
       AUDIO: bindings.r2({ name: AUDIO_BUCKET }),
       JOBS: bindings.queue({ name: JOBS_QUEUE }),
+      // Whisper transcribes each recording (src/server/transcribe.ts).
+      AI: bindings.ai(),
       // The optional secrets are typed in src/secrets.d.ts.
       SESSION_SECRET: bindings.secret(),
       GOOGLE_CLIENT_ID: bindings.secret(),

@@ -107,7 +107,8 @@ The Worker tests in `apps/web/test` run inside workerd through
 `@cloudflare/vitest-plugin`, against a real local D1, R2 and Queue. Each test
 starts from an empty database and a fixed clock
 ([`test/setup.ts`](../apps/web/test/setup.ts)). Replicate, OpenPronounce and
-Google are the only fakes: tests stub `fetch` for them.
+Google are faked by stubbing `fetch`. Workers AI has no local runtime, so the
+tests run without remote bindings and stub `env.AI.run`.
 
 Jobs go to a queue nothing consumes, so a test runs each job through the queue
 handler itself ([`vitest.config.ts`](../apps/web/vitest.config.ts)). The

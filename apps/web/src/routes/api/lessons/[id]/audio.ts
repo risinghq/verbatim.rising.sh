@@ -18,9 +18,14 @@ export const GET: APIHandler = async (event) => {
 
 /** The extension uploads it. */
 export const PUT: APIHandler = async (event) => {
-  const { db, bucket, user, request } = await extensionUser();
+  const { db, bucket, jobs, user, request } = await extensionUser();
   const size = declaredSize(request, MAX_LESSON_BYTES, "recording");
   const { durationMs, offsetMs } = parseQuery(query, request);
-  const status = await attachAudio(db, bucket, user, pathId(event), { request, size, durationMs, offsetMs });
+  const status = await attachAudio(db, bucket, jobs, user, pathId(event), {
+    request,
+    size,
+    durationMs,
+    offsetMs,
+  });
   return Response.json({ status });
 };

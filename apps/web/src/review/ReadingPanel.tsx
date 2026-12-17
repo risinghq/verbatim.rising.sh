@@ -20,11 +20,11 @@ type PanelProps = {
   onJump: (lineId: string) => void;
 };
 
-type Source = "captions" | "recording";
+type Source = "transcript" | "recording";
 
 /**
  * Each reading on the agenda, lined up with what was heard while the student read it: the
- * recording's WhisperX words once an analysis has run, the captions until then.
+ * recording's WhisperX words once an analysis has run, the transcript lines until then.
  */
 export function ReadingPanel(props: PanelProps) {
   return (
@@ -34,7 +34,7 @@ export function ReadingPanel(props: PanelProps) {
   );
 }
 
-/** Shows the caption marks while the words load, and keeps them if the words fail to load. */
+/** Shows the transcript marks while the words load, and keeps them if the words fail to load. */
 function HeardReadings(props: PanelProps & { url: string }) {
   const words = createRead(() => heardWords(props.url));
   return (
@@ -76,8 +76,8 @@ function Readings(props: PanelProps & { heard: readonly HeardWord[] | null }) {
           }
         >
           <p class="muted">
-            Marks compare the passage with the captions Meet wrote, not with the sound. A word marked misheard
-            may be a caption error, so listen before you note it.
+            Marks compare the passage with the transcript, not with the sound. A word marked misheard may be a
+            transcription error, so listen before you note it.
             {props.review.analysis &&
               " Find likely slips on the Suggestions tab to mark it from the recording."}
           </p>
@@ -113,7 +113,7 @@ function PassageReview(props: {
       ? readPassage(body(), props.spoken)
       : readPassageFromAudio(body(), props.heard, props.spoken),
   );
-  const source = (): Source => (props.heard === null ? "captions" : "recording");
+  const source = (): Source => (props.heard === null ? "transcript" : "recording");
 
   return (
     <section class="note stack-sm" aria-label={props.item.text}>
@@ -123,8 +123,8 @@ function PassageReview(props: {
         fallback={
           <>
             <p class="muted">
-              {source() === "captions" ? "The captions do not hold" : "The recording does not hold"} this
-              passage, so it was likely not read in this lesson.
+              {source() === "transcript" ? "The transcript does not hold" : "The recording does not hold"}{" "}
+              this passage, so it was likely not read in this lesson.
             </p>
             <p class="reading-body">{props.item.body}</p>
           </>
@@ -217,9 +217,9 @@ function SentenceRow(props: {
 }
 
 function wordTitle(word: ReadWord, source: Source): string {
-  const who = source === "captions" ? "Captions" : "WhisperX";
+  const heard = source === "transcript" ? "The transcript has" : "WhisperX heard";
   if (word.mark === "missed") return `Not in the ${source}`;
-  if (word.mark === "misheard") return `${who} heard “${word.heard}”`;
+  if (word.mark === "misheard") return `${heard} “${word.heard}”`;
   return `Said as written, model confidence ${Math.round((word.score ?? 0) * 100)}%`;
 }
 

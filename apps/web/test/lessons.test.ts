@@ -176,7 +176,7 @@ describe("lesson recording", () => {
       method: "PUT",
       raw: { body: audioBytes(2048), type: "audio/ogg; codecs=opus" },
     });
-    expect(await replaced.json()).toEqual({ status: "ready" });
+    expect(await replaced.json()).toEqual({ status: "processing" });
     const fresh = await student.send(path, { headers: { "If-None-Match": etag } });
     expect(fresh.status).toBe(200);
     expect(fresh.headers.get("Content-Type")).toBe("audio/ogg");

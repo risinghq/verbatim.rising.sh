@@ -13,6 +13,9 @@ export const notFound = (message: string) => new Refused(message, 404);
 export const forbidden = (message: string) => new Refused(message, 403);
 export const conflict = (message: string) => new Refused(message, 409);
 
+/** A remote model is starting or overloaded; the same job can run again later. */
+export class Unavailable extends Error {}
+
 /** A bounded message for a failed worker call. */
 export function reason(cause: unknown, fallback: string): string {
   const message = cause instanceof Error ? cause.message : String(cause);

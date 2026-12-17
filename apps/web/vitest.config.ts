@@ -7,6 +7,8 @@ export default defineConfig(async () => ({
     ...app,
     cloudflareTest({
       config: "./cloudflare.config.ts",
+      // The AI binding has no local runtime; tests stub env.AI.run.
+      remoteBindings: false,
       miniflare: {
         // Jobs go to a queue nothing consumes. Tests run each job through the queue handler
         // themselves; the background consumer of verbatim-jobs would race them.
