@@ -14,6 +14,9 @@ export const SETUP = {
   microphone: "/setup/microphone",
 } as const;
 
+/** How often a page that waits on the partner asks for the account again. */
+export const PARTNER_POLL_MS = 4000;
+
 export const firstName = (name: string) => name.split(" ")[0] ?? name;
 
 export function Back(props: { href: string }) {

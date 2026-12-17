@@ -8,9 +8,8 @@ import { createCopy } from "../lib/copy";
 import { createPoll, createRead, createTask } from "../lib/data";
 import { clearInvite, inviteLink } from "../lib/invite";
 import { ErrorText, Ready } from "../ui";
-import { Back, firstName, Question, SETUP } from "./shared";
+import { Back, firstName, PARTNER_POLL_MS, Question, SETUP } from "./shared";
 
-const PAIR_POLL_MS = 4000;
 const CODE_LENGTH = 6;
 
 const otherRole = (role: Role): Role => (role === "tutor" ? "student" : "tutor");
@@ -133,7 +132,7 @@ function InviteLink(props: { code: string }) {
   const { reload } = useAccount();
   const { copied, copy } = createCopy();
   const link = () => inviteLink(props.code);
-  createPoll(reload, () => PAIR_POLL_MS);
+  createPoll(reload, () => PARTNER_POLL_MS);
 
   return (
     <div class="stack-sm">

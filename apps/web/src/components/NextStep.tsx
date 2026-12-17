@@ -1,8 +1,9 @@
 import { Match, Show, Switch } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useAccount } from "../lib/account";
+import { createPoll } from "../lib/data";
 import { createExtensionStatus } from "../lib/extension";
-import { firstName, SETUP } from "../setup/shared";
+import { firstName, PARTNER_POLL_MS, SETUP } from "../setup/shared";
 
 type Props = {
   hasPlan: boolean;
@@ -13,8 +14,14 @@ type Props = {
 
 /** The one thing that stands between the pair and a recorded lesson, or nothing once they have one. */
 export function NextStep(props: Props) {
-  const { me } = useAccount();
+  const { me, reload } = useAccount();
   const partner = () => firstName(me().partner?.name ?? "your partner");
+  // The partner answers on their own page, so the waiting panel asks again until they say yes.
+  createPoll(reload, () =>
+    me().recordingConsent === "yes" && me().partner && me().partner?.recordingConsent !== "yes"
+      ? PARTNER_POLL_MS
+      : null,
+  );
   const PlanButton = () => (
     <div>
       <button type="button" class="button primary" disabled={props.planning} onClick={() => props.onPlan()}>
