@@ -1,6 +1,6 @@
 import type { CaptionLine } from "@verbatim/contract";
 
-/** Prevents in-place caption edits from becoming separate transcript lines. */
+/** How long a row's text stays still before its finished sentences are emitted. */
 const SETTLE_MS = 1500;
 
 const POLL_INTERVAL_MS = 1000;
@@ -31,13 +31,15 @@ const CAPTION_LABEL_HINTS = [
 type Draft = {
   speaker: string | undefined;
   text: string;
-  firstSeenMs: number;
+  words: string[];
+  /** When each word of `words` first appeared in its current form. */
+  seenMs: number[];
   lastChangedMs: number;
   /**
-   * Text already emitted for this row, or on screen when the lesson started.
-   * Anything Meet appends afterwards is emitted as a separate line.
+   * Words already emitted for this row, or on screen when the lesson started.
+   * Words Meet adds afterwards become later lines.
    */
-  emitted: string;
+  emitted: string[];
 };
 
 type CaptionCaptureOptions = {
@@ -78,11 +80,16 @@ export class CaptionCapture {
     });
     // Polling lets settled rows finalize after the DOM goes quiet.
     this.pollTimer = setInterval(() => this.scan(), POLL_INTERVAL_MS);
-    this.scan();
+
     // Meet keeps rows spoken before the lesson on screen. They have no audio
     // behind them, so only words added after the start are lesson lines.
-    for (const draft of this.drafts.values()) {
-      draft.emitted = draft.text;
+    this.region = this.findCaptionsRegion();
+    for (const row of this.region === null ? [] : findRows(this.region)) {
+      const text = extractText(row);
+      if (text === "") continue;
+      const draft = newDraft(extractSpeaker(row), text, Date.now());
+      draft.emitted = draft.words;
+      this.drafts.set(row, draft);
     }
   }
 
@@ -95,7 +102,7 @@ export class CaptionCapture {
       this.pollTimer = null;
     }
     for (const draft of this.drafts.values()) {
-      this.finalize(draft);
+      this.emit(draft, true);
     }
     this.drafts.clear();
   }
@@ -110,8 +117,17 @@ export class CaptionCapture {
     const region = this.findCaptionsRegion();
     this.region = region;
 
+    this.recent = this.recent.filter((e) => now - e.atMs < DEDUPE_WINDOW_MS);
+
     const rows = region === null ? [] : findRows(region);
     const live = new Set(rows);
+
+    // A row Meet removes is a finished turn.
+    for (const [row, draft] of this.drafts) {
+      if (live.has(row)) continue;
+      this.emit(draft, true);
+      this.drafts.delete(row);
+    }
 
     for (const row of rows) {
       const speaker = extractSpeaker(row);
@@ -119,77 +135,56 @@ export class CaptionCapture {
       if (text === "") continue;
 
       const draft = this.drafts.get(row);
-      if (draft === undefined) {
-        this.drafts.set(row, {
-          speaker,
-          text,
-          firstSeenMs: now,
-          lastChangedMs: now,
-          emitted: "",
-        });
+      if (draft !== undefined && speaker === draft.speaker) {
+        if (text !== draft.text) revise(draft, text, now);
         continue;
       }
 
-      // Meet can recycle a row for another speaker, so close the current draft.
-      if (speaker !== draft.speaker) {
-        this.finalize(draft);
-        this.drafts.set(row, {
-          speaker,
-          text,
-          firstSeenMs: now,
-          lastChangedMs: now,
-          emitted: "",
-        });
-        continue;
+      // A new turn, in a new row or a row Meet recycled for another speaker,
+      // means every earlier turn is over. Closing them now keeps lines in the
+      // order they were spoken.
+      for (const open of this.drafts.values()) {
+        this.emit(open, true);
       }
-
-      if (text !== draft.text) {
-        draft.text = text;
-        draft.lastChangedMs = now;
-      }
+      this.drafts.set(row, newDraft(speaker, text, now));
     }
 
-    for (const [row, draft] of this.drafts) {
-      if (!live.has(row)) {
-        this.finalize(draft);
-        this.drafts.delete(row);
-        continue;
-      }
+    for (const draft of this.drafts.values()) {
       if (now - draft.lastChangedMs >= SETTLE_MS) {
-        this.finalize(draft);
+        this.emit(draft, false);
       }
     }
-
-    this.recent = this.recent.filter((e) => now - e.atMs < DEDUPE_WINDOW_MS);
   }
 
-  /** Emits the part of a draft that has not been emitted yet. */
-  private finalize(draft: Draft): void {
-    const remainder = wordsAfter(draft.emitted, draft.text);
-    if (remainder === "") return;
+  /**
+   * Emits the words of a draft that have not been emitted yet. While its row is
+   * live, the last sentence stays back: Meet rewrites it after a pause ("this."
+   * became "this is." and then "this investigar"), and an emitted line cannot
+   * be taken back.
+   */
+  private emit(draft: Draft, final: boolean): void {
+    const from = sharedPrefix(draft.emitted, draft.words);
+    const to = final ? draft.words.length : lastSentenceEnd(draft.words);
+    if (to <= from) return;
 
-    const key = `${draft.speaker ?? ""}\0${remainder}`;
-    const now = Date.now();
-    if (this.recent.some((e) => e.key === key)) {
-      draft.emitted = draft.text;
-      return;
-    }
-    this.recent.push({ key, atMs: now });
+    const text = draft.words.slice(from, to).join(" ");
+    draft.emitted = draft.words.slice(0, to);
+    const key = `${draft.speaker ?? ""}\0${text}`;
+    if (this.recent.some((e) => e.key === key)) return;
+    this.recent.push({ key, atMs: Date.now() });
 
+    // The line ends when the next word appeared, or at the row's last change.
+    const endMs = to < draft.words.length ? draft.seenMs[to]! : draft.lastChangedMs;
     const line: CaptionLine = {
-      text: remainder,
-      startMs: Math.max(0, draft.firstSeenMs - this.startedAtMs),
-      endMs: Math.max(0, draft.lastChangedMs - this.startedAtMs),
+      text,
+      startMs: Math.max(0, draft.seenMs[from]! - this.startedAtMs),
+      endMs: Math.max(0, endMs - this.startedAtMs),
       order: this.order++,
     };
     if (draft.speaker !== undefined) {
       line.speakerLabel = draft.speaker;
     }
     this.onLine(line);
-
-    // Keep the draft so appended speech starts a new capture segment.
-    draft.emitted = draft.text;
-    draft.firstSeenMs = draft.lastChangedMs;
   }
 
   private findCaptionsRegion(): Element | null {
@@ -212,24 +207,48 @@ export class CaptionCapture {
   }
 }
 
+function newDraft(speaker: string | undefined, text: string, now: number): Draft {
+  const words = splitWords(text);
+  return { speaker, text, words, seenMs: words.map(() => now), lastChangedMs: now, emitted: [] };
+}
+
+/** Takes Meet's new text for a row. Words it kept keep the time they appeared. */
+function revise(draft: Draft, text: string, now: number): void {
+  const words = splitWords(text);
+  const kept = sharedPrefix(draft.words, words);
+  draft.seenMs = [...draft.seenMs.slice(0, kept), ...words.slice(kept).map(() => now)];
+  draft.words = words;
+  draft.text = text;
+  draft.lastChangedMs = now;
+}
+
+function splitWords(text: string): string[] {
+  return text.split(/\s+/).filter(Boolean);
+}
+
 /**
- * Returns the words of `text` past the part that matches `emitted`. Meet
- * revises a row's last words and punctuation as it listens ("Entonces?" becomes
- * "Entonces qué documentos?"), so words are compared without case or
- * punctuation. A revised word is emitted again with the words after it.
+ * Counts the leading words two texts share. Meet revises punctuation and case
+ * as it listens ("Entonces?" becomes "Entonces qué documentos?"), so words are
+ * compared without either.
  */
-function wordsAfter(emitted: string, text: string): string {
-  const said = emitted.split(/\s+/).filter(Boolean).map(comparable);
-  const words = text.split(/\s+/).filter(Boolean);
+function sharedPrefix(a: string[], b: string[]): number {
   let same = 0;
-  while (same < said.length && same < words.length && said[same] === comparable(words[same]!)) {
+  while (same < a.length && same < b.length && comparable(a[same]!) === comparable(b[same]!)) {
     same++;
   }
-  return words.slice(same).join(" ");
+  return same;
 }
 
 function comparable(word: string): string {
   return word.replace(/\p{P}/gu, "").toLowerCase();
+}
+
+/** Counts the words before the last sentence, or 0 when there is one sentence. */
+function lastSentenceEnd(words: string[]): number {
+  for (let i = words.length - 2; i >= 0; i--) {
+    if (/[.?!…]["'”’)\]]*$/u.test(words[i]!)) return i + 1;
+  }
+  return 0;
 }
 
 /** Returns caption rows without Meet's controls. */
