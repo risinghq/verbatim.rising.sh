@@ -269,11 +269,17 @@ function LessonReview(props: { review: Review; reload: () => void }) {
       <div class="review">
         <section class="transcript-pane stack-sm" aria-label="Transcript">
           <p class="muted keys">
-            <kbd>j</kbd> <kbd>k</kbd> move · <kbd>space</kbd> play the line · <kbd>p</kbd> play on
+            <span class="key-hints">
+              <kbd>j</kbd> <kbd>k</kbd> move · <kbd>space</kbd> play the line · <kbd>p</kbd> play on
+              <Show when={editable()}>
+                {" "}
+                · <kbd>n</kbd> note the line
+              </Show>
+              .{" "}
+            </span>
             <Show when={editable()}>
-              {" "}
-              · <kbd>n</kbd> note the line · select words to note them
-              {canTag() && ", or select across lines to tag an answer"}
+              Select words to note them
+              {canTag() && ", or select across lines to tag an answer"}.
             </Show>
           </p>
           <Show when={props.review.audio === null}>

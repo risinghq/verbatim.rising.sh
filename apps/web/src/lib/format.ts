@@ -7,13 +7,13 @@ export function formatClock(ms: number): string {
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`;
 }
 
-/** Formats a lesson's length for the list. */
+/** Formats a lesson's length for the list, with no-break spaces so a narrow row never splits it. */
 export function formatLength(ms: number | null): string | null {
   if (ms === null || ms <= 0) return null;
   const minutes = Math.round(ms / 60000);
-  if (minutes < 1) return "under a minute";
-  if (minutes < 60) return `${minutes} min`;
-  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`;
+  if (minutes < 1) return "under a minute";
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`;
 }
 
 export function formatDate(ms: number): string {

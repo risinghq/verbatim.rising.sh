@@ -59,9 +59,12 @@ export default function ReviewPage() {
     setFlashcardMode(next);
     saveFlashcardMode(next);
   };
+  const account = useAccount();
   const reload = () => refresh(saved);
   const graded = () => {
     reload();
+    // The Review tab's due count comes with the account.
+    account.reload();
     setDone((count) => count + 1);
   };
 

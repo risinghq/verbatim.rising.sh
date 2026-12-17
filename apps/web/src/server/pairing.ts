@@ -1,7 +1,7 @@
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import type { InvitePreview, Me, RecordingConsent, Role } from "@verbatim/contract";
 import { batch, isUniqueViolation, type Db } from "./db/client";
-import { agendaItems, lessons, users } from "./db/schema";
+import { agendaItems, cards, lessons, users } from "./db/schema";
 import { conflict, Refused } from "./errors";
 import { practiceAudioKeys } from "./practice";
 import { findUser, type User } from "./users";
@@ -15,9 +15,12 @@ function inviteCode(): string {
 }
 
 export async function viewer(db: Db, user: User): Promise<Me> {
-  const [partner, lessonCount] = await Promise.all([
+  const [partner, lessonCount, dueCards] = await Promise.all([
     user.partnerId ? findUser(db, user.partnerId) : undefined,
     db.$count(lessons, or(eq(lessons.tutorId, user.id), eq(lessons.studentId, user.id))),
+    user.role === "student"
+      ? db.$count(cards, and(eq(cards.studentId, user.id), lte(cards.dueAt, Date.now())))
+      : 0,
   ]);
   return {
     id: user.id,
@@ -28,6 +31,7 @@ export async function viewer(db: Db, user: User): Promise<Me> {
     recordingConsent: user.recordingConsent,
     inviteCode: user.inviteCode,
     hasLessons: lessonCount > 0,
+    dueCards,
     partner: partner
       ? {
           id: partner.id,

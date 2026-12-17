@@ -42,6 +42,23 @@
 }
 
 @layer base {
+  /* Controls give their own press feedback, so the browser's tap flash goes,
+     and a tap fires at once since nothing here zooms on a double tap. */
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  summary,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
   body {
     isolation: isolate;
     min-height: 100dvh;

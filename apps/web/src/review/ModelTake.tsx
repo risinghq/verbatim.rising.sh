@@ -57,7 +57,7 @@ export function ModelTakeActions(props: {
                 {recorder.recording()
                   ? `Stop · ${formatDuration(recorder.elapsedMs())}`
                   : props.note.model
-                    ? "Record again"
+                    ? "Re-record"
                     : "Record how to say it"}
               </button>
             </Show>
@@ -68,7 +68,7 @@ export function ModelTakeActions(props: {
                 disabled={task.busy()}
                 onClick={() => void task.run(() => removeModelTake(props.note.id), changed)}
               >
-                Remove recording
+                Remove audio
               </button>
             </Show>
             {props.remove}

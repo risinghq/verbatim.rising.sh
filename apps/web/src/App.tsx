@@ -88,9 +88,11 @@ function SetupOrShell(props: { me: Accessor<Me>; children: JSX.Element }) {
 
 type Section = { href: string; label: string; icon: typeof Layers; tone: string };
 
+const REVIEW = "/review";
+
 const SECTIONS: Section[] = [
   { href: "/", label: "Lessons", icon: AudioLines, tone: "blue" },
-  { href: "/review", label: "Review", icon: Layers, tone: "orange" },
+  { href: REVIEW, label: "Review", icon: Layers, tone: "orange" },
   { href: "/questions", label: "Questions", icon: MessageCircleQuestionMark, tone: "purple" },
   { href: "/trends", label: "Trends", icon: TrendingUp, tone: "green" },
   { href: "/settings", label: "Settings", icon: Settings, tone: "neutral" },
@@ -128,7 +130,12 @@ function Shell(props: { children: JSX.Element }) {
             {(section) => (
               <a href={section.href} aria-current={isCurrent(section.href) ? "page" : undefined}>
                 <section.icon class="nav-icon" data-tone={section.tone} size={16} aria-hidden="true" />
-                {section.label}
+                <span class="nav-label">{section.label}</span>
+                <Show when={section.href === REVIEW && me().dueCards > 0}>
+                  <span class="nav-count" aria-label={`${me().dueCards} due`}>
+                    {me().dueCards}
+                  </span>
+                </Show>
               </a>
             )}
           </For>
