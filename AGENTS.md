@@ -18,7 +18,7 @@ Read [docs/architecture.md](docs/architecture.md) and
 - Send only retry takes to OpenPronounce, never a lesson recording.
 - Change the schema in `apps/web/src/server/db/schema.ts` and run
   `bun run db:generate` in `apps/web`. Never edit `apps/web/drizzle/` or
-  `apps/web/worker-configuration.d.ts` by hand.
+  `apps/web/.cloudflare` by hand.
 - Put a name or shape that more than one package uses in `packages/contract`.
 - When `EXTENSION_KEY` in `apps/extension/wxt.config.ts` changes, change
   `EXTENSION_ID` in `packages/contract` with it.

@@ -6,7 +6,7 @@ export default defineConfig(async () => ({
   plugins: [
     ...app,
     cloudflareTest({
-      wrangler: { configPath: "./wrangler.jsonc" },
+      config: "./cloudflare.config.ts",
       miniflare: {
         // Jobs go to a queue nothing consumes. Tests run each job through the queue handler
         // themselves; the background consumer of verbatim-jobs would race them.

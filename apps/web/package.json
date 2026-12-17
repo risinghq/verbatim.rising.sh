@@ -4,14 +4,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "deploy": "vite build && bun run extension:zip && wrangler deploy",
-    "extension:zip": "bun run --cwd ../extension zip:site && cp ../extension/.output/verbatim-capture-*-site.zip dist/client/verbatim-extension.zip",
+    "build": "cf build",
+    "deploy": "bun run extension:zip && cf deploy",
+    "extension:zip": "bun run --cwd ../extension zip:site && cp ../extension/.output/verbatim-capture-*-site.zip public/verbatim-extension.zip",
     "db:generate": "drizzle-kit generate",
-    "db:migrate:local": "wrangler d1 migrations apply DB --local",
-    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
-    "types": "wrangler types --strict-vars false",
+    "db:migrate:local": "cf d1 migrations apply e69860a2-3175-4e92-b3cc-4d4988ad5980 --dir drizzle --local",
+    "db:migrate:remote": "cf d1 migrations apply e69860a2-3175-4e92-b3cc-4d4988ad5980 --dir drizzle",
+    "types": "cf workers types",
     "typecheck": "bun run types && tsc -p tsconfig.json",
     "test": "vitest run"
   },
@@ -29,14 +28,14 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.66.0",
-    "@cloudflare/vitest-plugin": "^1.4.11",
+    "@cloudflare/vite-plugin": "^2.1.1",
+    "@cloudflare/vitest-plugin": "^1.12.1",
     "@solidjs/vite-plugin": "^3.0.1",
     "@types/node": "^26.6.6",
     "@types/sql.js": "^1.16.1",
+    "cf": "^1.1.0",
     "drizzle-kit": "^0.31.11",
     "vite": "^8.3.5",
-    "vitest": "^5.0.5",
-    "wrangler": "^4.156.0"
+    "vitest": "^5.0.5"
   }
 }

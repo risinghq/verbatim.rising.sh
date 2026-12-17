@@ -1,4 +1,4 @@
-// Secrets a deploy may leave unset. wrangler.jsonc lists the required ones.
+// Secrets a deploy may leave unset. cloudflare.config.ts lists the required ones.
 interface OptionalSecrets {
   /** Unset disables lesson analysis. */
   REPLICATE_API_TOKEN?: string;

@@ -37,7 +37,8 @@ in the source tree.
 6. The lesson appears in the site's lesson list. A finished lesson has status
    `ready`, an `audio_key`, an `audio_duration_ms`, and an `audio_offset_ms`.
    Inspect them from `apps/web` with
-   `bunx wrangler d1 execute DB --local --command "select * from lessons"`.
+   `bunx cf d1 raw <database id> --local --sql "select * from lessons"`, with
+   the id from `resources.ts`.
 
 ## What the panel tells you
 

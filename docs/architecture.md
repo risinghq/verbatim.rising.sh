@@ -37,9 +37,10 @@ it in its own build.
 ## Request path
 
 [`worker.ts`](../apps/web/src/worker.ts) is the Worker's entry. The
-`run_worker_first` list in [`wrangler.jsonc`](../apps/web/wrangler.jsonc) names
-the paths that reach it. Any other path is a file in `dist/client`, or
-`index.html` when no file matches.
+`runWorkerFirst` list in
+[`cloudflare.config.ts`](../apps/web/cloudflare.config.ts) names the paths that
+reach it. Any other path is a static asset, or `index.html` when no file
+matches.
 
 1. `/_server/*` carries the site's own calls. Each one is a server function in
    [`src/data/`](../apps/web/src/data). It reads the session cookie, validates

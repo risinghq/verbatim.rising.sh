@@ -7,7 +7,7 @@
     "allowImportingTsExtensions": true,
     "jsxImportSource": "@solidjs/web",
     "types": [
-      "./worker-configuration.d.ts",
+      "./.cloudflare/types/index.d.ts",
       "@cloudflare/vitest-plugin/types",
       "filesystem-routing/types",
       "node",
