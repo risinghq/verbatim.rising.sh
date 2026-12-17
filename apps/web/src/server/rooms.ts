@@ -7,7 +7,7 @@ import { conflict, Unavailable } from "./errors";
 import type { Job } from "./jobs";
 import { pairOf, startLesson } from "./lessons";
 import * as rtk from "./realtime";
-import { keepCaptions, queuePieces, type Track } from "./transcribe";
+import { endRun, queuePieces, type Track } from "./transcribe";
 import type { User } from "./users";
 
 /** The pair's room lesson that is still open, if any. */
@@ -107,9 +107,9 @@ export async function collectTracks(
   const lesson = await db.select().from(lessons).where(eq(lessons.id, lessonId)).get();
   if (lesson?.status !== "processing" || lesson.recordingId !== recordingId || !lesson.meetingId) return;
   const recording = await rtk.getRecording(env, recordingId);
-  if (recording.status === "ERRORED") return keepCaptions(env, db, lessonId, recordingId);
+  if (recording.status === "ERRORED") return endRun(env, db, lessonId, recordingId);
   if (recording.status !== "UPLOADED") {
-    if (final) return keepCaptions(env, db, lessonId, recordingId);
+    if (final) return endRun(env, db, lessonId, recordingId);
     throw new Unavailable(`Recording ${recordingId} is ${recording.status}`);
   }
   // Line times count from the recording's start, the first moment any track holds.

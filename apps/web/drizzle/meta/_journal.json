@@ -71,6 +71,13 @@
       "when": 1797537538467,
       "tag": "0009_rooms",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797540606469,
+      "tag": "0010_early_sue_storm",
+      "breakpoints": true
     }
   ]
 }

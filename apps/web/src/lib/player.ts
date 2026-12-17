@@ -52,7 +52,7 @@ async function load(node: HTMLAudioElement, source: string, signal: AbortSignal)
  * Plays padded clips of one recording. The file is fetched once into a blob, so
  * every seek is local. A MediaRecorder WebM has no duration in its header: the
  * player seeks past the end once to make the browser scan it, and clips use the
- * duration the extension measured.
+ * duration stored with the lesson.
  */
 export function createPlayer(audio: Accessor<AudioRef | null>): Player {
   const url = createMemo(() => audio()?.url ?? null);

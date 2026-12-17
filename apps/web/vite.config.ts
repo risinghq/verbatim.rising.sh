@@ -23,11 +23,9 @@ export default defineConfig(({ command }) => ({
     // In dev the Worker is the one server environment, so all server code runs in workerd.
     cloudflare({
       viteEnvironment: { name: command === "build" ? "worker" : "ssr" },
-      // The e2e site keeps its D1 and R2 apart from the dev site's.
-      persistState: process.env.VERBATIM_STATE_DIR ? { path: process.env.VERBATIM_STATE_DIR } : true,
       // Workers AI has no local runtime. A remote binding needs a Cloudflare
       // token at start, so it is opt-in: without it Whisper calls fail and a
-      // lesson keeps its captions.
+      // lesson keeps its earlier lines.
       remoteBindings: process.env.VERBATIM_REMOTE_AI === "1",
     }),
   ],

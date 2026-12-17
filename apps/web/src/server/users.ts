@@ -74,7 +74,7 @@ export async function findOrCreateUser(db: Db, person: GooglePerson): Promise<Us
   return (await findUserByEmail(db, person.email))!;
 }
 
-/** The name the partner, notes and captions see. */
+/** The name the partner, notes and transcript lines show. */
 export async function renameUser(db: Db, user: User, rawName: string): Promise<void> {
   const name = rawName.trim();
   if (name === "") throw new Refused("Enter a name");

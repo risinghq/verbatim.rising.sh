@@ -3,14 +3,11 @@
   "private": true,
   "workspaces": [
     "apps/*",
-    "packages/*",
-    "e2e"
+    "packages/*"
   ],
   "type": "module",
   "scripts": {
     "dev": "bun run --filter @verbatim/web dev",
-    "e2e": "bun run --filter @verbatim/e2e e2e",
-    "meet": "bun run --filter @verbatim/e2e meet",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "oxlint --deny-warnings",

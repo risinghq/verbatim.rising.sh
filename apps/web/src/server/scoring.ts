@@ -34,7 +34,7 @@ const LOW_CONFIDENCE = UNCLEAR_WORD_SCORE;
 const MIN_WORD_LENGTH = 2;
 /** A run proposes at most this many words, lowest confidence first. */
 const MAX_SUGGESTIONS_PER_RUN = 40;
-/** How far a word's timestamp may fall outside a caption line and still belong to it. */
+/** How far a word's timestamp may fall outside a transcript line and still belong to it. */
 const LINE_MATCH_TOLERANCE_MS = 1_500;
 
 const ACTIVE: RunStatus[] = ["queued", "transcribing", "scoring"];
@@ -62,7 +62,7 @@ const bareWord = (raw: string) => raw.replace(/^[^\p{L}\p{N}']+/u, "").replace(/
 const escapeForRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
- * An unused occurrence of a worker word in caption text. Captions and the
+ * An unused occurrence of a worker word in line text. The line and the
  * worker transcript can differ, so a miss leaves the suggestion line-level.
  */
 function locateWord(
@@ -82,7 +82,7 @@ function locateWord(
 }
 
 /**
- * The caption line nearest a worker timestamp. Time is more reliable than
+ * The transcript line nearest a worker timestamp. Time is more reliable than
  * text; a word too far from any line is dropped rather than assigned across a
  * speaker turn.
  */
@@ -288,7 +288,7 @@ export async function submitRun(env: Env, db: Db, runId: string, origin: string)
           language: "en",
           // Word-level scores need alignment.
           align_output: true,
-          // Meet captions already name the two speakers.
+          // The transcript lines already name their speakers.
           diarization: false,
         },
         webhook,
@@ -535,17 +535,6 @@ export async function heardWordsUrl(db: Db, lessonId: string): Promise<string | 
     .orderBy(desc(runs.completedAt))
     .get();
   return run ? `/api/runs/${run.id}/words` : null;
-}
-
-/** Drops the words of every run of a lesson whose recording was replaced. */
-export async function forgetRunWords(db: Db, bucket: R2Bucket, lessonId: string): Promise<void> {
-  const stale = await db
-    .select({ wordsKey: runs.wordsKey })
-    .from(runs)
-    .where(and(eq(runs.lessonId, lessonId), isNotNull(runs.wordsKey)));
-  if (stale.length === 0) return;
-  await db.update(runs).set({ wordsKey: null }).where(eq(runs.lessonId, lessonId));
-  await bucket.delete(stale.map((run) => run.wordsKey!));
 }
 
 // --- Suggestions -----------------------------------------------------------

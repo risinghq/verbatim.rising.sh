@@ -5,8 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "cf build",
-    "deploy": "bun run extension:zip && cf deploy",
-    "extension:zip": "bun run --cwd ../extension zip:site && cp ../extension/.output/verbatim-capture-*-site.zip public/verbatim-extension.zip",
+    "deploy": "cf deploy",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "cf d1 migrations apply e69860a2-3175-4e92-b3cc-4d4988ad5980 --dir drizzle --local",
     "db:migrate:remote": "cf d1 migrations apply e69860a2-3175-4e92-b3cc-4d4988ad5980 --dir drizzle",

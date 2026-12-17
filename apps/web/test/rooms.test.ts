@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
-import { review } from "../src/data/lessons";
+import { addAgendaItem, planLesson, removePlan, review } from "../src/data/lessons";
 import { endRoom, enterRoom, startRoomRecording } from "../src/data/rooms";
 import type { Job } from "../src/server/jobs";
 import { type Client, heard, pair, runJob, segment, webm } from "./helpers";
@@ -62,6 +62,19 @@ function fakeRealtimeKit(tutor: Client, student: Client, studentJoinsAfterMs: nu
 }
 
 describe("lesson rooms", () => {
+  it("records into the pair's planned lesson, so its agenda carries over", async () => {
+    const { tutor, student } = await pair();
+    fakeRealtimeKit(tutor, student, 0);
+    const { id } = await student.run(planLesson, "Countries");
+    await student.run(addAgendaItem, id, { kind: "topic", text: "Where I want to travel" });
+
+    expect((await tutor.run(enterRoom)).lessonId).toBe(id);
+    const { lesson, agenda } = await student.run(review, id);
+    expect(lesson).toMatchObject({ title: "Countries", status: "recording" });
+    expect(agenda.map((item) => item.text)).toEqual(["Where I want to travel"]);
+    expect(await tutor.refused(removePlan, id)).toBe(409);
+  });
+
   it("transcribes each person's track with that person as the speaker", async () => {
     const { tutor, student } = await pair();
     fakeRealtimeKit(tutor, student, 3000);

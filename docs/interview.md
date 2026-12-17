@@ -2,8 +2,7 @@
 
 The second half of a lesson can be a mock interview. Verbatim lets the tutor
 keep a bank of questions, tag the part of a transcript that answers one, and
-write structured feedback on that answer. None of it needs the extension or a
-microphone.
+write structured feedback on that answer. None of it needs a microphone.
 
 ## The question bank
 

@@ -101,15 +101,6 @@ describe("lesson analysis", () => {
     expect(await tutor.refused(dismissSuggestion, suggestion!.id)).toBe(409);
     const cards = await student.run(queue);
     expect(cards!.due.map((card) => card.annotation.note)).toEqual(["Stress the first syllable."]);
-
-    // A new recording makes the old timings meaningless.
-    const replaced = await tutor.extension(`/api/lessons/${lessonId}/audio?durationMs=6000`, {
-      method: "PUT",
-      raw: { body: audioBytes(2048), type: "audio/webm" },
-    });
-    expect(replaced.status).toBe(200);
-    expect((await tutor.run(review, lessonId)).heardWordsUrl).toBeNull();
-    expect((await tutor.send(wordsUrl)).status).toBe(404);
   });
 
   it("fails a run Replicate refuses", async () => {

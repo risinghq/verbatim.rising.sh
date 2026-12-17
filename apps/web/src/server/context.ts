@@ -1,7 +1,6 @@
 import { env } from "cloudflare:workers";
 import { getRequestEvent } from "@solidjs/web";
 import { z } from "zod";
-import { tokenUser } from "./api-tokens";
 import { connect } from "./db/client";
 import { requireSession, sessionUser } from "./session";
 
@@ -24,15 +23,4 @@ export async function signedIn() {
   const request = currentRequest();
   const user = await requireSession(env, request);
   return { env, db: connect(env), bucket: env.AUDIO, user, request };
-}
-
-/**
- * The person whose browser extension sent the request. It takes the bearer
- * token and not the site's cookie. Installed extensions call these paths, so
- * they cannot change without a new extension release.
- */
-export async function extensionUser() {
-  const request = currentRequest();
-  const user = await tokenUser(env, request);
-  return { db: connect(env), bucket: env.AUDIO, jobs: env.JOBS, user, request };
 }

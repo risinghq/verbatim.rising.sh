@@ -1,4 +1,4 @@
-/** Meet timestamps mark settled caption text, not speech boundaries, so a clip is padded. */
+/** Whisper's word times cut close to the speech, so a clip is padded. */
 export const CLIP_PADDING_MS = 250;
 
 export type Clip = {

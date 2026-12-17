@@ -3,7 +3,7 @@ const CONTACT = "david@rising.sh";
 const Mail = () => <a href={`mailto:${CONTACT}`}>{CONTACT}</a>;
 
 /**
- * Each claim here describes what the worker or the extension does. Change this
+ * Each claim here describes what the worker or the lesson room does. Change this
  * page in the same change that alters what Verbatim collects, keeps or sends.
  */
 export default function PrivacyPage() {
@@ -20,12 +20,11 @@ export default function PrivacyPage() {
       <main>
         <article class="document">
           <h1>Privacy policy</h1>
-          <p class="muted">Updated 11 December 2026</p>
+          <p class="muted">Updated 17 December 2026</p>
 
           <p>
-            Verbatim, at verbatim.rising.sh, records English lessons held on Google Meet so a tutor and a
-            student can review them together. rising.sh runs it. This page covers the website and the Verbatim
-            Capture extension for Chrome. Questions go to <Mail />.
+            Verbatim, at verbatim.rising.sh, records English lessons held in its lesson room so a tutor and a
+            student can review them together. rising.sh runs it. Questions go to <Mail />.
           </p>
 
           <h2>Signing in</h2>
@@ -39,10 +38,6 @@ export default function PrivacyPage() {
               photo. You can change the name in Settings. It keeps no Google token.
             </li>
             <li>A signed cookie keeps you signed in for 30 days, or until you sign out.</li>
-            <li>
-              A request with a wrong extension token is counted against its IP address for up to 30 minutes,
-              to stop token guessing.
-            </li>
           </ul>
 
           <h2>What a lesson keeps</h2>
@@ -51,11 +46,11 @@ export default function PrivacyPage() {
             turned on recording in Settings. Turning it off stops new lessons from starting.
           </p>
           <ul>
-            <li>The captions Google Meet shows during the call, each with the speaker name Meet gives it.</li>
             <li>
-              The call audio: the sound of the Meet tab and your microphone. Chrome records a tab only after
-              you click the extension's toolbar button on it or press its shortcut.
+              The audio of the lesson room, one file for each person. Video is shown to your partner and never
+              kept.
             </li>
+            <li>The transcript of that audio, each line with the name of the person who said it.</li>
             <li>The notes the tutor writes on the lesson, and the interview questions and scores.</li>
             <li>
               When the tutor analyses a lesson, the words WhisperX heard in its recording, each with its time
@@ -70,33 +65,14 @@ export default function PrivacyPage() {
           </ul>
           <p>Only the tutor and the student of a pair can open its lessons, recordings and notes.</p>
 
-          <h2>The Chrome extension</h2>
-          <p>
-            Verbatim Capture reads the captions on <code>meet.google.com</code> and records the call audio. It
-            sends them only to verbatim.rising.sh. It asks Chrome for these permissions:
-          </p>
-          <ul>
-            <li>
-              <code>storage</code> keeps its sign-in token on your computer, and the state of a recording in
-              progress until Chrome closes.
-            </li>
-            <li>
-              <code>tabCapture</code> and <code>offscreen</code> record the Meet tab's audio after you click
-              the toolbar button or press its shortcut.
-            </li>
-            <li>
-              <code>tabs</code> and <code>alarms</code> open the connect page and keep sending captions while
-              a lesson runs.
-            </li>
-          </ul>
-          <p>
-            Verbatim keeps only a hash of the extension's token. Settings lists each connected extension and
-            revokes it.
-          </p>
-
           <h2>Services that handle your data</h2>
           <ul>
             <li>Cloudflare hosts Verbatim and stores its database and recordings.</li>
+            <li>
+              Cloudflare RealtimeKit runs the lesson room. It carries your camera and microphone to your
+              partner, and records the audio while the lesson runs. It gets the name Verbatim shows for you.
+            </li>
+            <li>Cloudflare Workers AI transcribes each person's audio with Whisper.</li>
             <li>
               When the tutor asks for an analysis of a lesson, Replicate transcribes its recording with
               WhisperX. Replicate fetches the audio through a link that works only while that analysis runs.

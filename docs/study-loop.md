@@ -3,8 +3,8 @@
 Every note a tutor or student writes becomes a card in the student's review
 queue. `/review` shows one due card at a time. `/trends` aggregates the pair's
 lessons. Both people can open both pages, and the queue is the student's either
-way. Neither page needs the extension. The server functions behind `/review` are
-in [`data/study.ts`](../apps/web/src/data/study.ts).
+way. The server functions behind `/review` are in
+[`data/study.ts`](../apps/web/src/data/study.ts).
 
 ## Reviewing a card
 
@@ -120,8 +120,8 @@ larger ease penalty of grade 0.
 
 A retry is a row in `retries`, separate from the lesson audio. The browser
 records with `getUserMedia` and `MediaRecorder`
-([`recorder.ts`](../apps/web/src/lib/recorder.ts)). This is the website's own
-microphone permission, unrelated to the extension's.
+([`recorder.ts`](../apps/web/src/lib/recorder.ts)). It asks for the site's own
+microphone permission.
 
 - **Container.** The recorder uses the first type the browser supports from
   `audio/webm;codecs=opus`, `audio/webm`, `audio/ogg;codecs=opus`, `audio/mp4`.
@@ -152,8 +152,8 @@ The server function `trends` ([`trends.ts`](../apps/web/src/server/trends.ts))
 reads every transcript line and note of the pair's lessons and writes nothing.
 
 - **Words per minute.** All transcribed words over the time from the lesson
-  start to the end of the last caption (the last line's `endMs`). A lesson with
-  no captions has no rate and shows `—`.
+  start to the end of the last line (its `endMs`). A lesson with no lines has no
+  rate and shows `—`.
 - **Filler rate.** `filler` notes per 100 transcribed words.
 - **Recurring words and sounds.** Notes grouped by what they flag, shown only
   when a term appears more than once. A note anchored to a range names the

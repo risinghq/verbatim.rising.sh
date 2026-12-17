@@ -1,22 +1,12 @@
 import { and, asc, desc, eq, inArray, or } from "drizzle-orm";
-import {
-  MAX_TITLE_LENGTH,
-  type CaptionLine,
-  type LessonStatus,
-  type LessonSummary,
-} from "@verbatim/contract";
-import { liveLesson, ownLesson, type Lesson } from "./access";
+import { MAX_TITLE_LENGTH, type LessonSummary } from "@verbatim/contract";
+import { liveLesson, ownLesson } from "./access";
 import { agendaOrder } from "./agenda";
-import { batch, type Db } from "./db/client";
-import { agendaItems, annotations, lessons, lines, users } from "./db/schema";
+import type { Db } from "./db/client";
+import { agendaItems, annotations, lessons, users } from "./db/schema";
 import { conflict, notFound, Refused } from "./errors";
 import { practiceAudioKeys } from "./practice";
-import type { Job } from "./jobs";
-import { forgetRunWords } from "./scoring";
-import { audioTypeOf, putAudio, serveObject } from "./storage";
-
-/** About an hour of compressed speech. */
-export const MAX_LESSON_BYTES = 100_000_000;
+import { serveObject } from "./storage";
 import { findUser, type User } from "./users";
 
 export async function pairOf(db: Db, user: User): Promise<{ tutor: User; student: User }> {
@@ -174,63 +164,7 @@ export async function listLessons(db: Db, user: User): Promise<LessonSummary[]> 
   });
 }
 
-/** Stops the capture. A second stop changes nothing. */
-export async function finishCapture(db: Db, user: User, lessonId: string): Promise<LessonStatus> {
-  const lesson = await ownLesson(db, user, lessonId);
-  if (lesson.status !== "recording") return lesson.status;
-  await db
-    .update(lessons)
-    .set({ endedAt: Date.now(), status: "processing" })
-    .where(and(eq(lessons.id, lesson.id), eq(lessons.status, "recording")));
-  return "processing";
-}
-
-export type AudioUpload = { request: Request; size: number; durationMs: number; offsetMs: number };
-
-/**
- * Stores the lesson recording and queues its transcript; the lesson stays
- * processing until the transcript replaces the caption lines. A new upload
- * replaces the old recording and is transcribed again.
- */
-export async function attachAudio(
-  db: Db,
-  bucket: R2Bucket,
-  jobs: Queue<Job>,
-  user: User,
-  lessonId: string,
-  upload: AudioUpload,
-): Promise<LessonStatus> {
-  const lesson = await ownLesson(db, user, lessonId);
-  if (lesson.status === "recording") {
-    throw conflict("Lesson session is still recording; finish capture before attaching audio");
-  }
-  if (lesson.status === "planned") throw conflict("This lesson has not started yet");
-  const key = `lessons/${lesson.id}/${crypto.randomUUID()}`;
-  await putAudio(bucket, key, upload.request, upload.size);
-  await db
-    .update(lessons)
-    .set({
-      audioKey: key,
-      audioType: audioTypeOf(upload.request),
-      audioDurationMs: upload.durationMs,
-      audioOffsetMs: upload.offsetMs,
-      endedAt: lesson.endedAt ?? Date.now(),
-      status: "processing",
-    })
-    .where(eq(lessons.id, lesson.id));
-  await jobs.send({ kind: "transcribe", lessonId: lesson.id, audioKey: key } satisfies Job);
-  if (lesson.audioKey) {
-    await bucket.delete(lesson.audioKey);
-    // Their timings belong to the old recording.
-    await forgetRunWords(db, bucket, lesson.id);
-  }
-  return "processing";
-}
-
-/**
- * The lesson recording for either person. A replaced recording keeps the same
- * URL, so the browser revalidates against the ETag instead of caching it.
- */
+/** The lesson recording for either person, revalidated against its ETag. */
 export async function serveLessonAudio(
   db: Db,
   bucket: R2Bucket,
@@ -241,68 +175,4 @@ export async function serveLessonAudio(
   const lesson = await ownLesson(db, user, lessonId);
   if (!lesson.audioKey) throw notFound("This lesson has no recording");
   return serveObject(bucket, lesson.audioKey, request, "private, no-cache");
-}
-
-/** Closes a lesson whose recording never arrived. A lesson with audio keeps its status. */
-export async function finishWithoutAudio(db: Db, user: User, lessonId: string): Promise<LessonStatus> {
-  const lesson = await ownLesson(db, user, lessonId);
-  if (lesson.status === "recording") {
-    throw conflict("Lesson session is still recording; finish capture first");
-  }
-  if (lesson.status === "planned") throw conflict("This lesson has not started yet");
-  if (lesson.status === "ready" || lesson.audioKey) return lesson.status;
-  await db
-    .update(lessons)
-    .set({ endedAt: lesson.endedAt ?? Date.now(), status: "incomplete" })
-    .where(eq(lessons.id, lesson.id));
-  return "incomplete";
-}
-
-/** The participant whose name is exactly the caption's speaker label, ignoring case. */
-async function speakerMatcher(db: Db, lesson: Lesson): Promise<(label: string | undefined) => string | null> {
-  const people = await db
-    .select({ id: users.id, name: users.name })
-    .from(users)
-    .where(inArray(users.id, [lesson.tutorId, lesson.studentId]));
-  return (label) => {
-    const wanted = label?.trim().toLowerCase();
-    if (!wanted) return null;
-    return people.find((person) => person.name.trim().toLowerCase() === wanted)?.id ?? null;
-  };
-}
-
-/** Stores finished caption lines. A line whose order is already stored is skipped, so the extension can resend. */
-export async function appendLines(
-  db: Db,
-  user: User,
-  lessonId: string,
-  captions: CaptionLine[],
-): Promise<{ inserted: number; skipped: number }> {
-  const lesson = await ownLesson(db, user, lessonId);
-  if (lesson.status !== "recording") {
-    throw conflict(`Lesson session is no longer recording (status: ${lesson.status})`);
-  }
-  if (captions.length === 0) return { inserted: 0, skipped: 0 };
-  const speakerOf = await speakerMatcher(db, lesson);
-  // One row per statement: D1 caps a statement at 100 bound parameters.
-  const results = await batch(
-    db,
-    captions.map((line) =>
-      db
-        .insert(lines)
-        .values({
-          id: crypto.randomUUID(),
-          lessonId: lesson.id,
-          speakerId: speakerOf(line.speakerLabel),
-          speakerLabel: line.speakerLabel ?? null,
-          text: line.text,
-          startMs: line.startMs,
-          endMs: line.endMs,
-          ord: line.order,
-        })
-        .onConflictDoNothing(),
-    ),
-  );
-  const inserted = results.reduce((sum, result) => sum + result.meta.changes, 0);
-  return { inserted, skipped: captions.length - inserted };
 }

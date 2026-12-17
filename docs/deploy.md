@@ -11,10 +11,6 @@ database, R2 bucket and queue, whose ids live in
 [`resources.ts`](../apps/web/resources.ts). Run every `cf` command on this page
 from `apps/web`.
 
-Each deploy also serves the extension as `/verbatim-extension.zip` for loading
-unpacked ([capture](capture.md#installing-from-the-site)). The store release is
-separate ([Chrome Web Store](capture.md#chrome-web-store)).
-
 ## A new Cloudflare account
 
 Create the resources once, then put the printed database id in `resources.ts`
@@ -34,9 +30,12 @@ Worker secrets are set once and survive every deploy:
 bunx cf workers secrets update SESSION_SECRET --worker verbatim --text "$(openssl rand -hex 32)"
 bunx cf workers secrets update GOOGLE_CLIENT_ID --worker verbatim --text "<client id>"
 bunx cf workers secrets update GOOGLE_CLIENT_SECRET --worker verbatim --text "<client secret>"
+bunx cf workers secrets update RTK_API_TOKEN --worker verbatim --text "<token>"
 ```
 
-The optional scoring secrets are in [scoring](scoring.md#setup).
+`RTK_API_TOKEN` is an API token scoped to RealtimeKit alone
+([rooms](rooms.md#configuration)). The optional scoring secrets are in
+[scoring](scoring.md#setup).
 
 Changing `SESSION_SECRET` signs everyone out.
 

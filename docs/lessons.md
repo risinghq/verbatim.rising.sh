@@ -9,7 +9,7 @@ status badge. Opening a lesson goes to `/lessons/<id>`
 ([`routes/lessons/[id].tsx`](../apps/web/src/routes/lessons/[id].tsx)).
 
 Lesson status is one of `planned`, `recording`, `processing`, `ready` and
-`incomplete`. See [capture.md](capture.md) for how a lesson reaches each.
+`incomplete`. See [rooms.md](rooms.md) for how a lesson reaches each.
 
 The server functions named below are in
 [`data/lessons.ts`](../apps/web/src/data/lessons.ts), and those for notes are in
@@ -18,9 +18,9 @@ The server functions named below are in
 ## Planning a lesson
 
 **Plan next lesson** on `/` calls `planLesson` and opens the new plan. A plan
-holds a title and an agenda, and no recording. The next lesson the extension
-starts records into the pair's oldest plan, so the transcript lands next to its
-agenda ([capture.md](capture.md#how-it-works)).
+holds a title and an agenda, and no recording. The next room the pair opens
+records into their oldest plan, so the transcript lands next to its agenda
+([rooms.md](rooms.md#how-it-works)).
 
 - **Title.** Either person renames a lesson, planned or past, with
   `renameLesson`. A title is at most 120 characters. A blank title clears it,
@@ -138,8 +138,8 @@ requests.
 
 - **Clip window.** [`clip.ts`](../apps/web/src/lib/clip.ts) maps a line's
   `startMs` and `endMs` to audio time by subtracting `audioOffsetMs` and adds
-  250 ms (`CLIP_PADDING_MS`) on each side. Meet stamps a caption when its text
-  settles, so the padding keeps word onsets and endings inside the clip.
+  250 ms (`CLIP_PADDING_MS`) on each side. Whisper's word times can clip a soft
+  onset or a trailing sound, so the padding keeps them inside the clip.
 - **Stopping.** [`player.ts`](../apps/web/src/lib/player.ts) pauses at the end
   of a clip from both `timeupdate` and a `requestAnimationFrame` loop, because
   either can be delayed or suspended on its own.
@@ -171,9 +171,8 @@ from one of two sources:
   has none.
 - **The transcript** of the student's lines, or of every line when the student
   has none. The tab uses it when no analysis has run, while the words load, and
-  when they fail to load. The lines are Whisper's once the recording is
-  transcribed ([capture.md](capture.md#how-it-works)), and Meet's captions
-  before that or when transcription fails.
+  when they fail to load. The lines are Whisper's transcript of each person's
+  track ([rooms.md](rooms.md#how-it-works)).
 
 Each sentence of the passage shows:
 
@@ -182,14 +181,15 @@ Each sentence of the passage shows:
   **unclear** (said as written, with an alignment score below
   `UNCLEAR_WORD_SCORE`, 0.35, in the contract);
 - **Play**, which plays the recording over the sentence: from its first to its
-  last heard word, or from the first to the last caption line it was heard in;
+  last heard word, or from the first to the last transcript line it was heard
+  in;
 - **Note**, which opens the composer on the line holding most of the sentence,
   anchored to those words, typed `pronunciation`, with the passage sentence as
   the better wording. The student's retry is scored against that sentence
   ([study-loop.md](study-loop.md));
 - **Show line**, which moves the transcript to that line.
 
-A note anchors where the captions place the sentence, or else on the line
+A note anchors where the transcript places the sentence, or else on the line
 nearest the heard words. A sentence is placed only when at least one of its
 words was heard as written.
 

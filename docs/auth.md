@@ -71,8 +71,9 @@ offers to accept it on the next screen
 `GET /api/me/export` downloads the user's data as a JSON attachment.
 
 A name is trimmed, cannot be empty and holds at most 80 characters
-([`users.ts`](../apps/web/src/server/users.ts)). Captions are matched to people
-by name, so the name should be the one Google Meet shows.
+([`users.ts`](../apps/web/src/server/users.ts)). It is the name the partner sees
+in the room and on each transcript line. The speaker of a line comes from the
+room track it was heard on, not from the name.
 
 Leaving ([`pairing.ts`](../apps/web/src/server/pairing.ts)) clears `partner_id`
 and `recording_consent` on both users and keeps both roles. The pair's planned
@@ -87,14 +88,13 @@ holds no audio.
 
 Deleting needs `confirm` equal to the user's email, ignoring case and
 surrounding spaces; anything else gets 400. Deletion leaves the partner first,
-then deletes the user's cards, retries, practice takes, model recordings and API
-tokens, with their R2 objects. The `users` row stays as a stand-in: its name
-becomes "Former tutor" or "Former student", its email
-`deleted-<id>@deleted.invalid`, its photo and invite code are cleared,
-`deleted_at` is set and the session version is bumped. Lessons stay with the
-partner and show the stand-in name. A lesson whose other member was already
-deleted is deleted whole, with its recordings. The same Google account can sign
-up again as a new user.
+then deletes the user's cards, retries, practice takes and model recordings,
+with their R2 objects. The `users` row stays as a stand-in: its name becomes
+"Former tutor" or "Former student", its email `deleted-<id>@deleted.invalid`,
+its photo and invite code are cleared, `deleted_at` is set and the session
+version is bumped. Lessons stay with the partner and show the stand-in name. A
+lesson whose other member was already deleted is deleted whole, with its
+recordings. The same Google account can sign up again as a new user.
 
 ## Setup pages
 
@@ -102,15 +102,13 @@ A signed-in user without a partner and without lessons sees only the setup
 pages, one question or task each, each at its own address so Back works
 ([`setup/`](../apps/web/src/setup)):
 
-| Page                | Asks or does                                      |
-| ------------------- | ------------------------------------------------- |
-| `/setup`            | Whether the user has an invite code.              |
-| `/setup/code`       | The code, then pairs.                             |
-| `/setup/role`       | Tutor or student, for the user who invites.       |
-| `/setup/invite`     | The invite link and code; moves on once paired.   |
-| `/setup/recording`  | Yes or no to recording, after pairing.            |
-| `/setup/extension`  | Install steps; connects the extension. Skippable. |
-| `/setup/microphone` | Asks the extension for the microphone. Skippable. |
+| Page               | Asks or does                                    |
+| ------------------ | ----------------------------------------------- |
+| `/setup`           | Whether the user has an invite code.            |
+| `/setup/code`      | The code, then pairs.                           |
+| `/setup/role`      | Tutor or student, for the user who invites.     |
+| `/setup/invite`    | The invite link and code; moves on once paired. |
+| `/setup/recording` | Yes or no to recording, after pairing.          |
 
 An address the user is already past resolves to the next page: a user with a
 role asking for `/setup` lands on `/setup/invite`, and a paired user asking for
@@ -126,11 +124,12 @@ stores `"yes"` or `"no"` in `recording_consent`, which is null until the user
 answers. `me` returns the user's answer and the partner's, so each sees whether
 the other said no or has not answered yet.
 
-`POST /api/lessons` ([`lessons.ts`](../apps/web/src/server/lessons.ts)) reads
-both answers at call time and refuses to create a lesson unless both are
-`"yes"`. A "no" from either user stops recording for the pair until that user
-changes it in Settings. The lesson stores `consent_tutor` and `consent_student`,
-so a later answer does not alter an existing lesson.
+Entering a room starts a lesson through `startLesson`
+([`lessons.ts`](../apps/web/src/server/lessons.ts)), which reads both answers at
+call time and refuses unless both are `"yes"`. A "no" from either user stops
+recording for the pair until that user changes it in Settings. The lesson stores
+`consent_tutor` and `consent_student`, so a later answer does not alter an
+existing lesson.
 
 ## Who can read and write what
 
@@ -209,34 +208,6 @@ GET /api/runs/<runId>/words
 A run's words never change, so they are sent with
 `private, max-age=86400, immutable`. They get 404 when the run has no words,
 including after a new recording replaced the one they were heard in.
-
-## API tokens
-
-The extension sends `Authorization: Bearer verbatim_...` instead of the cookie
-([`api-tokens.ts`](../apps/web/src/server/api-tokens.ts)). Five endpoints take a
-token, and they take nothing else:
-
-```text
-POST /api/lessons
-POST /api/lessons/:id/lines
-POST /api/lessons/:id/finish
-PUT  /api/lessons/:id/audio
-POST /api/lessons/:id/abandon-audio
-```
-
-Every other endpoint and every server function that needs a user takes only the
-cookie. A token therefore cannot read a lesson, delete the account or mint
-another token.
-
-The server functions `tokens`, `issueToken` and `revokeToken` manage a user's
-tokens. The secret is shown once, and only its SHA-256 is stored. Each use
-stamps `last_used_at`.
-
-A missing or malformed `Authorization` header gets 401. After five unknown
-tokens from one address within 15 minutes
-([`login-limit.ts`](../apps/web/src/server/login-limit.ts)), that address gets
-429 with `Retry-After` until the window ends. A valid token still works from a
-locked address.
 
 ## Replicate's routes
 

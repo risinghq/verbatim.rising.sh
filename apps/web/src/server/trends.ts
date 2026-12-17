@@ -137,7 +137,7 @@ export async function getTrends(db: Db, user: User): Promise<Trends | null> {
       if (line.speakerId === lesson.studentId) studentWords += count;
       lastEndMs = Math.max(lastEndMs, line.endMs);
     }
-    // The span runs to the last caption, so dead air after the talk does not drag the pace down.
+    // The span runs to the last line, so dead air after the talk does not drag the pace down.
     const spanMs =
       lastEndMs > 0 ? lastEndMs : lesson.endedAt === null ? 0 : lesson.endedAt - lesson.startedAt;
     const byType: Partial<Record<AnnotationType, number>> = {};

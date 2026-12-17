@@ -6,8 +6,8 @@
    OAuth client.
 3. [Architecture](architecture.md): the packages, the request path, the Worker
    modules and the data model.
-4. [Capturing a lesson](capture.md): record a Meet call with the Chrome
-   extension, what each panel state means, and the Chrome Web Store package.
+4. [Lesson rooms](rooms.md): the call a lesson is held in, its per-person
+   recording, and how each track becomes the transcript.
 5. [Sign-in, pairing and access](auth.md): roles, consent, who can read and
    write what, and how recordings are served.
 6. [Reviewing a lesson](lessons.md): planning a lesson, search, the transcript,

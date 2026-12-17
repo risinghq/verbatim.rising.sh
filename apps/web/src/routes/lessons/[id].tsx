@@ -101,8 +101,8 @@ function PlannedLesson(props: { review: Review; reload: () => void }) {
       </PageHeader>
       <TitleEditor review={props.review} reload={props.reload} />
       <p class="notice">
-        Start the extension in your next Meet call and it records into this plan. Until then, both of you can
-        add topics and readings, and record yourselves practising each one.
+        Your next lesson room records into this plan. Until then, both of you can add topics and readings, and
+        record yourselves practising each one.
       </p>
       <AgendaPanel review={props.review} reload={props.reload} />
       <div class="row">
