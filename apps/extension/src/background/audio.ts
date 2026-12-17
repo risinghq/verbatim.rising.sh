@@ -129,6 +129,16 @@ export function discardAudio(): Promise<unknown> {
   });
 }
 
+/** The tab showing the microphone permission page, which closes itself once access is granted. */
+async function findMicPermissionTab() {
+  const [open] = await browser.tabs.query({ url: browser.runtime.getURL(MIC_PERMISSION_URL) });
+  return open;
+}
+
+export async function isMicPermissionPageOpen(): Promise<boolean> {
+  return (await findMicPermissionTab()) !== undefined;
+}
+
 /**
  * Shows the visible page that requests microphone access. A page already open
  * is still waiting on Chrome's prompt, so it is brought forward rather than
@@ -136,7 +146,7 @@ export function discardAudio(): Promise<unknown> {
  */
 export async function openMicPermissionPage(): Promise<void> {
   const url = browser.runtime.getURL(MIC_PERMISSION_URL);
-  const [open] = await browser.tabs.query({ url });
+  const open = await findMicPermissionTab();
   if (open?.id === undefined) {
     await browser.tabs.create({ url });
     return;

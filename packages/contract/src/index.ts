@@ -157,6 +157,8 @@ export type ExtensionStatus =
       /** The account the token was issued to, when the site named it. */
       account: string | null;
       microphone: MicrophoneState;
+      /** The extension's tab that shows Chrome's microphone prompt is open. */
+      microphonePrompt: boolean;
     }
   | { ok: false; error: string };
 

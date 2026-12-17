@@ -70,6 +70,7 @@ function createExtension() {
     installed: () => found() !== null,
     linked: () => found()?.connected === true && found()?.account === me().email,
     microphone: () => found()?.microphone ?? null,
+    prompting: () => found()?.microphonePrompt === true,
   };
 }
 
@@ -190,6 +191,9 @@ export function MicrophonePage() {
             Chrome blocked it. Allow it in the tab that opens, from the icon in its address bar.
           </p>
         </Show>
+        <Show when={extension.prompting() && extension.microphone() !== "denied"}>
+          <p class="notice">Chrome is asking in the Verbatim tab. Answer it there.</p>
+        </Show>
         <ErrorText>{allow.error()}</ErrorText>
         <div class="row wrap">
           <button
@@ -200,10 +204,10 @@ export function MicrophonePage() {
               void allow.run(async () => {
                 const reply = await allowMicrophone();
                 if (!reply.ok) throw new Error(reply.error);
-              })
+              }, extension.check)
             }
           >
-            Allow microphone
+            {extension.prompting() ? "Show Chrome's prompt" : "Allow microphone"}
           </button>
           <a href="/" class="button quiet large">
             Skip for now

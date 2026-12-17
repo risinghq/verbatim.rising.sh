@@ -516,6 +516,7 @@ export function registerBackground(): void {
           connected: connected(auth) !== null,
           account: auth?.account ?? null,
           microphone: await audio.readMicPermission(),
+          microphonePrompt: await audio.isMicPermissionPageOpen(),
         } satisfies ExtensionStatus);
         return;
       }
