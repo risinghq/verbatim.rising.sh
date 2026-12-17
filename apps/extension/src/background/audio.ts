@@ -129,7 +129,18 @@ export function discardAudio(): Promise<unknown> {
   });
 }
 
-/** Opens the visible page that requests microphone access. */
+/**
+ * Shows the visible page that requests microphone access. A page already open
+ * is still waiting on Chrome's prompt, so it is brought forward rather than
+ * opened again.
+ */
 export async function openMicPermissionPage(): Promise<void> {
-  await browser.tabs.create({ url: browser.runtime.getURL(MIC_PERMISSION_URL) });
+  const url = browser.runtime.getURL(MIC_PERMISSION_URL);
+  const [open] = await browser.tabs.query({ url });
+  if (open?.id === undefined) {
+    await browser.tabs.create({ url });
+    return;
+  }
+  await browser.tabs.update(open.id, { active: true });
+  await browser.windows.update(open.windowId, { focused: true });
 }
