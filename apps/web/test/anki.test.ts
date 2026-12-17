@@ -3,11 +3,11 @@ import initSqlJs from "sql.js";
 import sqlWasmModule from "sql.js/dist/sql-wasm-browser.wasm";
 import { describe, expect, it, vi } from "vitest";
 import { cardStage, DAY_MS, formatInterval } from "@verbatim/contract";
-import { packAnkiApkg } from "../src/anki/package";
+import { httpAudioFetcher, packAnkiApkg } from "../src/anki/package";
 import { ankiNoteGuid } from "../src/anki/format";
 import { renameLesson } from "../src/data/lessons";
-import { addNote, deck as readDeck, grade, resetCard } from "../src/data/study";
-import { audioBytes, pair, recordedLesson, signUp } from "./helpers";
+import { addNote, deck as readDeck, grade, removeModelTake, resetCard } from "../src/data/study";
+import { audioBytes, pair, recordedLesson, send, signUp } from "./helpers";
 
 /** Instantiates sql.js inside workerd using the precompiled WASM module. */
 function loadTestSql() {
@@ -43,6 +43,16 @@ async function setupDeck() {
 
   const deck = await student.run(readDeck);
   return { tutor, student, lessonId, pronId, deck };
+}
+
+async function deckWithModelTake() {
+  const { tutor, student, pronId } = await setupDeck();
+  await tutor.send(`/api/annotations/${pronId}/model?durationMs=2000`, {
+    method: "PUT",
+    raw: { body: audioBytes(256), type: "audio/webm;codecs=opus" },
+  });
+  const { cards } = await student.run(readDeck);
+  return { tutor, student, pronId, cards, sql: await loadTestSql() };
 }
 
 describe("deck browser and schedule management", () => {
@@ -110,14 +120,7 @@ describe("Anki .apkg builder", () => {
     const deck = await student.run(readDeck);
 
     const sql = await loadTestSql();
-    const fetchAudio = async (url: string) => {
-      const res = await student.send(url);
-      if (!res.ok) return null;
-      return {
-        bytes: new Uint8Array(await res.arrayBuffer()),
-        contentType: res.headers.get("Content-Type"),
-      };
-    };
+    const fetchAudio = httpAudioFetcher((url) => student.send(url));
 
     const first = await packAnkiApkg(sql, deck.cards, {
       deckName: "English",
@@ -250,17 +253,22 @@ describe("Anki .apkg builder", () => {
     }
   });
 
-  it("stops the export when a recording fails to load", async () => {
-    const { tutor, student, pronId } = await setupDeck();
-    await tutor.send(`/api/annotations/${pronId}/model?durationMs=2000`, {
-      method: "PUT",
-      raw: { body: audioBytes(256), type: "audio/webm;codecs=opus" },
-    });
-    const { cards } = await student.run(readDeck);
-    const sql = await loadTestSql();
+  it("exports a card without its clip when the take was removed after the deck loaded", async () => {
+    const { tutor, student, pronId, cards, sql } = await deckWithModelTake();
+    await tutor.run(removeModelTake, pronId);
 
+    const { audioCount } = await packAnkiApkg(sql, cards, {
+      fetchAudio: httpAudioFetcher((url) => student.send(url)),
+    });
+    expect(audioCount).toBe(0);
+  });
+
+  it("stops the export when a recording fails to load", async () => {
+    const { cards, sql } = await deckWithModelTake();
+
+    // Without the session cookie the Worker answers 401: an expired sign-in mid-export.
     await expect(
-      packAnkiApkg(sql, cards, { fetchAudio: () => Promise.reject(new Error("offline")) }),
-    ).rejects.toThrow("offline");
+      packAnkiApkg(sql, cards, { fetchAudio: httpAudioFetcher((url) => send(url)) }),
+    ).rejects.toThrow("nothing was exported");
   });
 });
