@@ -51,7 +51,8 @@ export function SignIn(props: { invited: boolean }) {
           Continue with Google
         </a>
         <p class="muted small-print">
-          Nothing is recorded until both of you agree. <a href="/privacy">Privacy policy</a>
+          Only the lesson room is recorded, and it tells you before you first enter.{" "}
+          <a href="/privacy">Privacy policy</a>
         </p>
       </section>
     </main>

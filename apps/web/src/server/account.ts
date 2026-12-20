@@ -125,7 +125,6 @@ export async function deleteAccount(db: Db, bucket: R2Bucket, user: User): Promi
         picture: null,
         inviteCode: null,
         partnerId: null,
-        recordingConsent: null,
         deletedAt: Date.now(),
         sessionVersion: sql`${users.sessionVersion} + 1`,
       })

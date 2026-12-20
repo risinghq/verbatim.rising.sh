@@ -27,11 +27,6 @@ export async function setRole(role: (typeof ROLES)[number]) {
   await pairing.setRole(db, user, parse(z.enum(ROLES), role));
 }
 
-export async function setConsent(consent: "yes" | "no") {
-  const { db, user } = await signedIn();
-  await pairing.setRecordingConsent(db, user, parse(z.enum(["yes", "no"]), consent));
-}
-
 export async function createInvite() {
   const { db, user } = await signedIn();
   return { code: await pairing.createInvite(db, user) };

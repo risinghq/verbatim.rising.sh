@@ -19,20 +19,12 @@ export async function pairOf(db: Db, user: User): Promise<{ tutor: User; student
 }
 
 /**
- * Starts a recording with the pair's current consent, which the lesson keeps.
- * The pair's oldest planned lesson becomes the recording, so its agenda carries over.
+ * Starts a recording. The pair's oldest planned lesson becomes the recording,
+ * so its agenda carries over.
  */
 export async function startLesson(db: Db, user: User): Promise<{ id: string }> {
   const { tutor, student } = await pairOf(db, user);
-  if (tutor.recordingConsent !== "yes" || student.recordingConsent !== "yes") {
-    throw new Refused("Recording needs both of you to agree to it on the Verbatim site");
-  }
-  const started = {
-    startedAt: Date.now(),
-    status: "recording",
-    consentTutor: true,
-    consentStudent: true,
-  } as const;
+  const started = { startedAt: Date.now(), status: "recording" } as const;
   const planned = await db
     .select({ id: lessons.id })
     .from(lessons)
@@ -56,7 +48,7 @@ export async function startLesson(db: Db, user: User): Promise<{ id: string }> {
   return { id };
 }
 
-/** A lesson the pair prepares before the call. Recording consent is checked when it starts. */
+/** A lesson the pair prepares before the call. */
 export async function planLesson(db: Db, user: User, title: string | null): Promise<{ id: string }> {
   const { tutor, student } = await pairOf(db, user);
   const id = crypto.randomUUID();
@@ -67,8 +59,6 @@ export async function planLesson(db: Db, user: User, title: string | null): Prom
     title: normalizeTitle(title),
     startedAt: Date.now(),
     status: "planned",
-    consentTutor: false,
-    consentStudent: false,
   });
   return { id };
 }

@@ -75,7 +75,7 @@ the `.tsx` files in `src/routes/`.
 | [`server/`](../apps/web/src/server)         | Feature modules, which run only in the Worker.             |
 | [`review/`](../apps/web/src/review)         | The parts of the lesson page.                              |
 | [`study/`](../apps/web/src/study)           | The deck and Anki panels.                                  |
-| [`setup/`](../apps/web/src/setup)           | Pairing and recording consent for a new account.           |
+| [`setup/`](../apps/web/src/setup)           | Pairing for a new account.                                 |
 | [`anki/`](../apps/web/src/anki)             | Building the Anki package in the browser.                  |
 | [`components/`](../apps/web/src/components) | Sign-in and next steps.                                    |
 | [`lib/`](../apps/web/src/lib)               | Browser helpers: the player, the recorder, text alignment. |
@@ -86,7 +86,7 @@ the `.tsx` files in `src/routes/`.
 | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | [`google.ts`](../apps/web/src/server/google.ts), [`session.ts`](../apps/web/src/server/session.ts), [`users.ts`](../apps/web/src/server/users.ts) | Google sign-in, the session cookie, finding or creating a user.                       |
 | [`context.ts`](../apps/web/src/server/context.ts), [`http.ts`](../apps/web/src/server/http.ts)                                                    | Who is calling, and parsing a request.                                                |
-| [`pairing.ts`](../apps/web/src/server/pairing.ts)                                                                                                 | Role, invite codes, pairing, leaving a partner, consent.                              |
+| [`pairing.ts`](../apps/web/src/server/pairing.ts)                                                                                                 | Role, invite codes, pairing, leaving a partner.                                       |
 | [`account.ts`](../apps/web/src/server/account.ts)                                                                                                 | Exporting and deleting an account.                                                    |
 | [`access.ts`](../apps/web/src/server/access.ts)                                                                                                   | Who may read or write a lesson or card.                                               |
 | [`lessons.ts`](../apps/web/src/server/lessons.ts)                                                                                                 | Planning, renaming and starting a lesson, and its recording.                          |
@@ -122,22 +122,22 @@ users ─┬─ partner_id ─▶ users
                                             └─▶ runs ─▶ suggestions
 ```
 
-| Table            | Holds                                                                                                                                                                                                                                     |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users`          | Google email, an editable name, the Google `picture` address, `role`, `partner_id`, `recording_consent`, a one-time `invite_code`, `session_version`, and `deleted_at` on a deleted account's stand-in.                                   |
-| `lessons`        | One lesson: tutor, student, an optional `title`, times, `status` (`planned` before it records), the room (`meeting_id`, `recording_id`), the recording (`audio_key`, duration, offset) and both consent values as they were at the start. |
-| `lesson_tracks`  | One person's audio track in a room lesson: the speaker, its R2 key and its offset from the lesson start.                                                                                                                                  |
-| `agenda_items`   | A topic or reading on a lesson: `kind`, the topic or reading title, the passage, and `author_id`.                                                                                                                                         |
-| `practice_takes` | A take on an agenda item: its R2 key, duration, `recorded_by`, the reading part it reads, and its OpenPronounce result.                                                                                                                   |
-| `lines`          | One transcript line: text, `start_ms`, `end_ms`, `ord`, and the speaker. Text and `ord` never change.                                                                                                                                     |
-| `annotations`    | A note on a line: `type`, an optional character range, the text, an optional `correction`, `author_id`, `source` (`tutor` or `auto`), and the author's model recording (`model_audio_key`, duration).                                     |
-| `cards`          | SM-2 state for one note, in the student's queue.                                                                                                                                                                                          |
-| `retries`        | A student's take at a flagged phrase: its R2 key and duration.                                                                                                                                                                            |
-| `retry_scores`   | OpenPronounce's result for one take.                                                                                                                                                                                                      |
-| `questions`      | The question bank: topic, difficulty, prompt, tags.                                                                                                                                                                                       |
-| `segments`       | Transcript lines where the student answered one question, with the tutor's rubric.                                                                                                                                                        |
-| `runs`           | One WhisperX analysis of a lesson: status, prediction id, counts, error, `words_key`.                                                                                                                                                     |
-| `suggestions`    | A flagged word waiting for the tutor: note, range, confidence, `status`, and once confirmed the `annotation_id`.                                                                                                                          |
+| Table            | Holds                                                                                                                                                                                                 |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`          | Google email, an editable name, the Google `picture` address, `role`, `partner_id`, `room_notice_at`, a one-time `invite_code`, `session_version`, and `deleted_at` on a deleted account's stand-in.  |
+| `lessons`        | One lesson: tutor, student, an optional `title`, times, `status` (`planned` before it records), the room (`meeting_id`, `recording_id`), the recording (`audio_key`, duration and offset).            |
+| `lesson_tracks`  | One person's audio track in a room lesson: the speaker, its R2 key and its offset from the lesson start.                                                                                              |
+| `agenda_items`   | A topic or reading on a lesson: `kind`, the topic or reading title, the passage, and `author_id`.                                                                                                     |
+| `practice_takes` | A take on an agenda item: its R2 key, duration, `recorded_by`, the reading part it reads, and its OpenPronounce result.                                                                               |
+| `lines`          | One transcript line: text, `start_ms`, `end_ms`, `ord`, and the speaker. Text and `ord` never change.                                                                                                 |
+| `annotations`    | A note on a line: `type`, an optional character range, the text, an optional `correction`, `author_id`, `source` (`tutor` or `auto`), and the author's model recording (`model_audio_key`, duration). |
+| `cards`          | SM-2 state for one note, in the student's queue.                                                                                                                                                      |
+| `retries`        | A student's take at a flagged phrase: its R2 key and duration.                                                                                                                                        |
+| `retry_scores`   | OpenPronounce's result for one take.                                                                                                                                                                  |
+| `questions`      | The question bank: topic, difficulty, prompt, tags.                                                                                                                                                   |
+| `segments`       | Transcript lines where the student answered one question, with the tutor's rubric.                                                                                                                    |
+| `runs`           | One WhisperX analysis of a lesson: status, prediction id, counts, error, `words_key`.                                                                                                                 |
+| `suggestions`    | A flagged word waiting for the tutor: note, range, confidence, `status`, and once confirmed the `annotation_id`.                                                                                      |
 
 Rows hold R2 keys, never URLs. Audio is read only through the routes in
 [auth](auth.md#recording-audio) and [scoring](scoring.md#worker-authorization).

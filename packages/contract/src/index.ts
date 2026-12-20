@@ -113,16 +113,12 @@ export type ScoreStatus = "scoring" | "complete" | "failed";
 /** One word OpenPronounce heard differently from the expected text. */
 export type ScoredWord = { word: string; expected: string; heard: string; confidence: number };
 
-/** A user's answer to recording the pair's lessons; null until they answer. Recording needs both to be "yes". */
-export type RecordingConsent = "yes" | "no";
-
 export type Partner = {
   id: string;
   name: string;
   /** The Google profile photo URL, or null to show initials. */
   picture: string | null;
   role: Role | null;
-  recordingConsent: RecordingConsent | null;
 };
 
 /** Who sent an invite, and the role accepting it gives the viewer. */
@@ -133,7 +129,8 @@ export type Me = {
   name: string;
   email: string;
   role: Role | null;
-  recordingConsent: RecordingConsent | null;
+  /** Whether the person has read that a lesson room records them. Entering a room is their agreement. */
+  seenRoomNotice: boolean;
   inviteCode: string | null;
   partner: Partner | null;
   picture: string | null;

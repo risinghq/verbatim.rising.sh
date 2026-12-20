@@ -9,7 +9,6 @@ export const SETUP = {
   code: "/setup/code",
   role: "/setup/role",
   invite: "/setup/invite",
-  recording: "/setup/recording",
 } as const;
 
 /** How often a page that waits on the partner asks for the account again. */

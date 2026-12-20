@@ -4,7 +4,7 @@ import { createRequestEvent } from "@solidjs/web";
 import { provideRequestEvent } from "@solidjs/web/storage";
 import { vi } from "vitest";
 import type { LessonStatus } from "@verbatim/contract";
-import { acceptInvite, createInvite, setConsent, setRole } from "../src/data/account";
+import { acceptInvite, createInvite, setRole } from "../src/data/account";
 import { Refused } from "../src/server/errors";
 import type { Job } from "../src/server/jobs";
 import { SESSION_COOKIE, sessionCookieValue } from "../src/server/session-cookie";
@@ -106,7 +106,7 @@ export async function signUp(name = `Person ${++people}`): Promise<Client> {
   return clientFor(id, await signIn(id));
 }
 
-/** A tutor and a student paired through an invite, both consenting to recording. */
+/** A tutor and a student paired through an invite. */
 export async function pair(): Promise<{ tutor: Client; student: Client }> {
   const tutor = await signUp("Tina Tutor");
   const student = await signUp("Sam Student");
@@ -114,8 +114,6 @@ export async function pair(): Promise<{ tutor: Client; student: Client }> {
   await student.run(setRole, "student");
   const { code } = await tutor.run(createInvite);
   await student.run(acceptInvite, code);
-  await tutor.run(setConsent, "yes");
-  await student.run(setConsent, "yes");
   return { tutor, student };
 }
 
@@ -187,8 +185,8 @@ export async function seedLesson(
   const now = Date.now();
   await env.DB.prepare(
     `INSERT INTO lessons (id, tutor_id, student_id, started_at, ended_at, status, audio_key, audio_type,
-       audio_duration_ms, consent_tutor, consent_student, recording_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?)`,
+       audio_duration_ms, recording_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       lessonId,

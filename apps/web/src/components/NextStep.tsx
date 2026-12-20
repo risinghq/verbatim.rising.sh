@@ -1,8 +1,7 @@
-import { Match, Show, Switch } from "solid-js";
+import { Match, Switch } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useAccount } from "../lib/account";
-import { createPoll } from "../lib/data";
-import { firstName, PARTNER_POLL_MS, SETUP } from "../setup/shared";
+import { firstName, SETUP } from "../setup/shared";
 
 type Props = {
   hasPlan: boolean;
@@ -13,14 +12,8 @@ type Props = {
 
 /** The one thing that stands between the pair and a recorded lesson, or nothing once they have one. */
 export function NextStep(props: Props) {
-  const { me, reload } = useAccount();
+  const { me } = useAccount();
   const partner = () => firstName(me().partner?.name ?? "your partner");
-  // The partner answers on their own page, so the waiting panel asks again until they say yes.
-  createPoll(reload, () =>
-    me().recordingConsent === "yes" && me().partner && me().partner?.recordingConsent !== "yes"
-      ? PARTNER_POLL_MS
-      : null,
-  );
   const PlanButton = () => (
     <div>
       <button type="button" class="button primary" disabled={props.planning} onClick={() => props.onPlan()}>
@@ -41,50 +34,6 @@ export function NextStep(props: Props) {
               Find a partner
             </a>
           </div>
-        </Panel>
-      </Match>
-      <Match when={me().recordingConsent === null}>
-        <Panel title="Recording is off">
-          <p class="muted">Verbatim records your lessons only after you and {partner()} have both agreed.</p>
-          <div>
-            <a href={SETUP.recording} class="button primary">
-              Agree to recording
-            </a>
-          </div>
-        </Panel>
-      </Match>
-      <Match when={me().recordingConsent === "no"}>
-        <Panel title="You said no to recording">
-          <p class="muted">
-            Verbatim records nothing while either of you says no. {partner()} sees your answer.
-          </p>
-          <div>
-            <a href={SETUP.recording} class="button">
-              Change your answer
-            </a>
-          </div>
-        </Panel>
-      </Match>
-      <Match when={me().partner?.recordingConsent === "no"}>
-        <Panel title={`${partner()} said no to recording`}>
-          <p class="muted">
-            Nothing is recorded until {partner()} changes their answer in Settings.
-            {!props.hasPlan && " You can still plan your lessons."}
-          </p>
-          <Show when={!props.hasPlan}>
-            <PlanButton />
-          </Show>
-        </Panel>
-      </Match>
-      <Match when={me().partner?.recordingConsent !== "yes"}>
-        <Panel title={`Waiting for ${partner()} to agree to recording`}>
-          <p class="muted">
-            {partner()} answers on their own Verbatim page.
-            {!props.hasPlan && " You can plan your first lesson meanwhile."}
-          </p>
-          <Show when={!props.hasPlan}>
-            <PlanButton />
-          </Show>
         </Panel>
       </Match>
       <Match when={!props.hasRecording && !props.hasPlan}>

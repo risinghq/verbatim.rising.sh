@@ -182,7 +182,7 @@ export function AcceptPage(props: { code: string }) {
     accept.run(
       () => acceptInvite(props.code),
       () => {
-        navigate(SETUP.recording, { replace: true });
+        navigate("/", { replace: true });
         reload();
         clearInvite();
       },

@@ -8,8 +8,8 @@
    modules and the data model.
 4. [Lesson rooms](rooms.md): the call a lesson is held in, its per-person
    recording, and how each track becomes the transcript.
-5. [Sign-in, pairing and access](auth.md): roles, consent, who can read and
-   write what, and how recordings are served.
+5. [Sign-in, pairing and access](auth.md): roles, the room notice, who can read
+   and write what, and how recordings are served.
 6. [Reviewing a lesson](lessons.md): planning a lesson, search, the transcript,
    playback, notes and reading review.
 7. [The study loop](study-loop.md): the review queue, SM-2 scheduling, retry

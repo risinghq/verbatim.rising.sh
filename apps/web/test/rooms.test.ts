@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
+import { me } from "../src/data/account";
 import { addAgendaItem, planLesson, removePlan, review } from "../src/data/lessons";
 import { endRoom, enterRoom, startRoomRecording } from "../src/data/rooms";
 import type { Job } from "../src/server/jobs";
@@ -62,13 +63,24 @@ function fakeRealtimeKit(tutor: Client, student: Client, studentJoinsAfterMs: nu
 }
 
 describe("lesson rooms", () => {
+  it("lets a person in the first time only from the notice, and straight in after", async () => {
+    const { tutor, student } = await pair();
+    fakeRealtimeKit(tutor, student, 0);
+
+    expect(await tutor.refused(enterRoom)).toBe(409);
+    expect((await tutor.run(me))?.seenRoomNotice).toBe(false);
+    const entered = await tutor.run(enterRoom, true);
+    expect((await tutor.run(me))?.seenRoomNotice).toBe(true);
+    expect(await tutor.run(enterRoom)).toEqual(entered);
+  });
+
   it("records into the pair's planned lesson, so its agenda carries over", async () => {
     const { tutor, student } = await pair();
     fakeRealtimeKit(tutor, student, 0);
     const { id } = await student.run(planLesson, "Countries");
     await student.run(addAgendaItem, id, { kind: "topic", text: "Where I want to travel" });
 
-    expect((await tutor.run(enterRoom)).lessonId).toBe(id);
+    expect((await tutor.run(enterRoom, true)).lessonId).toBe(id);
     const { lesson, agenda } = await student.run(review, id);
     expect(lesson).toMatchObject({ title: "Countries", status: "recording" });
     expect(agenda.map((item) => item.text)).toEqual(["Where I want to travel"]);
@@ -79,8 +91,8 @@ describe("lesson rooms", () => {
     const { tutor, student } = await pair();
     fakeRealtimeKit(tutor, student, 3000);
 
-    const entered = await tutor.run(enterRoom);
-    expect(await student.run(enterRoom)).toEqual(entered);
+    const entered = await tutor.run(enterRoom, true);
+    expect(await student.run(enterRoom, true)).toEqual(entered);
     await tutor.run(startRoomRecording, entered.lessonId);
     await student.run(startRoomRecording, entered.lessonId);
 
