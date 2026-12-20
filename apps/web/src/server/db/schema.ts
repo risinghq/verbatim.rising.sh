@@ -72,6 +72,8 @@ export const lessons = sqliteTable(
     meetingId: text("meeting_id"),
     /** The RealtimeKit track recording of a room lesson: one audio file per participant. */
     recordingId: text("recording_id"),
+    /** The RealtimeKit composite recording of a room lesson: everyone mixed into one audio file. */
+    mixRecordingId: text("mix_recording_id"),
   },
   (table) => [
     index("lessons_tutor").on(table.tutorId, table.startedAt),

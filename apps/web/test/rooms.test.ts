@@ -26,6 +26,17 @@ function fakeRealtimeKit(tutor: Client, student: Client, studentJoinsAfterMs: nu
     "POST meetings/meeting-1/participants": { token: "join-token" },
     "POST recordings/track": { recording: { id: "recording-1" } },
     "PUT recordings/recording-1": {},
+    "POST recordings": { id: "mix-1", status: "INVOKED" },
+    "PUT recordings/mix-1": {},
+    // The mix starts a moment after the tracks, since it is asked for second.
+    "GET recordings/mix-1": {
+      id: "mix-1",
+      status: "UPLOADED",
+      started_time: at(1200),
+      stopped_time: at(61200),
+      download_url: FILES + "mix.mp4",
+      audio_download_url: FILES + "mix.m4a",
+    },
     "GET recordings/recording-1": {
       id: "recording-1",
       status: "UPLOADED",
@@ -98,7 +109,7 @@ describe("lesson rooms", () => {
 
     const send = vi.spyOn(env.JOBS, "send");
     expect(await student.run(endRoom, entered.lessonId)).toBe("processing");
-    const [collect] = send.mock.calls.map(([body]) => body as Job);
+    const collect = send.mock.calls.map(([body]) => body as Job).find((job) => job.kind === "collect-tracks");
     expect(collect).toEqual({
       kind: "collect-tracks",
       lessonId: entered.lessonId,
@@ -128,5 +139,28 @@ describe("lesson rooms", () => {
       ["I fui home.", "Sam Student", 3200],
       ["Good!", "Tina Tutor", 3400],
     ]);
+  });
+
+  it("plays the room's mixed recording in step with the transcript", async () => {
+    const { tutor, student } = await pair();
+    fakeRealtimeKit(tutor, student, 0);
+    const { lessonId } = await tutor.run(enterRoom, true);
+    await tutor.run(startRoomRecording, lessonId);
+
+    const send = vi.spyOn(env.JOBS, "send");
+    await tutor.run(endRoom, lessonId);
+    const collect = send.mock.calls.map(([body]) => body as Job).find((job) => job.kind === "collect-mix");
+    expect(collect).toEqual({ kind: "collect-mix", lessonId, recordingId: "mix-1" });
+    expect((await tutor.run(review, lessonId)).audio).toBeNull();
+
+    expect(await runJob(collect!)).toMatchObject({ acked: true });
+    expect((await tutor.run(review, lessonId)).audio).toEqual({
+      url: `/api/lessons/${lessonId}/audio`,
+      durationMs: 60_000,
+      offsetMs: 1200,
+    });
+    const audio = await student.send(`/api/lessons/${lessonId}/audio`);
+    expect(audio.status).toBe(200);
+    expect(audio.headers.get("Content-Type")).toBe("audio/mp4");
   });
 });

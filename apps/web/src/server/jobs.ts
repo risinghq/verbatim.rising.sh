@@ -2,7 +2,7 @@ import { connect } from "./db/client";
 import { Unavailable } from "./errors";
 import { scorePractice } from "./practice";
 import { scoreRetry } from "./retries";
-import { collectTracks } from "./rooms";
+import { collectMix, collectTracks } from "./rooms";
 import { cancelPrediction, expireRun, submitRun } from "./scoring";
 import { transcribePiece } from "./transcribe";
 
@@ -14,6 +14,7 @@ export type Job =
   | { kind: "score-retry"; retryId: string }
   | { kind: "score-practice"; takeId: string }
   | { kind: "collect-tracks"; lessonId: string; recordingId: string }
+  | { kind: "collect-mix"; lessonId: string; recordingId: string }
   | {
       kind: "transcribe-piece";
       lessonId: string;
@@ -57,6 +58,8 @@ async function run(env: Env, job: Job, attempts: number): Promise<void> {
       return scorePractice(env, db, job.takeId, final);
     case "collect-tracks":
       return collectTracks(env, db, job.lessonId, job.recordingId, final);
+    case "collect-mix":
+      return collectMix(env, db, job.lessonId, job.recordingId, final);
     case "transcribe-piece":
       return transcribePiece(env, db, job, final);
   }

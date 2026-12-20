@@ -21,7 +21,11 @@ export type Recording = {
   status: RecordingStatus;
   session_id?: string | null;
   started_time?: string | null;
-  download_url?: RecordingLayer[] | { links?: RecordingLayer[] } | null;
+  stopped_time?: string | null;
+  /** A track recording's files. A composite recording puts one URL string here. */
+  download_url?: RecordingLayer[] | { links?: RecordingLayer[] } | string | null;
+  /** A composite recording's audio file. */
+  audio_download_url?: string | null;
 };
 
 /**
@@ -71,6 +75,21 @@ export async function startTrackRecording(env: Env, meetingId: string): Promise<
   return data.recording.id;
 }
 
+/**
+ * Records everyone mixed into one AAC file, for playback and scoring. It runs
+ * beside the track recording, so the meeting allows more than one. Unlike the
+ * track recording, it can start before anyone has joined.
+ */
+export async function startMixRecording(env: Env, meetingId: string): Promise<string> {
+  const data = await call<{ id: string }>(env, "POST", "recordings", {
+    meeting_id: meetingId,
+    audio_config: { codec: "AAC", channel: "mono", export_file: true },
+    video_config: { export_file: false },
+    allow_multiple_recordings: true,
+  });
+  return data.id;
+}
+
 export async function stopRecording(env: Env, recordingId: string): Promise<void> {
   await call(env, "PUT", `recordings/${recordingId}`, { action: "stop" });
 }
@@ -89,6 +108,7 @@ export type TrackFile = { name: string; url: string; peerId: string | null; user
  */
 export function audioTracks(recording: Recording): TrackFile[] {
   const links = recording.download_url;
+  if (typeof links === "string") return [];
   const layers = Array.isArray(links) ? links : (links?.links ?? []);
   return layers
     .flatMap((layer) => Object.entries(layer.download_urls ?? {}))
