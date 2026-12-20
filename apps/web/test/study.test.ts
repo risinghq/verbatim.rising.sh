@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { MAX_SCORED_TEXT_LENGTH, readingParts, type Grade } from "@verbatim/contract";
 import { addAgendaItem, planLesson, removePlan, removePractice, review, trends } from "../src/data/lessons";
 import { addNote, editNote, grade, queue, removeModelTake, removeNote } from "../src/data/study";
-import { audioBytes, pair, recordedLesson, runJob, type Client } from "./helpers";
+import { audioBytes, pair, recordedLesson, runJob, seedLesson, type Client } from "./helpers";
 
 const DAY = 86_400_000;
 
@@ -279,6 +279,23 @@ describe("trends", () => {
         types: ["pronunciation"],
       }),
     ]);
+  });
+
+  it("tags each line's language and counts the student's share of English words", async () => {
+    const { tutor, student } = await pair();
+    const { lessonId } = await seedLesson(tutor, student, {
+      status: "ready",
+      lines: [
+        { text: "¿Cómo se dice biblioteca?", speaker: tutor, startMs: 0, endMs: 1000 },
+        { text: "I went to the library yesterday.", speaker: student, startMs: 1000, endMs: 2000 },
+        { text: "Creo que fue el martes.", speaker: student, startMs: 2000, endMs: 3000 },
+        { text: "Library.", speaker: student, startMs: 3000, endMs: 4000 },
+      ],
+    });
+    const { lines } = await tutor.run(review, lessonId);
+    expect(lines.map((line) => line.language)).toEqual(["es", "en", "es", null]);
+    const [lesson] = (await tutor.run(trends))!.lessons;
+    expect(lesson!.studentEnglishShare).toBeCloseTo(6 / 11);
   });
 });
 

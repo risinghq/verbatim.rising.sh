@@ -155,6 +155,10 @@ reads every transcript line and note of the pair's lessons and writes nothing.
   start to the end of the last line (its `endMs`). A lesson with no lines has no
   rate and shows `—`.
 - **Filler rate.** `filler` notes per 100 transcribed words.
+- **In English.** The share of the student's words spoken on English lines, out
+  of the words on lines whose language can be told
+  ([Line language](lessons.md#line-language)). A lesson with no such line shows
+  `–`.
 - **Recurring words and sounds.** Notes grouped by what they flag, shown only
   when a term appears more than once. A note anchored to a range names the
   underlined words. A line-level note contributes the spans it quotes (`'th'`,

@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, ne, or } from "drizzle-orm";
 import type { AnnotationType, LessonTrend, RecurringTerm, TermOccurrence, Trends } from "@verbatim/contract";
 import type { Db } from "./db/client";
 import { annotations, lessons, lines, users } from "./db/schema";
+import { lineLanguage } from "./language";
 import type { User } from "./users";
 
 /** Terms shown in the recurring list, most frequent first. */
@@ -130,11 +131,18 @@ export async function getTrends(db: Db, user: User): Promise<Trends | null> {
     const notes = annotationRows.filter((annotation) => annotation.lessonId === lesson.id);
     let totalWords = 0;
     let studentWords = 0;
+    let studentTold = 0;
+    let studentEnglish = 0;
     let lastEndMs = 0;
     for (const line of own) {
       const count = wordCount(line.text);
       totalWords += count;
-      if (line.speakerId === lesson.studentId) studentWords += count;
+      if (line.speakerId === lesson.studentId) {
+        studentWords += count;
+        const language = lineLanguage(line.text);
+        if (language !== null) studentTold += count;
+        if (language === "en") studentEnglish += count;
+      }
       lastEndMs = Math.max(lastEndMs, line.endMs);
     }
     // The span runs to the last line, so dead air after the talk does not drag the pace down.
@@ -151,6 +159,7 @@ export async function getTrends(db: Db, user: User): Promise<Trends | null> {
       lineCount: own.length,
       totalWords,
       studentWords,
+      studentEnglishShare: studentTold > 0 ? studentEnglish / studentTold : null,
       wordsPerMinute: spanMs > 0 && totalWords > 0 ? (totalWords / spanMs) * 60_000 : null,
       annotationCount: notes.length,
       annotationsByType: byType,

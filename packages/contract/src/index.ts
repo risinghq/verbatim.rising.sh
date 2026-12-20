@@ -192,6 +192,9 @@ export type HeardWord = { word: string; startMs: number; endMs: number; score: n
 /** The tutor's recording of how to say a noted line. */
 export type ModelTake = { url: string; durationMs: number };
 
+/** The two languages a lesson switches between. */
+export type Language = "es" | "en";
+
 export type LineView = {
   id: string;
   speakerId: string | null;
@@ -201,6 +204,8 @@ export type LineView = {
   startMs: number;
   endMs: number;
   order: number;
+  /** Null when the line's words do not tell. */
+  language: Language | null;
 };
 
 export type AnnotationView = {
@@ -388,6 +393,8 @@ export type LessonTrend = {
   lineCount: number;
   totalWords: number;
   studentWords: number;
+  /** The share of the student's words in English lines, 0 to 1. Null with no telling line. */
+  studentEnglishShare: number | null;
   wordsPerMinute: number | null;
   annotationCount: number;
   annotationsByType: Partial<Record<AnnotationType, number>>;
