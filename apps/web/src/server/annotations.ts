@@ -1,8 +1,11 @@
 import { eq, inArray } from "drizzle-orm";
 import {
+  formatSyllables,
   MAX_CORRECTION_LENGTH,
   MAX_MODEL_TAKE_MS,
+  MAX_SYLLABLES_LENGTH,
   newCardState,
+  parseSyllables,
   type AnnotationSource,
   type AnnotationType,
   type ModelTake,
@@ -33,6 +36,19 @@ export function normalizeCorrection(correction: string | null | undefined): stri
     throw new Refused(`A correction cannot be longer than ${MAX_CORRECTION_LENGTH} characters`);
   }
   return trimmed;
+}
+
+/** Blank means no syllables. Only a pronunciation note stresses a syllable, so other types refuse them. */
+export function normalizeSyllables(value: string | null | undefined, type: AnnotationType): string | null {
+  const syllables = parseSyllables(value ?? "");
+  if (syllables.parts.length === 0) return null;
+  if (type !== "pronunciation") throw new Refused("Only a pronunciation note can mark syllables");
+  if (syllables.parts.length < 2) throw new Refused("Split the words into at least two syllables");
+  const stored = formatSyllables(syllables);
+  if (stored.length > MAX_SYLLABLES_LENGTH) {
+    throw new Refused(`Syllables cannot be longer than ${MAX_SYLLABLES_LENGTH} characters`);
+  }
+  return stored;
 }
 
 export type Range = { charStart: number | null; charEnd: number | null };
@@ -69,6 +85,7 @@ export type NewAnnotation = {
   type: AnnotationType;
   note: string;
   correction?: string | null;
+  syllables?: string | null;
   range: Range;
   authorId: string;
   source: AnnotationSource;
@@ -90,6 +107,7 @@ export function insertAnnotation(db: Db, input: NewAnnotation, now: number) {
         type: input.type,
         note: input.note,
         correction: input.correction ?? null,
+        syllables: input.syllables ?? null,
         ...input.range,
         authorId: input.authorId,
         source: input.source,
@@ -111,6 +129,7 @@ export type AnnotationInput = {
   type: AnnotationType;
   note: string;
   correction?: string | null;
+  syllables?: string | null;
   charStart?: number | null;
   charEnd?: number | null;
 };
@@ -131,6 +150,7 @@ export async function createAnnotation(
       type: input.type,
       note: normalizeNote(input.note),
       correction: normalizeCorrection(input.correction),
+      syllables: normalizeSyllables(input.syllables, input.type),
       range: normalizeRange(line.text, input.charStart, input.charEnd),
       authorId: user.id,
       source: "tutor",
@@ -150,18 +170,29 @@ async function authoredAnnotation(db: Db, user: User, annotationId: string) {
   return annotation;
 }
 
-/** Changes a note's type, text or correction. Its anchor never moves. */
+/**
+ * Changes a note's type, text, correction or syllables. Its anchor never moves.
+ * A note that stops being about pronunciation drops its syllables.
+ */
 export async function updateAnnotation(
   db: Db,
   user: User,
   annotationId: string,
-  patch: { type?: AnnotationType; note?: string; correction?: string | null },
+  patch: { type?: AnnotationType; note?: string; correction?: string | null; syllables?: string | null },
 ): Promise<void> {
   const annotation = await authoredAnnotation(db, user, annotationId);
+  const type = patch.type ?? annotation.type;
+  const syllables =
+    patch.syllables !== undefined
+      ? normalizeSyllables(patch.syllables, type)
+      : type !== "pronunciation" && annotation.syllables !== null
+        ? null
+        : undefined;
   const changes = {
     ...(patch.type === undefined ? {} : { type: patch.type }),
     ...(patch.note === undefined ? {} : { note: normalizeNote(patch.note) }),
     ...(patch.correction === undefined ? {} : { correction: normalizeCorrection(patch.correction) }),
+    ...(syllables === undefined ? {} : { syllables }),
   };
   if (Object.keys(changes).length === 0) return;
   await db.update(annotations).set(changes).where(eq(annotations.id, annotation.id));

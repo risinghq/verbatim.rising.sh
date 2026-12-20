@@ -89,6 +89,35 @@ export function readingParts(body: string): string[] {
 export const takesRetry = (note: { type: AnnotationType; correction: string | null }) =>
   RETRY_TYPES.includes(note.type) || note.correction !== null;
 
+/** A pronunciation note can split its words into syllables and stress one of them. */
+export type Syllables = { parts: string[]; stress: number | null };
+
+export const MAX_SYLLABLES_LENGTH = 80;
+
+const STRESS_MARK = "ˈ";
+const LEADING_STRESS = /^[ˈ'’]+/u;
+
+/**
+ * Reads syllables as a tutor types them ("li-'brar-y") or as they are stored
+ * ("li·ˈbrar·y"): "-", "·", "." and spaces split parts, and a leading "ˈ" or
+ * apostrophe marks the stress. Only the first stressed part counts.
+ */
+export function parseSyllables(text: string): Syllables {
+  const parts: string[] = [];
+  let stress: number | null = null;
+  for (const raw of text.split(/[-·.\s]+/u)) {
+    const part = raw.replace(LEADING_STRESS, "");
+    if (part === "") continue;
+    if (stress === null && part !== raw) stress = parts.length;
+    parts.push(part);
+  }
+  return { parts, stress };
+}
+
+/** The stored form joins parts with "·"; the input field joins them with "-". */
+export const formatSyllables = ({ parts, stress }: Syllables, joiner = "·") =>
+  parts.map((part, index) => (index === stress ? STRESS_MARK + part : part)).join(joiner);
+
 export const TOPICS = ["algorithms", "system-design", "behavioral", "fundamentals"] as const;
 export type Topic = (typeof TOPICS)[number];
 
@@ -161,6 +190,7 @@ export type AccountExport = {
       type: AnnotationType;
       note: string;
       correction: string | null;
+      syllables: string | null;
       author: string;
       createdAt: number;
     }[];
@@ -215,6 +245,8 @@ export type AnnotationView = {
   note: string;
   /** The wording the student should have said instead of the noted words. */
   correction: string | null;
+  /** A pronunciation note's syllables in the stored form of `formatSyllables`. */
+  syllables: string | null;
   charStart: number | null;
   charEnd: number | null;
   authorId: string;
@@ -360,6 +392,7 @@ export type DeckCard = {
     type: AnnotationType;
     note: string;
     correction: string | null;
+    syllables: string | null;
     charStart: number | null;
     charEnd: number | null;
     authorName: string | null;

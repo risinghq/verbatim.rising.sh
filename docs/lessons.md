@@ -125,6 +125,13 @@ A note has one of six types, each with its own highlight colour:
   ([`Correction.tsx`](../apps/web/src/review/Correction.tsx),
   [`wordDiff.ts`](../apps/web/src/lib/wordDiff.ts)). A retry of a note with a
   correction is scored against it; see [study-loop.md](study-loop.md).
+- **Syllables.** A pronunciation note can split its words into syllables, typed
+  with dashes (`li-brar-y`). Tapping a syllable chip marks it stressed. The
+  server stores the parts joined by `·` with `ˈ` before the stressed part
+  (`li·ˈbrar·y`), in a column of its own so the correction stays the scoring
+  target. Changing the note to another type clears them. The notes panel, the
+  deck, the card back and the Anki export show the stressed syllable in the note
+  type's colour ([`Syllables.tsx`](../apps/web/src/review/Syllables.tsx)).
 - **Model recording.** Under a note, its author can click **Record how to say
   it** and record the words as they should sound, up to 30 seconds. After a
   preview, **Keep recording** saves it, **Record again** replaces it and

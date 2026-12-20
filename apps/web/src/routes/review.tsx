@@ -19,6 +19,7 @@ import { createKeys } from "../lib/keys";
 import { CARD_PROMPTS, CARD_STAGE, GRADES, NOTE_TYPES } from "../lib/labels";
 import { createPlayer } from "../lib/player";
 import { ModelPlayer } from "../review/ModelTake";
+import { SyllableMarks } from "../review/Syllables";
 import { isScoring, TakeRecorder, TakeRow } from "../review/Takes";
 import { AnkiPanel } from "../study/AnkiPanel";
 import { DeckPanel } from "../study/DeckPanel";
@@ -364,6 +365,13 @@ function CardView(props: {
         }
       >
         <div class="stack card-back">
+          <Show when={note().syllables}>
+            {(syllables) => (
+              <p class="card-correction">
+                <SyllableMarks value={syllables()} tone={type().tone} />
+              </p>
+            )}
+          </Show>
           <Show when={note().correction}>
             {(correction) => (
               <p class="card-correction">

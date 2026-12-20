@@ -15,6 +15,7 @@ import { selectedLineIds, selectionWithin, splitByRanges, trimRange, type TextRa
 import { Badge, ErrorText } from "../ui";
 import { CorrectionField, notedText, proposedWording } from "./Correction";
 import type { Span } from "./InterviewPanel";
+import { SyllablesField } from "./Syllables";
 
 /** The line a note is being written for, and the words it covers; null covers the whole line. */
 export type Composer = {
@@ -251,9 +252,13 @@ function NoteComposer(props: {
   const [type, setType] = createSignal<AnnotationType>(() => props.composer.type ?? "pronunciation");
   const [note, setNote] = createSignal("");
   const [wording, setWording] = createSignal(() => props.composer.correction ?? noted());
+  const [syllables, setSyllables] = createSignal("");
   const saving = createTask();
   let noteField!: HTMLTextAreaElement;
-  onSettled(() => noteField.focus());
+  // A focused field on a phone opens the keyboard over the line being noted.
+  onSettled(() => {
+    if (matchMedia("(pointer: fine)").matches) noteField.focus();
+  });
 
   const save = () => {
     const { range } = props.composer;
@@ -262,6 +267,7 @@ function NoteComposer(props: {
       type: type(),
       note: note().trim(),
       correction: proposedWording(wording(), noted()),
+      syllables: type() === "pronunciation" ? syllables() : null,
       ...(range ? { charStart: range.start, charEnd: range.end } : {}),
     };
     void saving.run(
@@ -311,6 +317,9 @@ function NoteComposer(props: {
           if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) save();
         }}
       />
+      <Show when={type() === "pronunciation"}>
+        <SyllablesField value={syllables()} tone={NOTE_TYPES.pronunciation.tone} onInput={setSyllables} />
+      </Show>
       <CorrectionField noted={noted()} value={wording()} onInput={setWording} />
       <ErrorText>{saving.error()}</ErrorText>
       <div class="row">

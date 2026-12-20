@@ -189,6 +189,7 @@ export async function exportAccount(db: Db, user: User): Promise<AccountExport> 
         type: annotations.type,
         note: annotations.note,
         correction: annotations.correction,
+        syllables: annotations.syllables,
         author: users.name,
         createdAt: annotations.createdAt,
       })

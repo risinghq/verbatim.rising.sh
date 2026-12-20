@@ -115,6 +115,7 @@ async function selectDeckCards(db: Db, where: SQL): Promise<DeckCard[]> {
       type: annotation.type,
       note: annotation.note,
       correction: annotation.correction,
+      syllables: annotation.syllables,
       charStart: annotation.charStart,
       charEnd: annotation.charEnd,
       authorName,

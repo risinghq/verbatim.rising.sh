@@ -226,7 +226,8 @@
     color: var(--inverse-text);
   }
 
-  .chip[aria-checked="true"][data-tone] {
+  .chip[aria-checked="true"][data-tone],
+  .chip[aria-pressed="true"][data-tone] {
     border-color: transparent;
     background: var(--tone-bg);
     color: var(--tone-text);
@@ -779,6 +780,15 @@
 
   mark[data-tone] {
     background: var(--tone-bg);
+  }
+
+  .syllable-dot {
+    padding-inline: 0.15em;
+    color: var(--text-muted);
+  }
+
+  .syllable-stress {
+    color: var(--tone-text);
   }
 
   mark.suggested {

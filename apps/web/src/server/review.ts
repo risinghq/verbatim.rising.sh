@@ -73,6 +73,7 @@ export async function getReview(db: Db, user: User, lessonId: string): Promise<R
       type: annotation.type,
       note: annotation.note,
       correction: annotation.correction,
+      syllables: annotation.syllables,
       charStart: annotation.charStart,
       charEnd: annotation.charEnd,
       authorId: annotation.authorId,
