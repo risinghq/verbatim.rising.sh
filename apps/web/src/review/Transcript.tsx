@@ -14,6 +14,7 @@ import type { Player } from "../lib/player";
 import { selectedLineIds, selectionWithin, splitByRanges, trimRange, type TextRange } from "../lib/textRange";
 import { Badge, ErrorText } from "../ui";
 import { CorrectionField, notedText, proposedWording } from "./Correction";
+import { Ink } from "./Ink";
 import type { Span } from "./InterviewPanel";
 import { SyllablesField } from "./Syllables";
 
@@ -76,18 +77,20 @@ export function Transcript(props: TranscriptProps) {
 
   return (
     <Show when={props.review.lines.length > 0} fallback={<p class="muted">No lines yet.</p>}>
-      <div class="transcript" onMouseUp={select}>
-        <For each={props.review.lines} keyed={(line) => line.id}>
-          {(line, index) => (
-            <TranscriptLine
-              {...props}
-              line={line()}
-              index={index()}
-              switchesTo={switches().get(line().id) ?? null}
-            />
-          )}
-        </For>
-      </div>
+      <Ink review={props.review} reload={props.reload}>
+        <div class="transcript" onMouseUp={select}>
+          <For each={props.review.lines} keyed={(line) => line.id}>
+            {(line, index) => (
+              <TranscriptLine
+                {...props}
+                line={line()}
+                index={index()}
+                switchesTo={switches().get(line().id) ?? null}
+              />
+            )}
+          </For>
+        </div>
+      </Ink>
     </Show>
   );
 }
