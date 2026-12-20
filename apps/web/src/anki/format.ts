@@ -1,4 +1,4 @@
-import type { DeckCard } from "@verbatim/contract";
+import { parseSyllables, type DeckCard } from "@verbatim/contract";
 import { CARD_PROMPTS, NOTE_TYPES } from "../lib/labels";
 
 export const DEFAULT_ANKI_DECK = "Verbatim";
@@ -72,6 +72,13 @@ function formatLineHtml(text: string, charStart: number | null, charEnd: number 
   return `${before}<mark class="vbm-mark">${target}</mark>${after}`;
 }
 
+function syllablesHtml(stored: string): string {
+  const { parts, stress } = parseSyllables(stored);
+  return parts
+    .map((part, index) => (index === stress ? `<b>${escapeHtml(part)}</b>` : escapeHtml(part)))
+    .join(`<span class="vbm-dot">·</span>`);
+}
+
 function inlineHtml(text: string): string {
   return escapeHtml(text).replaceAll(/\r?\n/gu, "<br>");
 }
@@ -92,6 +99,9 @@ export function formatAnkiNote(
   ].join("");
 
   const backParts: string[] = [];
+  if (card.annotation.syllables) {
+    backParts.push(`<div class="vbm-syllables">${syllablesHtml(card.annotation.syllables)}</div>`);
+  }
   if (card.annotation.correction) {
     backParts.push(
       `<div class="vbm-correction"><strong>Say:</strong> &ldquo;${inlineHtml(card.annotation.correction)}&rdquo;</div>`,
@@ -170,6 +180,20 @@ export const ANKI_CARD_CSS = `.card {
 .vbm-prompt {
   font-size: 13px;
   color: #6b7280;
+}
+.vbm-syllables {
+  margin-top: 12px;
+  font-size: 20px;
+}
+.vbm-syllables b {
+  color: #6b21a8;
+}
+.nightMode .vbm-syllables b {
+  color: #d8b4fe;
+}
+.vbm-dot {
+  padding: 0 2px;
+  color: #9ca3af;
 }
 .vbm-correction {
   margin-top: 12px;

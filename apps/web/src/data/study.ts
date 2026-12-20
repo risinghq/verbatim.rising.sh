@@ -13,6 +13,7 @@ const note = z.object({
   type,
   note: z.string(),
   correction: z.string().nullable().optional(),
+  syllables: z.string().nullable().optional(),
   charStart: z.number().int().nullable().optional(),
   charEnd: z.number().int().nullable().optional(),
 });
@@ -20,6 +21,7 @@ const notePatch = z.object({
   type: type.optional(),
   note: z.string().optional(),
   correction: z.string().nullable().optional(),
+  syllables: z.string().nullable().optional(),
 });
 
 export async function addNote(lessonId: string, input: z.input<typeof note>) {

@@ -60,6 +60,26 @@ describe("notes", () => {
       }),
     ]);
   });
+
+  it("marks syllables only on pronunciation notes", async () => {
+    const { tutor, student, lessonId, lineIds, annotationId } = await notedLesson();
+    expect(
+      await tutor.refused(addNote, lessonId, {
+        lineId: lineIds[1]!,
+        type: "grammar",
+        note: "x",
+        syllables: "a-b",
+      }),
+    ).toBe(400);
+    expect(await tutor.refused(editNote, annotationId, { syllables: "library" })).toBe(400);
+
+    await tutor.run(editNote, annotationId, { syllables: " li - 'brar - y " });
+    expect((await student.run(review, lessonId)).annotations[0]!.syllables).toBe("li·ˈbrar·y");
+    expect((await dueCards(student))[0]!.annotation.syllables).toBe("li·ˈbrar·y");
+
+    await tutor.run(editNote, annotationId, { type: "grammar" });
+    expect((await student.run(review, lessonId)).annotations[0]!.syllables).toBeNull();
+  });
 });
 
 describe("review schedule", () => {

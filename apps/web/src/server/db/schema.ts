@@ -155,6 +155,8 @@ export const annotations = sqliteTable(
     note: text().notNull(),
     /** The wording the student should have said instead of the noted words. */
     correction: text(),
+    /** A pronunciation note's syllables in the contract's stored form, such as "li·ˈbrar·y". */
+    syllables: text(),
     /** Both null for a note on the whole line. */
     charStart: integer("char_start"),
     charEnd: integer("char_end"),

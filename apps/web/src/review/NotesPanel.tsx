@@ -3,7 +3,9 @@ import {
   ANNOTATION_TYPES,
   type AnnotationType,
   type AnnotationView,
+  formatSyllables,
   type LineView,
+  parseSyllables,
   type Review,
 } from "@verbatim/contract";
 import { deck, editNote, removeNote } from "../data/study";
@@ -13,6 +15,7 @@ import { NOTE_TYPES } from "../lib/labels";
 import { Badge, Empty, ErrorText, MarkedLine } from "../ui";
 import { CorrectionField, noteRange, notedText, proposedWording, WordDiff } from "./Correction";
 import { ModelPlayer, ModelTakeActions } from "./ModelTake";
+import { SyllableMarks, SyllablesField } from "./Syllables";
 
 export function NotesPanel(props: { review: Review; onJump: (lineId: string) => void; reload: () => void }) {
   const lines = createMemo(() => new Map(props.review.lines.map((line) => [line.id, line])));
@@ -129,6 +132,14 @@ function NoteRow(props: {
         when={editing()}
         fallback={
           <>
+            <Show when={props.note.syllables}>
+              {(syllables) => (
+                <p>
+                  <span class="muted">Syllables: </span>
+                  <SyllableMarks value={syllables()} tone={label().tone} />
+                </p>
+              )}
+            </Show>
             <Show when={props.note.correction}>
               {(correction) => (
                 <p>
@@ -184,6 +195,9 @@ function NoteForm(props: {
   const [type, setType] = createSignal<AnnotationType>(() => props.note.type);
   const [text, setText] = createSignal(() => props.note.note);
   const [wording, setWording] = createSignal(() => props.note.correction ?? noted());
+  const [syllables, setSyllables] = createSignal(() =>
+    props.note.syllables ? formatSyllables(parseSyllables(props.note.syllables), "-") : "",
+  );
   const saving = createTask();
   const save = () =>
     saving.run(
@@ -191,6 +205,7 @@ function NoteForm(props: {
         editNote(props.note.id, {
           type: type(),
           note: text().trim(),
+          syllables: type() === "pronunciation" ? syllables() : null,
           ...(props.line ? { correction: proposedWording(wording(), noted()) } : {}),
         }),
       props.onSaved,
@@ -214,6 +229,9 @@ function NoteForm(props: {
           value={text()}
           onInput={(event) => setText(event.currentTarget.value)}
         />
+        <Show when={type() === "pronunciation"}>
+          <SyllablesField value={syllables()} tone={NOTE_TYPES.pronunciation.tone} onInput={setSyllables} />
+        </Show>
         <Show when={props.line}>
           <CorrectionField noted={noted()} value={wording()} onInput={setWording} />
         </Show>

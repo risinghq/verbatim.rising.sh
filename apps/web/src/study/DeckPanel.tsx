@@ -11,6 +11,7 @@ import { resetCard } from "../data/study";
 import { createTask } from "../lib/data";
 import { formatDate, formatDueIn } from "../lib/format";
 import { CARD_STAGE, NOTE_TYPES } from "../lib/labels";
+import { SyllableMarks } from "../review/Syllables";
 import { Badge, Empty, ErrorText, MarkedLine } from "../ui";
 
 type StatusFilter = "all" | "due" | "upcoming" | "new" | "mature";
@@ -186,6 +187,13 @@ function DeckRow(props: { card: DeckCard; now: number; resetting: boolean; onRes
         <p class="deck-line">
           <MarkedLine text={props.card.line.text} start={note().charStart} end={note().charEnd} />
         </p>
+        <Show when={note().syllables}>
+          {(syllables) => (
+            <p class="small-print">
+              <SyllableMarks value={syllables()} tone={type().tone} />
+            </p>
+          )}
+        </Show>
         <Show when={note().correction}>
           {(correction) => (
             <p class="small-print">
