@@ -88,6 +88,19 @@ In the composer, `Ctrl+Enter` saves and `Escape` closes. The shortcuts are
 ignored while typing in a field and when a modifier key is held
 ([`keys.ts`](../apps/web/src/lib/keys.ts)).
 
+### Line language
+
+A lesson switches between Spanish and English. Whisper transcribes a whole
+lesson under one language setting, so it cannot say which line switched.
+[`language.ts`](../apps/web/src/server/language.ts) judges each line when the
+review is read. It counts common words that belong to one language only, and
+counts a word with any of `áéíóúñ¿¡` as Spanish. The language with more words
+wins. A tie, or a line with no telling word, has no language. Nothing is stored,
+so a better detector can replace it without a migration.
+
+The transcript shows `EN` or `ES` on the line where the talk changes language,
+not on every line.
+
 ## Notes
 
 A note has one of six types, each with its own highlight colour:

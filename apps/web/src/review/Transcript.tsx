@@ -1,5 +1,11 @@
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
-import { ANNOTATION_TYPES, type AnnotationType, type LineView, type Review } from "@verbatim/contract";
+import {
+  ANNOTATION_TYPES,
+  type AnnotationType,
+  type Language,
+  type LineView,
+  type Review,
+} from "@verbatim/contract";
 import { addNote } from "../data/study";
 import { createTask } from "../lib/data";
 import { formatClock } from "../lib/format";
@@ -55,11 +61,30 @@ export function Transcript(props: TranscriptProps) {
     }
   };
 
+  // A line is tagged where the talk changes language, so a run of English stands out.
+  const switches = createMemo(() => {
+    const tagged = new Map<string, Language>();
+    let spoken: Language | null = null;
+    for (const line of props.review.lines) {
+      if (line.language === null || line.language === spoken) continue;
+      tagged.set(line.id, line.language);
+      spoken = line.language;
+    }
+    return tagged;
+  });
+
   return (
     <Show when={props.review.lines.length > 0} fallback={<p class="muted">No lines yet.</p>}>
       <div class="transcript" onMouseUp={select}>
         <For each={props.review.lines} keyed={(line) => line.id}>
-          {(line, index) => <TranscriptLine {...props} line={line()} index={index()} />}
+          {(line, index) => (
+            <TranscriptLine
+              {...props}
+              line={line()}
+              index={index()}
+              switchesTo={switches().get(line().id) ?? null}
+            />
+          )}
         </For>
       </div>
     </Show>
@@ -72,7 +97,11 @@ const sameComposer = (a: Composer | null, b: Composer | null) =>
   a?.range?.end === b?.range?.end &&
   a?.correction === b?.correction;
 
-function TranscriptLine(props: TranscriptProps & { line: LineView; index: number }) {
+const LANGUAGE_NAMES: Record<Language, string> = { en: "English", es: "Spanish" };
+
+function TranscriptLine(
+  props: TranscriptProps & { line: LineView; index: number; switchesTo: Language | null },
+) {
   const [row, setRow] = createSignal<HTMLElement>();
   const isCurrent = () => props.index === props.current;
   const previous = () => props.review.lines[props.index - 1];
@@ -121,6 +150,13 @@ function TranscriptLine(props: TranscriptProps & { line: LineView; index: number
         </button>
         <LineText review={props.review} line={props.line} />
         <span class="line-tools">
+          <Show when={props.switchesTo}>
+            {(language) => (
+              <span class="badge line-language" title={`Switches to ${LANGUAGE_NAMES[language()]}`}>
+                {language().toUpperCase()}
+              </span>
+            )}
+          </Show>
           <For each={lineNotes()} keyed={(note) => note.id}>
             {(note) => (
               <Badge tone={NOTE_TYPES[note().type].tone} title={note().note || undefined}>

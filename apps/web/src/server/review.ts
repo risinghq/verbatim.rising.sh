@@ -5,6 +5,7 @@ import { agendaOf } from "./agenda";
 import { modelTake } from "./annotations";
 import { lessonAudio } from "./cards";
 import type { Db } from "./db/client";
+import { lineLanguage } from "./language";
 import { heardWordsUrl } from "./scoring";
 import { annotations, lines, questions, runs, segments, suggestions, users } from "./db/schema";
 import type { User } from "./users";
@@ -64,6 +65,7 @@ export async function getReview(db: Db, user: User, lessonId: string): Promise<R
       startMs: line.startMs,
       endMs: line.endMs,
       order: line.ord,
+      language: lineLanguage(line.text),
     })),
     annotations: annotationRows.map(({ annotation, authorName }): AnnotationView => ({
       id: annotation.id,

@@ -79,6 +79,9 @@ function LessonTable(props: { lessons: LessonTrend[]; wordsHeading: string }) {
                 {props.wordsHeading}
               </th>
               <th scope="col" class="num">
+                In English
+              </th>
+              <th scope="col" class="num">
                 Words/min
               </th>
               <th scope="col" class="num">
@@ -101,6 +104,11 @@ function LessonTable(props: { lessons: LessonTrend[]; wordsHeading: string }) {
                     <a href={`/lessons/${lesson.id}`}>{formatDate(lesson.startedAt)}</a>
                   </th>
                   <td class="num">{lesson.studentWords.toLocaleString()}</td>
+                  <td class="num">
+                    {lesson.studentEnglishShare === null
+                      ? "–"
+                      : `${Math.round(lesson.studentEnglishShare * 100)}%`}
+                  </td>
                   <td class="num">
                     {lesson.wordsPerMinute === null ? "–" : Math.round(lesson.wordsPerMinute)}
                   </td>
