@@ -74,3 +74,32 @@ export function selectedLineIds(container: HTMLElement): string[] {
   }
   return ids;
 }
+
+/** The character range of each word in `text`. */
+export function wordRanges(text: string): TextRange[] {
+  return [...text.matchAll(/\S+/g)].map((match) => ({
+    start: match.index,
+    end: match.index + match[0].length,
+  }));
+}
+
+/** A DOM range over characters `start` to `end` of `element`'s text, across the marks that split it. */
+export function charRange(element: HTMLElement, { start, end }: TextRange): Range | null {
+  const range = document.createRange();
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  let offset = 0;
+  let started = false;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const length = node.textContent?.length ?? 0;
+    if (!started && start < offset + length) {
+      range.setStart(node, start - offset);
+      started = true;
+    }
+    if (started && end <= offset + length) {
+      range.setEnd(node, end - offset);
+      return range;
+    }
+    offset += length;
+  }
+  return null;
+}

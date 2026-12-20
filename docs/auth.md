@@ -83,7 +83,8 @@ invite.
 The export ([`account.ts`](../apps/web/src/server/account.ts)) holds the
 account, every lesson the user is a member of with its agenda, lines and notes,
 the user's cards, and the user's practice and retry takes with their scores. It
-holds no audio.
+holds no audio and no ink strokes, which are point lists that only make sense
+drawn over the transcript.
 
 Deleting needs `confirm` equal to the user's email, ignoring case and
 surrounding spaces; anything else gets 400. Deletion leaves the partner first,
@@ -91,9 +92,10 @@ then deletes the user's cards, retries, practice takes and model recordings,
 with their R2 objects. The `users` row stays as a stand-in: its name becomes
 "Former tutor" or "Former student", its email `deleted-<id>@deleted.invalid`,
 its photo and invite code are cleared, `deleted_at` is set and the session
-version is bumped. Lessons stay with the partner and show the stand-in name. A
-lesson whose other member was already deleted is deleted whole, with its
-recordings. The same Google account can sign up again as a new user.
+version is bumped. Lessons stay with the partner and show the stand-in name,
+with the user's notes and ink strokes. A lesson whose other member was already
+deleted is deleted whole, with its recordings. The same Google account can sign
+up again as a new user.
 
 ## Setup pages
 

@@ -172,6 +172,32 @@ export const annotations = sqliteTable(
   (table) => [index("annotations_lesson").on(table.lessonId)],
 );
 
+/** A freehand mark drawn over the transcript, anchored to one word so it follows that word when the text reflows. */
+export const inkStrokes = sqliteTable(
+  "ink_strokes",
+  {
+    id: text().primaryKey(),
+    lessonId: text("lesson_id")
+      .notNull()
+      .references(() => lessons.id, { onDelete: "cascade" }),
+    lineId: text("line_id")
+      .notNull()
+      .references(() => lines.id, { onDelete: "cascade" }),
+    /** The anchor word's character range in the line text. */
+    charStart: integer("char_start").notNull(),
+    charEnd: integer("char_end").notNull(),
+    /** Sets the colour, so a mark reads like a note of that type. */
+    type: text().$type<AnnotationType>().notNull(),
+    /** JSON of the contract's InkPoint list. */
+    points: text().notNull(),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [index("ink_strokes_lesson").on(table.lessonId)],
+);
+
 /** The SM-2 state of one annotation, studied by the lesson's student. */
 export const cards = sqliteTable(
   "cards",

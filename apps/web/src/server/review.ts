@@ -6,6 +6,7 @@ import { modelTake } from "./annotations";
 import { lessonAudio } from "./cards";
 import type { Db } from "./db/client";
 import { lineLanguage } from "./language";
+import { lessonStrokes, strokeView } from "./ink";
 import { heardWordsUrl } from "./scoring";
 import { annotations, lines, questions, runs, segments, suggestions, users } from "./db/schema";
 import type { User } from "./users";
@@ -16,7 +17,7 @@ export async function getReview(db: Db, user: User, lessonId: string): Promise<R
   const isTutor = lesson.tutorId === user.id;
   const editable = isLive(lesson, user);
 
-  const [people, lineRows, annotationRows, segmentRows] = await Promise.all([
+  const [people, lineRows, annotationRows, segmentRows, strokeRows] = await Promise.all([
     db
       .select({ id: users.id, name: users.name })
       .from(users)
@@ -35,6 +36,7 @@ export async function getReview(db: Db, user: User, lessonId: string): Promise<R
       .leftJoin(users, eq(users.id, segments.rubricAuthorId))
       .where(eq(segments.lessonId, lesson.id))
       .orderBy(asc(segments.startOrd)),
+    lessonStrokes(db, lesson.id),
   ]);
   const names = new Map(people.map((person) => [person.id, person.name]));
 
@@ -83,6 +85,7 @@ export async function getReview(db: Db, user: User, lessonId: string): Promise<R
       createdAt: annotation.createdAt,
       model: modelTake(annotation),
     })),
+    ink: strokeRows.map((stroke) => strokeView(stroke, editable, user.id)),
     analysis: isTutor ? await analysisOf(db, lesson.id) : null,
     segments: segmentRows.map(({ segment, question, rubricAuthorName }): SegmentView => ({
       id: segment.id,

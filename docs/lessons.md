@@ -148,6 +148,27 @@ A note has one of six types, each with its own highlight colour:
   tutor confirmed. A confirmed note reads "Confirmed suggestion" where a typed
   note names its author.
 
+## Ink
+
+**Draw** above the transcript turns the pointer into a pen
+([`Ink.tsx`](../apps/web/src/review/Ink.tsx)). A stroke can circle a word,
+underline a syllable or link two words. The colour chips use the note type
+colours, so a red circle means the same thing as a red note.
+
+- A stroke anchors to the transcript word nearest its centre. Its points are
+  stored in that word's line heights, measured from the word's top-left corner.
+  When the text reflows on another screen, the stroke moves with its word and
+  scales with the font.
+- A stroke holds at most 2000 points, each at most 40 line heights from its word
+  ([`ink.ts`](../apps/web/src/server/ink.ts)). Pressure is read from a pen only.
+  A finger or mouse draws at an even width.
+- **Erase** removes a stroke on tap. **Undo** removes your last stroke. Only a
+  stroke's author can remove it.
+- Both people see both people's strokes. The other person sees a new stroke the
+  next time their review loads.
+- In Draw mode the page does not scroll under the pen. Turn Draw off to scroll
+  or select words for a note.
+
 ## Playback
 
 The server function `review` ([`review.ts`](../apps/web/src/server/review.ts))
