@@ -14,13 +14,16 @@ transcript line therefore belongs to the person whose track it came from.
    person to enter joins the same meeting. The tutor joins with the
    `group_call_host` preset and the student with `group_call_participant`.
 2. **Recording.** Once someone is in the meeting, the page calls
-   `startRoomRecording`. It starts a track recording and stores its id in
-   `lessons.recording_id`. RealtimeKit records only a live meeting, so the
-   recording cannot start before the meeting does. A second start finds the id
-   already set and stops its own duplicate.
+   `startRoomRecording`. It starts two recordings. The track recording writes
+   one file per person and its id goes in `lessons.recording_id`. The mixed
+   recording writes everyone into one audio-only AAC file, and its id goes in
+   `lessons.mix_recording_id`. RealtimeKit records only a live meeting, so the
+   track recording cannot start before the meeting does. A second start finds
+   the ids already set and stops its own duplicates.
 3. **Ending.** Either person ends the lesson with `endRoom`. A lesson with a
-   recording moves to `processing`. A lesson without one moves to `incomplete`.
-   The recording is stopped and a `collect-tracks` job is queued.
+   track recording moves to `processing`. A lesson without one moves to
+   `incomplete`. Both recordings are stopped, and a `collect-tracks` and a
+   `collect-mix` job are queued.
 4. **Collecting.** RealtimeKit uploads the files some time after the stop, so
    `collectTracks` retries until the recording is `UPLOADED`. It copies each
    audio track to R2 at `lessons/{id}/tracks/{file}` and writes a
@@ -38,6 +41,18 @@ transcript line therefore belongs to the person whose track it came from.
 
 When the recording fails or never uploads, the lesson becomes `ready` with the
 lines it already had, which may be none.
+
+## Playback
+
+The player, clips and pronunciation scoring all need one file, and a Worker
+cannot decode or mix Opus tracks. RealtimeKit's mixed recording is that file.
+`collectMix` retries until it is `UPLOADED`, copies the `.m4a` to R2 at
+`lessons/{id}/audio.m4a`, and sets `lessons.audio_key`. Line times count from
+the track recording's start, so `audio_offset_ms` is how long after it the mix
+started. A mix that fails leaves the lesson with a transcript and no audio.
+
+The mix costs RealtimeKit's audio-only export rate per recorded minute, beyond
+the account's free minutes.
 
 ## Speakers
 

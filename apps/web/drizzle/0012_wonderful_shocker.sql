@@ -1,0 +1,1 @@
+ALTER TABLE `lessons` ADD `mix_recording_id` text;

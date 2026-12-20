@@ -67,17 +67,35 @@ export async function enterRoom(
 }
 
 /**
- * Starts the per-person recording once someone is in the room, since
- * RealtimeKit only records a live meeting. Each later call finds it started.
+ * Starts the room's two recordings once someone is in the room, since
+ * RealtimeKit only records a live meeting: one file per person for the
+ * transcript, and one mixed file for playback. Each later call finds them
+ * started.
  */
 export async function startRoomRecording(env: Env, db: Db, user: User, lessonId: string): Promise<void> {
   const lesson = await liveLesson(db, user, lessonId);
-  if (lesson.status !== "recording" || !lesson.meetingId || lesson.recordingId) return;
-  const recordingId = await rtk.startTrackRecording(env, lesson.meetingId);
+  const meetingId = lesson.meetingId;
+  if (lesson.status !== "recording" || !meetingId) return;
+  if (!lesson.recordingId) {
+    await keepFirst(env, db, lesson.id, "recordingId", await rtk.startTrackRecording(env, meetingId));
+  }
+  if (!lesson.mixRecordingId) {
+    await keepFirst(env, db, lesson.id, "mixRecordingId", await rtk.startMixRecording(env, meetingId));
+  }
+}
+
+/** Sets the lesson's recording unless a concurrent call set one first, and stops the loser. */
+async function keepFirst(
+  env: Env,
+  db: Db,
+  lessonId: string,
+  column: "recordingId" | "mixRecordingId",
+  recordingId: string,
+): Promise<void> {
   const kept = await db
     .update(lessons)
-    .set({ recordingId })
-    .where(and(eq(lessons.id, lesson.id), isNull(lessons.recordingId)))
+    .set({ [column]: recordingId })
+    .where(and(eq(lessons.id, lessonId), isNull(lessons[column])))
     .returning({ id: lessons.id });
   if (kept.length === 0) await rtk.stopRecording(env, recordingId);
 }
@@ -92,7 +110,18 @@ export async function endRoom(env: Env, db: Db, user: User, lessonId: string): P
     .set({ endedAt: Date.now(), status })
     .where(and(eq(lessons.id, lesson.id), eq(lessons.status, "recording")))
     .returning({ id: lessons.id });
-  if (ended.length === 0 || !lesson.recordingId) return status;
+  if (ended.length === 0) return status;
+  if (lesson.mixRecordingId) {
+    await rtk.stopRecording(env, lesson.mixRecordingId);
+    if (lesson.recordingId) {
+      await env.JOBS.send({
+        kind: "collect-mix",
+        lessonId: lesson.id,
+        recordingId: lesson.mixRecordingId,
+      } satisfies Job);
+    }
+  }
+  if (!lesson.recordingId) return status;
   await rtk.stopRecording(env, lesson.recordingId);
   await env.JOBS.send({
     kind: "collect-tracks",
@@ -100,6 +129,48 @@ export async function endRoom(env: Env, db: Db, user: User, lessonId: string): P
     recordingId: lesson.recordingId,
   } satisfies Job);
   return status;
+}
+
+/**
+ * Copies the room's mixed recording into R2 as the lesson's audio. Line times
+ * count from the track recording's start, so the mix's offset is how long
+ * after that it started. RealtimeKit uploads the file some time after the
+ * stop, so the job retries until it is there.
+ */
+export async function collectMix(
+  env: Env,
+  db: Db,
+  lessonId: string,
+  mixId: string,
+  final: boolean,
+): Promise<void> {
+  const lesson = await db.select().from(lessons).where(eq(lessons.id, lessonId)).get();
+  if (!lesson?.recordingId || lesson.mixRecordingId !== mixId || lesson.audioKey) return;
+  const mix = await rtk.getRecording(env, mixId);
+  if (mix.status === "ERRORED") return;
+  if (mix.status !== "UPLOADED" || !mix.audio_download_url) {
+    if (final) return;
+    throw new Unavailable(`Recording ${mixId} is ${mix.status}`);
+  }
+  const tracks = await rtk.getRecording(env, lesson.recordingId);
+  const response = await fetch(mix.audio_download_url);
+  if (!response.ok) throw new Unavailable(`Mixed recording ${mixId}: ${response.status}`);
+  const audioKey = `lessons/${lessonId}/audio.m4a`;
+  await env.AUDIO.put(audioKey, await response.arrayBuffer(), {
+    httpMetadata: { contentType: "audio/mp4" },
+  });
+  const startedAt = Date.parse(mix.started_time ?? "");
+  const durationMs = Date.parse(mix.stopped_time ?? "") - startedAt;
+  const offsetMs = startedAt - Date.parse(tracks.started_time ?? "");
+  await db
+    .update(lessons)
+    .set({
+      audioKey,
+      audioType: "audio/mp4",
+      audioDurationMs: Number.isFinite(durationMs) ? durationMs : null,
+      audioOffsetMs: Number.isFinite(offsetMs) ? offsetMs : 0,
+    })
+    .where(and(eq(lessons.id, lessonId), isNull(lessons.audioKey)));
 }
 
 /**
