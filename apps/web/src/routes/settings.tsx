@@ -1,22 +1,18 @@
 import { createSignal, Show } from "solid-js";
 import { MAX_NAME_LENGTH } from "@verbatim/contract";
-import { deleteAccount, leavePartner, rename, setConsent } from "../data/account";
+import { deleteAccount, leavePartner, rename } from "../data/account";
 import { useAccount } from "../lib/account";
 import { EXPORT_URL } from "../lib/api";
 import { createTask } from "../lib/data";
 import { Avatar, ErrorText, PageHeader } from "../ui";
 
 export default function SettingsPage() {
-  const { me } = useAccount();
   return (
     <>
       <PageHeader title="Settings" />
       <div class="stack-lg">
         <Profile />
         <Partner />
-        <Show when={me().partner}>
-          <Consent />
-        </Show>
         <YourData />
         <DeleteAccount />
       </div>
@@ -140,40 +136,6 @@ function Partner() {
           </>
         )}
       </Show>
-    </section>
-  );
-}
-
-function Consent() {
-  const { me, reload } = useAccount();
-  const saving = createTask();
-  const agreed = () => me().recordingConsent === "yes";
-  const partner = () => me().partner?.name ?? "Your partner";
-  const partnerAnswer = () =>
-    ({
-      yes: `${partner()} has agreed.`,
-      no: `${partner()} said no.`,
-      none: `${partner()} has not answered yet.`,
-    })[me().partner?.recordingConsent ?? "none"];
-
-  const toggle = (event: Event & { currentTarget: HTMLInputElement }) => {
-    // The box shows the saved answer, so it waits for the save.
-    event.currentTarget.checked = agreed();
-    void saving.run(() => setConsent(agreed() ? "no" : "yes"), reload);
-  };
-
-  return (
-    <section class="panel stack-sm">
-      <h2>Recording</h2>
-      <label class="check">
-        <input type="checkbox" checked={agreed()} disabled={saving.busy()} onChange={toggle} />
-        <span>I agree that lesson rooms with {partner()} are recorded.</span>
-      </label>
-      <p class="muted">
-        {partnerAnswer()} A lesson is recorded only when both of you agree. Turning this off stops new
-        recordings; past lessons stay. <a href="/privacy">How recordings are kept</a>
-      </p>
-      <ErrorText>{saving.error()}</ErrorText>
     </section>
   );
 }

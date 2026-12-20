@@ -42,7 +42,6 @@ The OAuth client and the secrets are set up in [deploy.md](deploy.md).
 | `createInvite()`      | `{ code }`, the user's invite code.    |
 | `previewInvite(code)` | `{ inviter, role }`, before accepting. |
 | `acceptInvite(code)`  | Pairs the user with the code's owner.  |
-| `setConsent(consent)` | Sets the user's answer, `yes` or `no`. |
 
 [`pairing.ts`](../apps/web/src/server/pairing.ts) holds the rules:
 
@@ -76,10 +75,10 @@ in the room and on each transcript line. The speaker of a line comes from the
 room track it was heard on, not from the name.
 
 Leaving ([`pairing.ts`](../apps/web/src/server/pairing.ts)) clears `partner_id`
-and `recording_consent` on both users and keeps both roles. The pair's planned
-lessons are deleted with their practice takes. Recorded lessons stay readable to
-both and become read-only (see `liveLesson` below). Either person can pair again
-through a new invite.
+on both users and keeps both roles. The pair's planned lessons are deleted with
+their practice takes. Recorded lessons stay readable to both and become
+read-only (see `liveLesson` below). Either person can pair again through a new
+invite.
 
 The export ([`account.ts`](../apps/web/src/server/account.ts)) holds the
 account, every lesson the user is a member of with its agenda, lines and notes,
@@ -102,34 +101,33 @@ A signed-in user without a partner and without lessons sees only the setup
 pages, one question or task each, each at its own address so Back works
 ([`setup/`](../apps/web/src/setup)):
 
-| Page               | Asks or does                                    |
-| ------------------ | ----------------------------------------------- |
-| `/setup`           | Whether the user has an invite code.            |
-| `/setup/code`      | The code, then pairs.                           |
-| `/setup/role`      | Tutor or student, for the user who invites.     |
-| `/setup/invite`    | The invite link and code; moves on once paired. |
-| `/setup/recording` | Yes or no to recording, after pairing.          |
+| Page            | Asks or does                                    |
+| --------------- | ----------------------------------------------- |
+| `/setup`        | Whether the user has an invite code.            |
+| `/setup/code`   | The code, then pairs.                           |
+| `/setup/role`   | Tutor or student, for the user who invites.     |
+| `/setup/invite` | The invite link and code; moves on once paired. |
 
 An address the user is already past resolves to the next page: a user with a
 role asking for `/setup` lands on `/setup/invite`, and a paired user asking for
-a pairing page lands on `/setup/recording`. A pending `/join/CODE` shows the
-accept page instead of these. After setup, the home page shows the one step
-still missing before a first recorded lesson. A user who left a partner keeps
-the home page and its past lessons; it offers `/setup` to find a new one.
+a setup page lands on the home page. A pending `/join/CODE` shows the accept
+page instead of these. After setup, the home page shows the one step still
+missing before a first recorded lesson. A user who left a partner keeps the home
+page and its past lessons; it offers `/setup` to find a new one.
 
-## Consent
+## Room notice
 
-Each user answers once whether the pair's lessons may be recorded. `setConsent`
-stores `"yes"` or `"no"` in `recording_consent`, which is null until the user
-answers. `me` returns the user's answer and the partner's, so each sees whether
-the other said no or has not answered yet.
+Every lesson room records, so entering it is the person's agreement. The first
+time a person opens `/room`, the page says that the room records each person on
+their own track and that both people keep the recording. Its button calls
+`enterRoom(true)`. `enterRoom` ([`rooms.ts`](../apps/web/src/server/rooms.ts))
+refuses with 409 a person whose `room_notice_at` is null unless that flag is
+set, and on the first entry stores the time. `me` returns `seenRoomNotice`, and
+a person who has seen the notice enters as soon as the page opens. The room
+shows a REC mark while the person is in it.
 
-Entering a room starts a lesson through `startLesson`
-([`lessons.ts`](../apps/web/src/server/lessons.ts)), which reads both answers at
-call time and refuses unless both are `"yes"`. A "no" from either user stops
-recording for the pair until that user changes it in Settings. The lesson stores
-`consent_tutor` and `consent_student`, so a later answer does not alter an
-existing lesson.
+The notice belongs to the person, not the pair, so leaving a partner keeps it. A
+person who no longer wants to be recorded stops entering the room.
 
 ## Who can read and write what
 

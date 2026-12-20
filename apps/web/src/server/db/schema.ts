@@ -6,7 +6,6 @@ import type {
   AnnotationType,
   Difficulty,
   LessonStatus,
-  RecordingConsent,
   Role,
   Rubric,
   RunStatus,
@@ -30,8 +29,11 @@ export const users = sqliteTable(
     role: text().$type<Role>(),
     /** Set on both people of a pair, each pointing at the other. */
     partnerId: text("partner_id"),
-    /** The user's answer to recording their lessons; null until they answer. */
-    recordingConsent: text("recording_consent").$type<RecordingConsent>(),
+    /**
+     * When the person first entered a lesson room after reading that it records
+     * them. Entering is the agreement, so null means the room shows the notice.
+     */
+    roomNoticeAt: integer("room_notice_at"),
     /** Cleared when someone redeems it. */
     inviteCode: text("invite_code").unique(),
     /** The Google profile photo URL, refreshed at each sign-in. */
@@ -66,9 +68,6 @@ export const lessons = sqliteTable(
     audioDurationMs: integer("audio_duration_ms"),
     /** Milliseconds from the lesson start to the first recorded sample. */
     audioOffsetMs: integer("audio_offset_ms"),
-    /** Consent as it stood when the lesson started. */
-    consentTutor: integer("consent_tutor", { mode: "boolean" }).notNull(),
-    consentStudent: integer("consent_student", { mode: "boolean" }).notNull(),
     /** The RealtimeKit meeting a room lesson runs in. */
     meetingId: text("meeting_id"),
     /** The RealtimeKit track recording of a room lesson: one audio file per participant. */

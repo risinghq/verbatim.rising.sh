@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acceptInvite, createInvite, me, previewInvite, setConsent, setRole } from "../src/data/account";
+import { acceptInvite, createInvite, me, previewInvite, setRole } from "../src/data/account";
 import {
   addAgendaItem,
   lessons,
@@ -36,12 +36,8 @@ describe("pairing", () => {
       name: "Tina Tutor",
       role: "tutor",
       picture: null,
-      recordingConsent: null,
     });
     expect(await student.refused(createInvite)).toBe(409);
-
-    await student.run(setConsent, "no");
-    expect((await tutor.run(me))?.partner?.recordingConsent).toBe("no");
   });
 
   it("lets a person without a role accept an invite link and take the open side", async () => {

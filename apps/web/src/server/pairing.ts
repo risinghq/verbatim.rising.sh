@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
-import type { InvitePreview, Me, RecordingConsent, Role } from "@verbatim/contract";
+import type { InvitePreview, Me, Role } from "@verbatim/contract";
 import { batch, isUniqueViolation, type Db } from "./db/client";
 import { agendaItems, cards, lessons, users } from "./db/schema";
 import { conflict, Refused } from "./errors";
@@ -28,7 +28,7 @@ export async function viewer(db: Db, user: User): Promise<Me> {
     email: user.email,
     picture: user.picture,
     role: user.role,
-    recordingConsent: user.recordingConsent,
+    seenRoomNotice: user.roomNoticeAt !== null,
     inviteCode: user.inviteCode,
     hasLessons: lessonCount > 0,
     dueCards,
@@ -38,7 +38,6 @@ export async function viewer(db: Db, user: User): Promise<Me> {
           name: partner.name,
           picture: partner.picture,
           role: partner.role,
-          recordingConsent: partner.recordingConsent,
         }
       : null,
   };
@@ -47,8 +46,7 @@ export async function viewer(db: Db, user: User): Promise<Me> {
 /**
  * Ends the pairing for both people. Recorded lessons stay readable for both
  * and frozen (see `liveLesson`); plans that never happened go, with their
- * practice takes. Consent belonged to the pairing, so both answer again for
- * the next partner. Roles stay.
+ * practice takes. Roles stay.
  */
 export async function leavePartner(db: Db, bucket: R2Bucket, user: User): Promise<void> {
   if (!user.partnerId) throw new Refused("You have no partner to leave");
@@ -69,7 +67,7 @@ export async function leavePartner(db: Db, bucket: R2Bucket, user: User): Promis
     db,
     db.select({ id: agendaItems.id }).from(agendaItems).where(inArray(agendaItems.lessonId, pairPlans)),
   );
-  const unpaired = { partnerId: null, recordingConsent: null };
+  const unpaired = { partnerId: null };
   // Guarded by the pointer each side holds, so a racing leave unpairs once and touches no new pair.
   await batch(db, [
     db
@@ -118,11 +116,6 @@ export async function setRole(db: Db, user: User, role: Role): Promise<void> {
     .where(and(eq(users.id, user.id), isNull(users.role)))
     .returning({ id: users.id });
   if (set.length === 0) throw conflict("Role is already set and cannot be changed");
-}
-
-/** Consent for future recordings. Lessons keep the consent they started with. */
-export async function setRecordingConsent(db: Db, user: User, consent: RecordingConsent): Promise<void> {
-  await db.update(users).set({ recordingConsent: consent }).where(eq(users.id, user.id));
 }
 
 /**

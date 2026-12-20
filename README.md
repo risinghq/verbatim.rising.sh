@@ -38,7 +38,7 @@ month  /mʌnθ/ → /mʌnt/  64%
 ## Features
 
 - Lesson rooms on Cloudflare RealtimeKit that record one audio track per person,
-  with both people's recorded consent checked at the start of each lesson.
+  with a notice before a person's first entry. Entering is the agreement.
 - A Whisper transcript of each track, with the speaker of every line known from
   its track.
 - Per-sentence playback from a private recording, with 250 ms of padding around

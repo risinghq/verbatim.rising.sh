@@ -2,7 +2,7 @@ import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import type { LessonStatus } from "@verbatim/contract";
 import { liveLesson } from "./access";
 import type { Db } from "./db/client";
-import { lessons, lessonTracks } from "./db/schema";
+import { lessons, lessonTracks, users } from "./db/schema";
 import { conflict, Unavailable } from "./errors";
 import type { Job } from "./jobs";
 import { pairOf, startLesson } from "./lessons";
@@ -28,14 +28,24 @@ async function openRoom(db: Db, tutorId: string, studentId: string) {
 
 /**
  * Puts the user in the pair's room. The first of the two to enter starts the
- * lesson and its meeting; the second joins the same one.
+ * lesson and its meeting; the second joins the same one. A first entry must
+ * come from the room notice, since entering is the person's agreement to
+ * being recorded.
  */
 export async function enterRoom(
   env: Env,
   db: Db,
   user: User,
+  acceptsNotice: boolean,
 ): Promise<{ lessonId: string; authToken: string }> {
   const { tutor, student } = await pairOf(db, user);
+  if (user.roomNoticeAt === null) {
+    if (!acceptsNotice) throw conflict("Read the room notice before you enter");
+    await db
+      .update(users)
+      .set({ roomNoticeAt: Date.now() })
+      .where(and(eq(users.id, user.id), isNull(users.roomNoticeAt)));
+  }
   let lesson = await openRoom(db, tutor.id, student.id);
   if (!lesson) {
     const { id } = await startLesson(db, user);

@@ -41,7 +41,6 @@ describe("leaving a partner", () => {
 
     expect(await tutor.run(me)).toMatchObject({
       partner: null,
-      recordingConsent: null,
       hasLessons: true,
       role: "tutor",
     });

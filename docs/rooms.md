@@ -7,10 +7,11 @@ transcript line therefore belongs to the person whose track it came from.
 ## How it works
 
 1. **Entering.** `enterRoom` in [`rooms.ts`](../apps/web/src/server/rooms.ts)
-   looks for the pair's open room lesson: status `recording` with a
-   `meeting_id`. When there is none, it starts a lesson (`startLesson`, which
-   checks both people's consent) and creates a RealtimeKit meeting for it. The
-   second person to enter joins the same meeting. The tutor joins with the
+   first refuses a person who has not read the room notice (see
+   [auth.md](auth.md#room-notice)). It then looks for the pair's open room
+   lesson: status `recording` with a `meeting_id`. When there is none, it starts
+   a lesson (`startLesson`) and creates a RealtimeKit meeting for it. The second
+   person to enter joins the same meeting. The tutor joins with the
    `group_call_host` preset and the student with `group_call_participant`.
 2. **Recording.** Once someone is in the meeting, the page calls
    `startRoomRecording`. It starts a track recording and stores its id in

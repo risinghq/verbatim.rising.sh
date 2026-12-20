@@ -42,8 +42,10 @@ export default function PrivacyPage() {
 
           <h2>What a lesson keeps</h2>
           <p>
-            A tutor and a student pair up with an invite code. A lesson starts only when both of them have
-            turned on recording in Settings. Turning it off stops new lessons from starting.
+            A tutor and a student pair up with an invite code. Every lesson room is recorded. The first time
+            you open the room, Verbatim says so before you enter, and entering is your agreement. The room
+            shows a REC mark while you are in it. To stop being recorded, leave the room and do not enter it
+            again.
           </p>
           <ul>
             <li>
