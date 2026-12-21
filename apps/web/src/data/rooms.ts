@@ -59,5 +59,10 @@ export async function endTurn(lessonId: string) {
 
 export async function addBankQuestion(lessonId: string, questionId: string) {
   const { db, user } = await signedIn();
-  await turns.addBankQuestion(db, user, parse(id, lessonId), parse(id, questionId));
+  return turns.addBankQuestion(db, user, parse(id, lessonId), parse(id, questionId));
+}
+
+export async function addCard(lessonId: string, cardId: string) {
+  const { db, user } = await signedIn();
+  return turns.addCard(db, user, parse(id, lessonId), parse(id, cardId));
 }

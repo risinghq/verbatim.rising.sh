@@ -10,7 +10,7 @@ import {
   type TurnView,
 } from "@verbatim/contract";
 import { addAgendaItem } from "../data/lessons";
-import { addBankQuestion, endTurn, sessionBoard, startTurn } from "../data/rooms";
+import { addBankQuestion, addCard, endTurn, sessionBoard, startTurn } from "../data/rooms";
 import { createPoll, createRead, createTask } from "../lib/data";
 import { NOTE_TYPES } from "../lib/labels";
 import { selectedLineIds, selectionWithin, trimRange } from "../lib/textRange";
@@ -19,6 +19,7 @@ import { Ink } from "../review/Ink";
 import { RubricEditor, RubricView } from "../review/InterviewPanel";
 import { type Composer, LineText, NoteComposer, noteHighlights } from "../review/Notes";
 import { Badge, ErrorText, Ready } from "../ui";
+import { DrillAnswer, DrillFront, DrillGrades } from "./Drill";
 
 /** How the board tells the other browser that it changed, and hears the same. */
 export type BoardChannel = {
@@ -111,7 +112,14 @@ function NowAsking(props: PartProps) {
                 <Badge tone="green">On now</Badge>
                 <Elapsed since={open()?.startedAt ?? Date.now()} />
               </div>
-              <p class="board-question">{current().text}</p>
+              <Show when={props.board.card} fallback={<p class="board-question">{current().text}</p>}>
+                {(card) => (
+                  <>
+                    <DrillFront card={card()} />
+                    <DrillAnswer card={card()} turnOpen />
+                  </>
+                )}
+              </Show>
               <div class="row">
                 <button type="button" class="button primary" disabled={finishing.busy()} onClick={finish}>
                   Finish this question
@@ -136,6 +144,16 @@ function NowAsking(props: PartProps) {
             </button>
             <ErrorText>{retrying.error()}</ErrorText>
           </div>
+        )}
+      </Show>
+      <Show when={answered() && props.board.card}>
+        {(card) => (
+          <>
+            <DrillAnswer card={card()} turnOpen={false} />
+            <Show when={props.board.viewerRole === "tutor"}>
+              <DrillGrades card={card()} changed={props.changed} />
+            </Show>
+          </>
         )}
       </Show>
       <Said board={props.board} lessonId={props.lessonId} changed={props.changed} />
@@ -324,6 +342,12 @@ function Agenda(props: PartProps) {
   const open = createMemo(() => openTurn(props.board)?.agendaItemId);
   const timesAsked = (itemId: string) =>
     props.board.turns.filter((turn) => turn.agendaItemId === itemId).length;
+  const bank = createMemo(() => {
+    const onAgenda = new Set(props.board.agenda.map((entry) => entry.questionId));
+    return props.board.bank
+      .filter((question) => !onAgenda.has(question.id))
+      .map((question) => ({ id: question.id, text: question.prompt }));
+  });
 
   return (
     <section class="stack-sm">
@@ -344,8 +368,19 @@ function Agenda(props: PartProps) {
         </ul>
       </Show>
       <AddQuestion lessonId={props.lessonId} changed={props.changed} />
-      <Show when={props.board.viewerRole === "tutor" && props.board.bank.length > 0}>
-        <FromBank board={props.board} lessonId={props.lessonId} changed={props.changed} />
+      <Show when={props.board.viewerRole === "tutor"}>
+        <AddFrom
+          label="From your question bank"
+          choices={bank()}
+          add={(questionId) => addBankQuestion(props.lessonId, questionId)}
+          changed={props.changed}
+        />
+        <AddFrom
+          label="From the review cards"
+          choices={props.board.due}
+          add={(cardId) => addCard(props.lessonId, cardId)}
+          changed={props.changed}
+        />
       </Show>
     </section>
   );
@@ -365,6 +400,9 @@ function AgendaRow(props: RowProps) {
   return (
     <li class={{ "board-item": true, open: props.isOpen }}>
       <div class="board-item-text">
+        <Show when={props.item.cardId}>
+          <Badge tone="purple">Review card</Badge>{" "}
+        </Show>
         <span>{props.item.text}</span>
         <Show when={props.asked > 0 && !props.isOpen}>
           <span class="muted"> · done{props.asked > 1 ? ` ${props.asked}×` : ""}</span>
@@ -413,17 +451,23 @@ function AddQuestion(props: { lessonId: string; changed: () => void }) {
   );
 }
 
-function FromBank(props: PartProps) {
-  const onAgenda = createMemo(() => new Set(props.board.agenda.map((entry) => entry.questionId)));
-  const choices = createMemo(() => props.board.bank.filter((question) => !onAgenda().has(question.id)));
+type AddFromProps = {
+  label: string;
+  choices: { id: string; text: string }[];
+  add: (id: string) => Promise<unknown>;
+  changed: () => void;
+};
+
+/** Adds something the tutor already has to the agenda. Hidden when there is nothing to add. */
+function AddFrom(props: AddFromProps) {
   const [chosen, setChosen] = createSignal("");
   const adding = createTask();
   const add = (event: SubmitEvent) => {
     event.preventDefault();
-    const questionId = chosen();
-    if (!questionId) return;
+    const id = chosen();
+    if (!id) return;
     void adding.run(
-      () => addBankQuestion(props.lessonId, questionId),
+      () => props.add(id),
       () => {
         setChosen("");
         props.changed();
@@ -431,17 +475,17 @@ function FromBank(props: PartProps) {
     );
   };
   return (
-    <Show when={choices().length > 0}>
+    <Show when={props.choices.length > 0}>
       <form class="row board-add" onSubmit={add}>
         <select
           class="input"
-          aria-label="From your question bank"
+          aria-label={props.label}
           value={chosen()}
           onChange={(event) => setChosen(event.currentTarget.value)}
         >
-          <option value="">From your question bank…</option>
-          <For each={choices()} keyed={(question) => question.id}>
-            {(question) => <option value={question().id}>{question().prompt}</option>}
+          <option value="">{props.label}…</option>
+          <For each={props.choices} keyed={(choice) => choice.id}>
+            {(choice) => <option value={choice().id}>{choice().text}</option>}
           </For>
         </select>
         <button type="submit" class="button small" disabled={adding.busy() || chosen() === ""}>

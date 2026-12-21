@@ -38,6 +38,9 @@ types are due, filter chips narrow the session to one type.
 6. When the queue is empty the page says "All done for today", or "Nothing to
    review" if nothing was graded, and when the next card is due.
 
+The tutor can also put a due card to the student during a lesson
+([rooms.md](rooms.md#session-board)).
+
 The shortcuts are ignored while typing in a field or a select, when a modifier
 key is held, and for `space` or `Enter` on a focused button
 ([`keys.ts`](../apps/web/src/lib/keys.ts)).

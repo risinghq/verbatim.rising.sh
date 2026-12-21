@@ -1,0 +1,1 @@
+ALTER TABLE `agenda_items` ADD `card_id` text;

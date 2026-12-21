@@ -1,4 +1,16 @@
-import { and, asc, eq, gt, inArray, lte, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  lte,
+  notInArray,
+  sql,
+  type SQL,
+  type SQLWrapper,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import {
   applyReview,
@@ -8,20 +20,25 @@ import {
   type AudioRef,
   type CardDeck,
   type DeckCard,
+  type DrillCard,
   type DueCard,
+  type DueChoice,
   type Grade,
   type ReviewQueue,
   type RetryView,
   type ScheduledState,
 } from "@verbatim/contract";
-import { ownCard, ownLesson } from "./access";
+import { ownCard, ownLesson, type Lesson } from "./access";
 import { modelTake } from "./annotations";
 import type { Db } from "./db/client";
-import { annotations, cards, lessons, lines, retries, retryScores, users } from "./db/schema";
+import { agendaItems, annotations, cards, lessons, lines, retries, retryScores, users } from "./db/schema";
 import type { User } from "./users";
 
 /** How far ahead the queue counts cards coming due. */
 const UPCOMING_WINDOW_DAYS = 7;
+
+/** How many due cards the room offers at once. */
+const MAX_DUE_CHOICES = 20;
 
 export const lessonAudioUrl = (lessonId: string) => `/api/lessons/${lessonId}/audio`;
 export const retryAudioUrl = (retryId: string) => `/api/retries/${retryId}/audio`;
@@ -205,6 +222,62 @@ export async function listDeck(db: Db, user: User, lessonId?: string): Promise<C
     else counts.learning += 1;
   }
   return { cards: all, counts };
+}
+
+/** Cards due for the lesson's student from lessons with this tutor, longest due first. */
+export async function dueChoices(db: Db, lesson: Lesson): Promise<DueChoice[]> {
+  return db
+    .select({ id: cards.id, type: annotations.type, text: lines.text })
+    .from(cards)
+    .innerJoin(annotations, eq(annotations.id, cards.annotationId))
+    .innerJoin(lines, eq(lines.id, annotations.lineId))
+    .innerJoin(lessons, eq(lessons.id, cards.lessonId))
+    .where(
+      and(
+        eq(cards.studentId, lesson.studentId),
+        eq(lessons.tutorId, lesson.tutorId),
+        lte(cards.dueAt, Date.now()),
+        notInArray(
+          cards.id,
+          db
+            .select({ id: agendaItems.cardId })
+            .from(agendaItems)
+            .where(and(eq(agendaItems.lessonId, lesson.id), isNotNull(agendaItems.cardId))),
+        ),
+      ),
+    )
+    .orderBy(asc(cards.dueAt), asc(lines.startMs))
+    .limit(MAX_DUE_CHOICES);
+}
+
+/** The card a turn drills. The student sees its back only once the turn ends. */
+export async function drillCard(
+  db: Db,
+  cardId: string,
+  turn: { startedAt: number; endedAt: number | null },
+  viewerIsTutor: boolean,
+): Promise<DrillCard | null> {
+  const row = await db
+    .select({ card: cards, annotation: annotations, said: lines.text })
+    .from(cards)
+    .innerJoin(annotations, eq(annotations.id, cards.annotationId))
+    .innerJoin(lines, eq(lines.id, annotations.lineId))
+    .where(eq(cards.id, cardId))
+    .get();
+  if (!row) return null;
+  const { card, annotation, said } = row;
+  return {
+    id: card.id,
+    type: annotation.type,
+    said,
+    charStart: annotation.charStart,
+    charEnd: annotation.charEnd,
+    answer:
+      viewerIsTutor || turn.endedAt !== null
+        ? { note: annotation.note, correction: annotation.correction, syllables: annotation.syllables }
+        : null,
+    graded: card.lastReviewedAt !== null && card.lastReviewedAt >= turn.startedAt,
+  };
 }
 
 /** Records an SM-2 grade. The grade is the only input to the new schedule. */

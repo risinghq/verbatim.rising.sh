@@ -4,9 +4,10 @@ import { me } from "../src/data/account";
 import { addAgendaItem, planLesson, removePlan, review } from "../src/data/lessons";
 import { addStroke } from "../src/data/ink";
 import { addQuestion, addSegment, removeQuestion, saveRubric } from "../src/data/interview";
-import { addNote } from "../src/data/study";
+import { addNote, grade, queue } from "../src/data/study";
 import {
   addBankQuestion,
+  addCard,
   endRoom,
   endTurn,
   enterRoom,
@@ -361,6 +362,43 @@ async function bankRoom() {
   const { agenda } = await room.tutor.run(sessionBoard, room.lessonId);
   return { ...room, questionId, itemId: agenda[0]!.id };
 }
+
+describe("drilling a review card", () => {
+  it("offers due cards to the tutor, hides the answer until the turn ends, and takes a grade", async () => {
+    const { tutor, student, lessonId } = await openRoom();
+    later(5000);
+    await ok(say(student, lessonId, 1000, ["I", 0, 0.2], ["go", 0.2, 0.4], ["yesterday.", 0.4, 0.9]));
+    const lineId = (await tutor.run(sessionBoard, lessonId)).lines[0]!.id;
+    const noted = { lineId, type: "grammar" as const, charStart: 2, charEnd: 4 };
+    await tutor.run(addNote, lessonId, { ...noted, note: "Past of go", correction: "went" });
+
+    const { due } = await tutor.run(sessionBoard, lessonId);
+    expect(due.map((choice) => choice.text)).toEqual(["I go yesterday."]);
+    expect((await student.run(sessionBoard, lessonId)).due).toEqual([]);
+    const cardId = due[0]!.id;
+    expect(await student.refused(addCard, lessonId, cardId)).toBe(403);
+    const { id: itemId } = await tutor.run(addCard, lessonId, cardId);
+    expect((await tutor.run(addCard, lessonId, cardId)).id).toBe(itemId);
+    expect((await tutor.run(sessionBoard, lessonId)).due).toEqual([]);
+
+    await student.run(startTurn, lessonId, itemId);
+    const answer = { note: "Past of go", correction: "went" };
+    const asked = await student.run(sessionBoard, lessonId);
+    expect(asked.card).toMatchObject({ id: cardId, said: "I go yesterday.", charStart: 2, answer: null });
+    expect((await tutor.run(sessionBoard, lessonId)).card?.answer).toMatchObject(answer);
+
+    later(5000);
+    await ok(say(student, lessonId, 1000, ["I", 0, 0.2], ["went", 0.2, 0.4], ["yesterday.", 0.4, 0.9]));
+    await student.run(endTurn, lessonId);
+    const retried = await student.run(sessionBoard, lessonId);
+    expect(retried.lines.map((line) => line.text)).toEqual(["I went yesterday."]);
+    expect(retried.card).toMatchObject({ answer, graded: false });
+
+    await tutor.run(grade, cardId, 4);
+    expect((await tutor.run(sessionBoard, lessonId)).card?.graded).toBe(true);
+    expect((await student.run(queue))!.due).toEqual([]);
+  });
+});
 
 describe("reviewing an answer", () => {
   it("tags a closed bank question as its answer, with the notes and ink on its lines", async () => {

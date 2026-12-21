@@ -331,6 +331,8 @@ export type AgendaItemView = {
   body: string | null;
   /** The bank question a topic copied; null for one written by hand. */
   questionId: string | null;
+  /** The review card a topic drills; null for any other topic. */
+  cardId: string | null;
   authorId: string;
   authorName: string | null;
   /** The viewer wrote it and can still change it: false on a read-only lesson. */
@@ -366,6 +368,23 @@ export type EarlierTake = {
   lines: BoardLine[];
 };
 
+/** The review card the shown turn drills. */
+export type DrillCard = {
+  id: string;
+  type: AnnotationType;
+  /** The line as the student said it, with the noted words between charStart and charEnd. */
+  said: string;
+  charStart: number | null;
+  charEnd: number | null;
+  /** The back of the card. Null for the student until the turn ends. */
+  answer: { note: string; correction: string | null; syllables: string | null } | null;
+  /** The card was graded after the shown turn began. */
+  graded: boolean;
+};
+
+/** A due card the tutor can put on the agenda. */
+export type DueChoice = { id: string; type: AnnotationType; text: string };
+
 /** What the room's board shows: the agenda and the turns taken on it, oldest first. */
 export type SessionBoard = {
   agenda: AgendaItemView[];
@@ -382,6 +401,10 @@ export type SessionBoard = {
   answer: SegmentView | null;
   /** The bank, for the tutor to add from; empty for the student. */
   bank: QuestionView[];
+  /** The card the shown turn drills; null when it drills none. */
+  card: DrillCard | null;
+  /** Due cards not yet on the agenda, for the tutor to add from; empty for the student. */
+  due: DueChoice[];
   viewerRole: Role;
   /** Whether the lesson is over, so a room still showing it moves on to the lesson page. */
   ended: boolean;

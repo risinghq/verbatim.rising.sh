@@ -70,6 +70,15 @@ their question bank with `addBankQuestion`, which copies the prompt into a topic
 item and keeps the bank id in `agenda_items.question_id`. Removing the bank
 question clears that id and keeps the item.
 
+The tutor can add one of the student's due review cards the same way, with
+`addCard`. The item's text is the line the note was made on, and
+`agenda_items.card_id` holds the card. While a turn on it is open, both people
+see that line and the card's prompt
+([`Drill.tsx`](../apps/web/src/room/Drill.tsx)). Only the tutor gets the answer.
+The server sends it to the student once the turn ends. The student's retry is
+the turn's transcript, and the tutor grades it there, which reschedules the card
+as a grade in the [study loop](study-loop.md) does.
+
 A turn is one go at a question: a `turns` row with the item, who started it, and
 its start and end times. Either person starts a turn on any item, in any order,
 as often as they like. A lesson has at most one open turn. The partial unique
@@ -78,14 +87,14 @@ same batch as it opens the next. `endTurn` closes it, and so does `endRoom`.
 Turns exist only while the lesson is `recording`.
 
 [`turns.ts`](../apps/web/src/server/turns.ts) owns the rules. `sessionBoard`
-returns the agenda, the turns, the lines for the board and, to the tutor only,
-the bank. After a change the page sends a RealtimeKit broadcast of type `board`
-and the other person's page reloads the board. A page also reloads every 15
-seconds, in case a broadcast is lost. With no broadcast channel, in a Meet
-lesson or while the call is still joining, it reloads every 3 seconds. The board
-also says whether the lesson has ended. A page whose board says so moves to the
-lesson page, which opens on the questions
-([The review screen](lessons.md#the-review-screen)).
+returns the agenda, the turns, the lines for the board, the last turn's card
+and, to the tutor only, the bank and the due cards. After a change the page
+sends a RealtimeKit broadcast of type `board` and the other person's page
+reloads the board. A page also reloads every 15 seconds, in case a broadcast is
+lost. With no broadcast channel, in a Meet lesson or while the call is still
+joining, it reloads every 3 seconds. The board also says whether the lesson has
+ended. A page whose board says so moves to the lesson page, which opens on the
+questions ([The review screen](lessons.md#the-review-screen)).
 
 ## Live lines
 
