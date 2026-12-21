@@ -275,6 +275,11 @@
     color: var(--text-muted);
   }
 
+  .button.primary kbd {
+    border-color: currentcolor;
+    color: inherit;
+  }
+
   .keys {
     font-size: var(--text-xs);
   }
@@ -622,15 +627,83 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    width: 100%;
     padding: var(--space-1) var(--space-2);
-    min-width: 0;
+    border: 0;
     border-radius: var(--radius-card);
+    background: none;
     color: var(--text);
-    text-decoration: none;
+    text-align: start;
+    cursor: pointer;
   }
 
-  .pair:hover {
+  .pair:hover,
+  .sidebar-foot:has(.menu:popover-open) .pair {
     background: var(--hover);
+  }
+
+  .pair-chevron {
+    flex: none;
+    margin-inline-start: auto;
+    color: var(--text-subtle);
+  }
+
+  /* Opens upward from the trigger, which sits at the foot of the sidebar. */
+  .menu {
+    position: fixed;
+    inset: auto auto calc(var(--space-2) + 2.75rem) var(--space-2);
+    width: var(--menu-width);
+    margin: 0;
+    padding: var(--space-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-overlay);
+    background: var(--card);
+    color: var(--text);
+    transform-origin: bottom left;
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out);
+  }
+
+  @starting-style {
+    .menu:popover-open {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+
+  .menu-account {
+    overflow: hidden;
+    padding: var(--space-1) var(--space-2) var(--space-2);
+    margin-bottom: var(--space-1);
+    border-bottom: 1px solid var(--line);
+    font-size: var(--text-2xs);
+    color: var(--text-subtle);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: var(--control);
+    padding: var(--space-1) var(--space-2);
+    border: 0;
+    border-radius: calc(var(--radius-overlay) - var(--space-1));
+    background: none;
+    color: var(--text);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .menu-item:hover {
+    background: var(--hover);
+  }
+
+  .menu-item.danger {
+    color: var(--text-danger);
   }
 
   .avatar {
@@ -664,8 +737,6 @@
   }
 
   .pair-text {
-    display: flex;
-    flex-direction: column;
     min-width: 0;
     overflow: hidden;
     font-weight: var(--weight-medium);
@@ -675,6 +746,9 @@
   }
 
   .pair-role {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: var(--text-2xs);
     font-weight: var(--weight-regular);
     color: var(--text-subtle);
@@ -977,12 +1051,26 @@
   }
 
   /* Study queue */
-  .card {
-    width: min(100%, var(--dialog-width));
-    margin: 0 auto;
+  .practice {
+    margin-top: var(--space-4);
+  }
+
+  .practice audio {
+    max-width: 100%;
+    height: var(--field);
+  }
+
+  .practice-question {
+    gap: var(--space-2);
+  }
+
+  .practice-prompt {
+    max-width: var(--reading-width);
+    font-weight: var(--weight-medium);
   }
 
   .card-line {
+    max-width: var(--reading-width);
     padding-left: var(--space-3);
     border-left: 2px solid var(--border-control);
     font-size: var(--text-lg);
@@ -990,6 +1078,7 @@
   }
 
   .card-note {
+    max-width: var(--reading-width);
     color: var(--text-muted);
   }
 
@@ -1004,18 +1093,9 @@
     border-top: 1px solid var(--line);
   }
 
-  .card-reveal .button {
-    width: 100%;
-  }
-
   .card-back {
     padding-top: var(--space-4);
     border-top: 1px solid var(--line);
-  }
-
-  .card-filters {
-    width: min(100%, var(--dialog-width));
-    margin: 0 auto;
   }
 
   .grade-interval {
@@ -1139,8 +1219,20 @@
 
   .tabs {
     display: flex;
-    gap: var(--space-3);
+    gap: var(--space-4);
     border-bottom: 1px solid var(--line);
+  }
+
+  /* Tabs carry their own padding, so they sit against the title bar. */
+  .page-header + .tabs {
+    margin-top: calc(-1 * (var(--space-2) + var(--space-4)));
+  }
+
+  .tab-count {
+    margin-inline-start: var(--space-1);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-regular);
+    color: var(--text-subtle);
   }
 
   .tab {

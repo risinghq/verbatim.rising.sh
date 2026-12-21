@@ -10,6 +10,8 @@ write structured feedback on that answer. None of it needs a microphone.
 answers that cite it. A field filters the list by text, tag or topic. The tutor
 can create, edit and delete questions. The student sees the same list without
 the controls ([`routes/questions.tsx`](../apps/web/src/routes/questions.tsx)).
+Every question is also listed on `/review`
+[to practise aloud](study-loop.md#reviewing-a-card).
 
 | Field        | Values                                                                |
 | ------------ | --------------------------------------------------------------------- |
