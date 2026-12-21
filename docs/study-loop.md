@@ -35,8 +35,15 @@ types are due, filter chips narrow the session to one type.
    the next SM-2 interval (such as `1d`, `6d`, `16d`). The card leaves today's
    queue and returns when its next review is due. The header counts
    `n of m done today`.
-6. When the queue is empty the page says "All done for today", or "Nothing to
-   review" if nothing was graded, and when the next card is due.
+6. When the queue is empty the page says "All done for today", or "No cards due"
+   if nothing was graded, and when the next card is due.
+
+Under the card, **Practice questions** lists interview questions to answer aloud
+([`Practice.tsx`](../apps/web/src/review/Practice.tsx)). The
+[question bank](interview.md#the-question-bank) comes first, then a fixed set in
+[`starters.ts`](../apps/web/src/review/starters.ts), so the list is never empty.
+**Practise** opens a recorder on that question. The recording stays in the
+browser and is never uploaded.
 
 The tutor can also put a due card to the student during a lesson
 ([rooms.md](rooms.md#session-board)).

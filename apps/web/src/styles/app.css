@@ -275,6 +275,11 @@
     color: var(--text-muted);
   }
 
+  .button.primary kbd {
+    border-color: currentcolor;
+    color: inherit;
+  }
+
   .keys {
     font-size: var(--text-xs);
   }
@@ -1046,12 +1051,26 @@
   }
 
   /* Study queue */
-  .card {
-    width: min(100%, var(--dialog-width));
-    margin: 0 auto;
+  .practice {
+    margin-top: var(--space-4);
+  }
+
+  .practice audio {
+    max-width: 100%;
+    height: var(--field);
+  }
+
+  .practice-question {
+    gap: var(--space-2);
+  }
+
+  .practice-prompt {
+    max-width: var(--reading-width);
+    font-weight: var(--weight-medium);
   }
 
   .card-line {
+    max-width: var(--reading-width);
     padding-left: var(--space-3);
     border-left: 2px solid var(--border-control);
     font-size: var(--text-lg);
@@ -1059,6 +1078,7 @@
   }
 
   .card-note {
+    max-width: var(--reading-width);
     color: var(--text-muted);
   }
 
@@ -1073,18 +1093,9 @@
     border-top: 1px solid var(--line);
   }
 
-  .card-reveal .button {
-    width: 100%;
-  }
-
   .card-back {
     padding-top: var(--space-4);
     border-top: 1px solid var(--line);
-  }
-
-  .card-filters {
-    width: min(100%, var(--dialog-width));
-    margin: 0 auto;
   }
 
   .grade-interval {
@@ -1208,8 +1219,20 @@
 
   .tabs {
     display: flex;
-    gap: var(--space-3);
+    gap: var(--space-4);
     border-bottom: 1px solid var(--line);
+  }
+
+  /* Tabs carry their own padding, so they sit against the title bar. */
+  .page-header + .tabs {
+    margin-top: calc(-1 * (var(--space-2) + var(--space-4)));
+  }
+
+  .tab-count {
+    margin-inline-start: var(--space-1);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-regular);
+    color: var(--text-subtle);
   }
 
   .tab {

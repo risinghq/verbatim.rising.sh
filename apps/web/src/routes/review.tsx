@@ -19,11 +19,12 @@ import { createKeys } from "../lib/keys";
 import { CARD_PROMPTS, CARD_STAGE, GRADES, NOTE_TYPES } from "../lib/labels";
 import { createPlayer } from "../lib/player";
 import { ModelPlayer } from "../review/ModelTake";
+import { Practice } from "../review/Practice";
 import { SyllableMarks } from "../review/Syllables";
 import { isScoring, TakeRecorder, TakeRow } from "../review/Takes";
 import { AnkiPanel } from "../study/AnkiPanel";
 import { DeckPanel } from "../study/DeckPanel";
-import { Badge, Empty, ErrorText, MarkedLine, PageHeader, Ready, WhenLoaded } from "../ui";
+import { Badge, ErrorText, MarkedLine, PageHeader, Ready, WhenLoaded } from "../ui";
 
 const SCORING_POLL_MS = 4000;
 const FLASHCARD_MODE_KEY = "verbatim:flashcard-mode";
@@ -93,10 +94,10 @@ export default function ReviewPage() {
       <Ready>
         <div class="tabs" role="tablist" aria-label="Review sections">
           <TabButton selected={tab() === "study"} onSelect={() => setTab("study")}>
-            Study {queue().due.length}
+            Study <span class="tab-count">{queue().due.length}</span>
           </TabButton>
           <TabButton selected={tab() === "deck"} onSelect={() => setTab("deck")}>
-            Deck {queue().due.length + queue().upcoming.total}
+            Deck <span class="tab-count">{queue().due.length + queue().upcoming.total}</span>
           </TabButton>
           <TabButton selected={tab() === "anki"} onSelect={() => setTab("anki")}>
             Anki
@@ -169,7 +170,7 @@ function Study(props: {
   return (
     <>
       <Show when={types().length > 1}>
-        <div class="row wrap card-filters" role="radiogroup" aria-label="Filter due cards">
+        <div class="row wrap" role="radiogroup" aria-label="Filter due cards">
           <button
             type="button"
             role="radio"
@@ -200,7 +201,8 @@ function Study(props: {
         each={current()}
         keyed={(card) => card.id}
         fallback={
-          <Empty title={props.done > 0 ? "All done for today" : "Nothing to review"}>
+          <section class="panel stack-sm">
+            <h2>{props.done > 0 ? "All done for today" : "No cards due"}</h2>
             <p class="muted">
               <Show
                 when={props.queue.upcoming.nextDueAt}
@@ -217,14 +219,14 @@ function Study(props: {
             <Show when={deckTotal() > 0}>
               <div class="row wrap">
                 <button type="button" class="button" onClick={() => props.onTab("deck")}>
-                  Browse {deckTotal()} cards
+                  Browse the deck
                 </button>
                 <button type="button" class="button quiet" onClick={() => props.onTab("anki")}>
                   Export to Anki
                 </button>
               </div>
             </Show>
-          </Empty>
+          </section>
         }
       >
         {(card) => (
@@ -236,6 +238,7 @@ function Study(props: {
           />
         )}
       </For>
+      <Practice />
     </>
   );
 }
@@ -308,7 +311,7 @@ function CardView(props: {
   });
 
   return (
-    <article class="panel stack card">
+    <article class="panel stack">
       <audio ref={player.attach} preload="auto" hidden />
       <header class="row wrap">
         <Badge tone={type().tone} title={type().hint}>
@@ -333,9 +336,11 @@ function CardView(props: {
       </Show>
 
       <div class="row wrap">
-        <button type="button" class="button" disabled={!canPlay()} onClick={playOriginal}>
-          {player.playing() ? "Stop" : "Play original"} <kbd>space</kbd>
-        </button>
+        <Show when={player.status() !== "absent"}>
+          <button type="button" class="button" disabled={!canPlay()} onClick={playOriginal}>
+            {player.playing() ? "Stop" : "Play original"} <kbd>space</kbd>
+          </button>
+        </Show>
         <Switch>
           <Match when={player.status() === "loading"}>
             <span class="muted">Loading the recording…</span>
