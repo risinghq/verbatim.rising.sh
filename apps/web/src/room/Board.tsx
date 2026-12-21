@@ -1,5 +1,11 @@
 import { createEffect, createMemo, createSignal, For, refresh, Show } from "solid-js";
-import { MAX_TOPIC_LENGTH, type AgendaItemView, type SessionBoard, type TurnView } from "@verbatim/contract";
+import {
+  MAX_TOPIC_LENGTH,
+  type AgendaItemView,
+  type BoardLine,
+  type SessionBoard,
+  type TurnView,
+} from "@verbatim/contract";
 import { addAgendaItem } from "../data/lessons";
 import { addBankQuestion, endTurn, sessionBoard, startTurn } from "../data/rooms";
 import { createPoll, createRead, createTask } from "../lib/data";
@@ -58,35 +64,77 @@ function NowAsking(props: PartProps) {
   const finishing = createTask();
   const finish = () => void finishing.run(() => endTurn(props.lessonId), props.changed);
 
+  // With no open turn the lines are the last turn's answer, when there is a last turn.
+  const answered = createMemo(() => {
+    const last = props.board.turns.at(-1);
+    return last ? props.board.agenda.find((entry) => entry.id === last.agendaItemId)?.text : undefined;
+  });
+
   return (
-    <section class="board-now" aria-live="polite">
-      <Show
-        when={item()}
-        fallback={
-          <p class="board-idle">
-            {props.board.agenda.length > 0
-              ? "Pick a question below to start on it."
-              : "Add the first question below."}
-          </p>
-        }
-      >
-        {(current) => (
-          <>
-            <div class="row wrap">
-              <Badge tone="green">On now</Badge>
-              <Elapsed since={open()?.startedAt ?? Date.now()} />
-            </div>
-            <p class="board-question">{current().text}</p>
-            <div class="row">
-              <button type="button" class="button primary" disabled={finishing.busy()} onClick={finish}>
-                Finish this question
-              </button>
-            </div>
-            <ErrorText>{finishing.error()}</ErrorText>
-          </>
-        )}
+    <section class="board-now">
+      <div class="stack-sm" aria-live="polite">
+        <Show
+          when={item()}
+          fallback={
+            <p class="board-idle">
+              {props.board.agenda.length > 0
+                ? "Pick a question below to start on it."
+                : "Add the first question below."}
+            </p>
+          }
+        >
+          {(current) => (
+            <>
+              <div class="row wrap">
+                <Badge tone="green">On now</Badge>
+                <Elapsed since={open()?.startedAt ?? Date.now()} />
+              </div>
+              <p class="board-question">{current().text}</p>
+              <div class="row">
+                <button type="button" class="button primary" disabled={finishing.busy()} onClick={finish}>
+                  Finish this question
+                </button>
+              </div>
+              <ErrorText>{finishing.error()}</ErrorText>
+            </>
+          )}
+        </Show>
+      </div>
+      <Show when={!open() && props.board.lines.length > 0 && answered()}>
+        {(question) => <p class="board-said-label">Your last answer, to “{question()}”</p>}
       </Show>
+      <Said lines={props.board.lines} />
     </section>
+  );
+}
+
+/**
+ * What was said, large, since it is what the pair is there to look at. The
+ * newest line stays in view as lines arrive.
+ */
+function Said(props: { lines: BoardLine[] }) {
+  const [list, setList] = createSignal<HTMLOListElement>();
+  createEffect(
+    () => ({ node: list(), count: props.lines.length }),
+    ({ node }) => {
+      if (node) node.scrollTop = node.scrollHeight;
+    },
+  );
+  return (
+    <Show when={props.lines.length > 0}>
+      <ol class="board-said" ref={setList} aria-label="What was said">
+        <For each={props.lines} keyed={(line) => line.id}>
+          {(line, index) => (
+            <li class="board-said-line">
+              <Show when={props.lines[index() - 1]?.speakerId !== line().speakerId}>
+                <span class="board-said-speaker">{line().speakerLabel ?? "Someone"}</span>
+              </Show>
+              <span>{line().text}</span>
+            </li>
+          )}
+        </For>
+      </ol>
+    </Show>
   );
 }
 

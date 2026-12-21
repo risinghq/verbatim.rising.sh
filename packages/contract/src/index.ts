@@ -349,10 +349,21 @@ export type TurnView = {
   endedAt: number | null;
 };
 
+/** A line heard live in the room. startMs counts from the lesson's start. */
+export type BoardLine = {
+  id: string;
+  speakerId: string | null;
+  speakerLabel: string | null;
+  text: string;
+  startMs: number;
+};
+
 /** What the room's board shows: the agenda and the turns taken on it, oldest first. */
 export type SessionBoard = {
   agenda: AgendaItemView[];
   turns: TurnView[];
+  /** The lines said in the open turn, else the last turn, else the last few said. */
+  lines: BoardLine[];
   /** The bank, for the tutor to add from; empty for the student. */
   bank: QuestionView[];
   viewerRole: Role;

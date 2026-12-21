@@ -4,6 +4,7 @@ import { endRoom, enterRoom, startRoomRecording } from "../data/rooms";
 import { useAccount } from "../lib/account";
 import { createTask } from "../lib/data";
 import { Board, type BoardChannel } from "../room/Board";
+import { type Meeting, startLiveLines } from "../room/liveLines";
 import { ErrorText, PageHeader } from "../ui";
 
 type Entry = { lessonId: string; authToken: string };
@@ -62,9 +63,14 @@ export default function RoomPage() {
       setMountError(undefined);
       mountMeeting(node, joined).then(
         (meeting) => {
-          leave = () => meeting.leave();
+          const board = boardChannel(meeting);
+          const stopLines = startLiveLines(meeting, joined.lessonId, board.notify);
+          leave = () => {
+            stopLines();
+            return meeting.leave();
+          };
           if (left) void leave();
-          else setChannel(boardChannel(meeting));
+          else setChannel(board);
         },
         (error: unknown) => setMountError(error instanceof Error ? error.message : "The room did not load."),
       );
@@ -137,8 +143,6 @@ export default function RoomPage() {
   );
 }
 
-type Meeting = Awaited<ReturnType<(typeof import("@cloudflare/realtimekit"))["default"]["init"]>>;
-
 /**
  * Mounts the call as a strip of video tiles and the two toggles; the board
  * holds the page. Entering the room was the person's choice, so the room joins
@@ -170,16 +174,30 @@ async function mountMeeting(node: HTMLElement, entry: Entry): Promise<Meeting> {
 
 const BOARD_MESSAGE = "board";
 
-function boardChannel(meeting: Meeting): BoardChannel {
+/** The board's channel, plus `notify`, which tells this browser's board as well as the other's. */
+type RoomChannel = BoardChannel & { notify: () => void };
+
+function boardChannel(meeting: Meeting): RoomChannel {
+  const here = new Set<() => void>();
+  // A lost announcement costs one poll interval, so a failed send is not worth a message.
+  const announce = () => void meeting.participants.broadcastMessage(BOARD_MESSAGE, {}).catch(() => undefined);
   return {
-    // A lost announcement costs one poll interval, so a failed send is not worth a message.
-    announce: () => void meeting.participants.broadcastMessage(BOARD_MESSAGE, {}).catch(() => undefined),
+    announce,
+    // A broadcast does not come back to its sender, so this browser's own changes go to `here`.
+    notify: () => {
+      for (const heard of here) heard();
+      announce();
+    },
     listen: (heard) => {
       const onMessage = ({ type }: { type: string }) => {
         if (type === BOARD_MESSAGE) heard();
       };
+      here.add(heard);
       meeting.participants.on("broadcastedMessage", onMessage);
-      return () => void meeting.participants.off("broadcastedMessage", onMessage);
+      return () => {
+        here.delete(heard);
+        meeting.participants.off("broadcastedMessage", onMessage);
+      };
     },
   };
 }

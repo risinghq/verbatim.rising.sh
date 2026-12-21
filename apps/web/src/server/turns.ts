@@ -6,6 +6,7 @@ import type { Db } from "./db/client";
 import { agendaItems, questions, turns } from "./db/schema";
 import { notFound, Refused } from "./errors";
 import { listQuestions } from "./interview";
+import { boardLines } from "./live";
 import type { User } from "./users";
 
 /** What the room shows next to the call: the agenda, the turns so far, and the tutor's bank. */
@@ -17,9 +18,12 @@ export async function sessionBoard(db: Db, user: User, lessonId: string): Promis
     db.select().from(turns).where(eq(turns.lessonId, lesson.id)).orderBy(asc(turns.startedAt)),
     tutor ? listQuestions(db) : Promise.resolve([]),
   ]);
+  // Starting a turn closes the open one, so the last turn is the open one when there is one.
+  const lines = await boardLines(db, lesson, rows.at(-1));
   return {
     agenda,
     turns: rows.map(turnView),
+    lines,
     bank: bank.map((q): QuestionView => ({
       id: q.id,
       topic: q.topic,

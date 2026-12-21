@@ -3,6 +3,13 @@ import { type Accessor, createEffect, createSignal, onCleanup } from "solid-js";
 /** WebM/Opus first; Safari records only MP4. */
 const MIME_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
 
+/** Records speech in the first format this browser supports, small enough to upload. */
+export const newRecorder = (stream: MediaStream) =>
+  new MediaRecorder(stream, {
+    mimeType: MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type)),
+    audioBitsPerSecond: 48_000,
+  });
+
 /** A retry is one sentence, so the recorder stops itself after a minute. */
 export const MAX_TAKE_MS = 60_000;
 
@@ -64,8 +71,7 @@ export function createRecorder(maxMs: Accessor<number>): Recorder {
   });
 
   const record = (stream: MediaStream) => {
-    const mimeType = MIME_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
-    const active = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 48_000 });
+    const active = newRecorder(stream);
     const chunks: Blob[] = [];
     active.addEventListener("dataavailable", (event) => {
       if (event.data.size > 0) chunks.push(event.data);
@@ -77,7 +83,7 @@ export function createRecorder(maxMs: Accessor<number>): Recorder {
       if (disposed) return;
       setRecording(false);
       setElapsedMs(durationMs);
-      const blob = new Blob(chunks, { type: active.mimeType || mimeType || "audio/webm" });
+      const blob = new Blob(chunks, { type: active.mimeType || "audio/webm" });
       if (blob.size === 0) setError("Nothing was captured. Check which microphone is selected.");
       else setTake({ blob, durationMs, url: URL.createObjectURL(blob) });
     });
