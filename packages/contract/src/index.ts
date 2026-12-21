@@ -358,14 +358,25 @@ export type BoardLine = {
   startMs: number;
 };
 
+/** An earlier turn on the same agenda item as the shown one, read-only on the board. */
+export type EarlierTake = {
+  turnId: string;
+  /** Its place among the turns on that item, from 1. */
+  number: number;
+  lines: BoardLine[];
+};
+
 /** What the room's board shows: the agenda and the turns taken on it, oldest first. */
 export type SessionBoard = {
   agenda: AgendaItemView[];
   turns: TurnView[];
   /** The lines said in the open turn, else the last turn, else the last few said. */
   lines: BoardLine[];
-  /** The notes and ink on those lines. */
+  /** The last few earlier takes on the shown turn's question, newest first. */
+  earlier: EarlierTake[];
+  /** The notes on those lines and on the earlier takes. */
   annotations: AnnotationView[];
+  /** The ink on `lines` only. */
   ink: InkStrokeView[];
   /** The tagged answer those lines give to a bank question, which carries the rubric. */
   answer: SegmentView | null;

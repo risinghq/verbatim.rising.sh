@@ -1,9 +1,11 @@
+import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, refresh, Show } from "solid-js";
 import {
   MAX_TOPIC_LENGTH,
   type AgendaItemView,
   type AnnotationView,
   type BoardLine,
+  type EarlierTake,
   type SessionBoard,
   type TurnView,
 } from "@verbatim/contract";
@@ -76,8 +78,13 @@ function NowAsking(props: PartProps) {
   // With no open turn the lines are the last turn's answer, when there is a last turn.
   const answered = createMemo(() => {
     const last = props.board.turns.at(-1);
-    return last ? props.board.agenda.find((entry) => entry.id === last.agendaItemId)?.text : undefined;
+    return last && last.endedAt !== null
+      ? props.board.agenda.find((entry) => entry.id === last.agendaItemId)
+      : undefined;
   });
+  const retrying = createTask();
+  const tryAgain = (itemId: string) =>
+    void retrying.run(() => startTurn(props.lessonId, itemId), props.changed);
 
   return (
     <section class="board-now">
@@ -109,8 +116,21 @@ function NowAsking(props: PartProps) {
           )}
         </Show>
       </div>
-      <Show when={!open() && props.board.lines.length > 0 && answered()}>
-        {(question) => <p class="board-said-label">Your last answer, to “{question()}”</p>}
+      <Show when={answered()}>
+        {(question) => (
+          <div class="row wrap">
+            <p class="board-said-label">Your last answer, to “{question().text}”</p>
+            <button
+              type="button"
+              class="button small"
+              disabled={retrying.busy()}
+              onClick={() => tryAgain(question().id)}
+            >
+              Try again
+            </button>
+            <ErrorText>{retrying.error()}</ErrorText>
+          </div>
+        )}
       </Show>
       <Said board={props.board} lessonId={props.lessonId} changed={props.changed} />
     </section>
@@ -146,35 +166,53 @@ function Said(props: PartProps) {
   };
 
   return (
-    <Show when={props.board.lines.length > 0}>
-      {/* The scroll sits outside the ink surface, so marks move with the words. */}
-      <div class="board-said-scroll" ref={setScroller}>
-        <Ink lessonId={props.lessonId} ink={props.board.ink} editable reload={props.changed}>
-          <ol class="board-said" aria-label="What was said" onMouseUp={select}>
-            <For each={props.board.lines} keyed={(line) => line.id}>
-              {(line, index) => (
-                <li class="board-said-line">
-                  <Show when={props.board.lines[index() - 1]?.speakerId !== line().speakerId}>
-                    <span class="board-said-speaker">{line().speakerLabel ?? "Someone"}</span>
-                  </Show>
-                  <LineText line={line()} highlights={noteHighlights(props.board.annotations, line().id)} />
-                  <LineNotes line={line()} annotations={props.board.annotations} />
-                  <Show when={composer()?.lineId === line().id ? composer() : null} keyed>
-                    {(open) => (
-                      <NoteComposer
-                        lessonId={props.lessonId}
+    <Show when={props.board.lines.length > 0 || props.board.earlier.length > 0}>
+      <div class={{ "board-takes": props.board.earlier.length > 0 }}>
+        <div class="stack-sm">
+          <Show when={props.board.earlier[0]}>
+            {(previous) => <h2 class="board-heading">Take {previous().number + 1}</h2>}
+          </Show>
+          <Show
+            when={props.board.lines.length > 0}
+            fallback={
+              <p class="muted">
+                {props.board.turns.at(-1)?.endedAt === null ? "No words yet." : "No words heard."}
+              </p>
+            }
+          >
+            {/* The scroll sits outside the ink surface, so marks move with the words. */}
+            <div class="board-said-scroll" ref={setScroller}>
+              <Ink lessonId={props.lessonId} ink={props.board.ink} editable reload={props.changed}>
+                <ol class="board-said" aria-label="What was said" onMouseUp={select}>
+                  <For each={props.board.lines} keyed={(line) => line.id}>
+                    {(line, index) => (
+                      <SaidLine
                         line={line()}
-                        composer={open}
-                        onClose={() => setComposer(null)}
-                        reload={props.changed}
-                      />
+                        previous={props.board.lines[index() - 1]}
+                        annotations={props.board.annotations}
+                      >
+                        <Show when={composer()?.lineId === line().id ? composer() : null} keyed>
+                          {(open) => (
+                            <NoteComposer
+                              lessonId={props.lessonId}
+                              line={line()}
+                              composer={open}
+                              onClose={() => setComposer(null)}
+                              reload={props.changed}
+                            />
+                          )}
+                        </Show>
+                      </SaidLine>
                     )}
-                  </Show>
-                </li>
-              )}
-            </For>
-          </ol>
-        </Ink>
+                  </For>
+                </ol>
+              </Ink>
+            </div>
+          </Show>
+        </div>
+        <Show when={props.board.earlier.length > 0}>
+          <EarlierTakes takes={props.board.earlier} annotations={props.board.annotations} />
+        </Show>
       </div>
       <Show when={props.board.answer}>
         {(segment) => (
@@ -187,6 +225,53 @@ function Said(props: PartProps) {
         )}
       </Show>
     </Show>
+  );
+}
+
+/** The takes before the current one, to read against it. They take no new marks. */
+function EarlierTakes(props: { takes: EarlierTake[]; annotations: AnnotationView[] }) {
+  return (
+    <div class="board-earlier">
+      <For each={props.takes} keyed={(take) => take.turnId}>
+        {(take) => (
+          <section class="stack-sm">
+            <h2 class="board-heading">Take {take().number}</h2>
+            <Show when={take().lines.length > 0} fallback={<p class="muted">No words heard.</p>}>
+              <ol class="board-said" aria-label={`What was said in take ${take().number}`}>
+                <For each={take().lines} keyed={(line) => line.id}>
+                  {(line, index) => (
+                    <SaidLine
+                      line={line()}
+                      previous={take().lines[index() - 1]}
+                      annotations={props.annotations}
+                    />
+                  )}
+                </For>
+              </ol>
+            </Show>
+          </section>
+        )}
+      </For>
+    </div>
+  );
+}
+
+/** One line with its notes, and its speaker's name where the speaker changes. */
+function SaidLine(props: {
+  line: BoardLine;
+  previous: BoardLine | undefined;
+  annotations: AnnotationView[];
+  children?: JSX.Element;
+}) {
+  return (
+    <li class="board-said-line">
+      <Show when={props.previous?.speakerId !== props.line.speakerId}>
+        <span class="board-said-speaker">{props.line.speakerLabel ?? "Someone"}</span>
+      </Show>
+      <LineText line={props.line} highlights={noteHighlights(props.annotations, props.line.id)} />
+      <LineNotes line={props.line} annotations={props.annotations} />
+      {props.children}
+    </li>
   );
 }
 
@@ -305,6 +390,7 @@ function AddQuestion(props: { lessonId: string; changed: () => void }) {
   return (
     <form class="row board-add" onSubmit={add}>
       <input
+        class="input"
         type="text"
         aria-label="New question"
         placeholder="Ask something new"
@@ -342,6 +428,7 @@ function FromBank(props: PartProps) {
     <Show when={choices().length > 0}>
       <form class="row board-add" onSubmit={add}>
         <select
+          class="input"
           aria-label="From your question bank"
           value={chosen()}
           onChange={(event) => setChosen(event.currentTarget.value)}

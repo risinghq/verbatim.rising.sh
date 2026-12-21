@@ -100,6 +100,7 @@
     flex-direction: column;
     gap: var(--space-6);
     min-width: 0;
+    container: board / inline-size;
   }
 
   .board-now {
@@ -151,6 +152,35 @@
     font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
     line-height: 1.4;
     overflow-wrap: anywhere;
+  }
+
+  .board-takes {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .board-earlier {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    max-height: 60dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* The current take stays the largest thing on the board. */
+  .board-earlier .board-said {
+    font-size: var(--text-lg);
+  }
+
+  @container board (min-width: 40rem) {
+    .board-takes {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+    .board-earlier {
+      padding-inline-start: var(--space-6);
+      border-inline-start: 1px solid var(--border);
+    }
   }
 
   .board-said-line {
