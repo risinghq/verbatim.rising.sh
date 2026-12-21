@@ -20,19 +20,8 @@ import { Ink } from "../review/Ink";
 import { RubricEditor, RubricView } from "../review/InterviewPanel";
 import { type Composer, LineText, NoteComposer, noteHighlights } from "../review/Notes";
 import { Badge, ErrorText, Ready } from "../ui";
+import { type BoardChannel, createBoardFeed } from "./boardFeed";
 import { DrillAnswer, DrillFront, DrillGrades } from "./Drill";
-
-/** How the board tells the other browser that it changed, and hears the same. */
-export type BoardChannel = {
-  announce: () => void;
-  /** Calls `heard` on each change the other side announces; returns the unsubscribe. */
-  listen: (heard: () => void) => () => void;
-};
-
-/** A missed announcement (a reconnect, a tab asleep) heals on this poll. */
-const BOARD_POLL_MS = 15_000;
-/** With no channel (a lesson in Google Meet, or a call still joining) the poll is the only news. */
-const UNANNOUNCED_POLL_MS = 3_000;
 
 type Props = { lessonId: string; channel: BoardChannel | undefined; onEnded: (lessonId: string) => void };
 
@@ -47,11 +36,7 @@ export function Board(props: Props) {
     reload();
     props.channel?.announce();
   };
-  createPoll(reload, () => (props.channel ? BOARD_POLL_MS : UNANNOUNCED_POLL_MS));
-  createEffect(
-    () => props.channel,
-    (channel) => channel?.listen(reload),
-  );
+  createBoardFeed(() => props.channel, reload);
   createEffect(
     () => (board().ended ? props.lessonId : undefined),
     (endedLesson) => {

@@ -40,12 +40,13 @@ function upload<T>(
   path: string,
   take: Blob,
   query: Record<string, number>,
+  headers: Record<string, string> = {},
 ): Promise<T> {
   const search = Object.entries(query).map(([key, value]) => `${key}=${Math.round(value)}`);
   return request<T>(`${path}?${search.join("&")}`, {
     method,
     body: take,
-    headers: { "Content-Type": take.type || "application/octet-stream" },
+    headers: { "Content-Type": take.type || "application/octet-stream", ...headers },
   });
 }
 
@@ -66,6 +67,10 @@ export const savePractice = (itemId: string, take: Blob, durationMs: number, par
 /** agoMs is how long before this call the piece started. */
 export const saveLivePiece = (lessonId: string, piece: Blob, agoMs: number) =>
   upload<{ lines: number }>("POST", `/api/lessons/${lessonId}/live`, piece, { agoMs });
+
+/** The same for a guest, who has a pass and no session. */
+export const saveGuestPiece = (pass: string, piece: Blob, agoMs: number) =>
+  upload<{ lines: number }>("POST", "/api/guest/live", piece, { agoMs }, { "X-Guest-Pass": pass });
 
 /** Takes Review.heardWordsUrl. */
 export const heardWords = (url: string) => request<HeardWord[]>(url);

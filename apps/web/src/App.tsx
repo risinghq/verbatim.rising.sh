@@ -18,7 +18,8 @@ import { Setup } from "./setup/Setup";
 import { SETUP } from "./setup/shared";
 import { Avatar, ErrorText } from "./ui";
 
-const PRIVACY = "/privacy";
+/** The privacy page is for anyone, and a guest joins a lesson by its link alone. */
+const needsAccount = (path: string) => path !== "/privacy" && !path.startsWith("/guest/");
 
 export default function App() {
   return (
@@ -32,7 +33,7 @@ export default function App() {
       >
         <Router>
           {(props) => (
-            <Show when={useLocation().pathname !== PRIVACY} fallback={props.children}>
+            <Show when={needsAccount(useLocation().pathname)} fallback={props.children}>
               <SignedIn>{props.children}</SignedIn>
             </Show>
           )}
@@ -42,7 +43,7 @@ export default function App() {
   );
 }
 
-/** Everything but the privacy page needs an account. Without one the person sees sign-in. */
+/** The pages that need an account. Without one the person sees sign-in. */
 function SignedIn(props: { children: JSX.Element }) {
   const viewer = createRead(signedInAs);
   const reload = () => refresh(viewer);

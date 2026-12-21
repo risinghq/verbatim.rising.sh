@@ -1,6 +1,9 @@
 import { Show } from "solid-js";
+import { guestCode } from "../data/guests";
 import { useAccount } from "../lib/account";
 import { createCopy } from "../lib/copy";
+import { createTask } from "../lib/data";
+import { ErrorText } from "../ui";
 
 const ROOM = "/room";
 
@@ -26,6 +29,25 @@ export function CopyRoomLink() {
       <button type="button" class="button" onClick={() => void copy(location.origin + ROOM)}>
         {copied() ? "Copied" : "Copy room link"}
       </button>
+    </Show>
+  );
+}
+
+/** The address that lets anyone the tutor sends it to join this one lesson, without an account. */
+export function GuestLink(props: { lessonId: string }) {
+  const { me } = useAccount();
+  const { copied, copy } = createCopy();
+  const copying = createTask();
+  const copyLink = () => {
+    const link = guestCode(props.lessonId).then((code) => `${location.origin}/guest/${code}`);
+    void copying.run(() => copy(link));
+  };
+  return (
+    <Show when={me().role === "tutor"}>
+      <button type="button" class="button" disabled={copying.busy()} onClick={copyLink}>
+        {copied() ? "Copied" : "Copy guest link"}
+      </button>
+      <ErrorText>{copying.error()}</ErrorText>
     </Show>
   );
 }

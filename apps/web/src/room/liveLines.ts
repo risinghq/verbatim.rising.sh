@@ -1,7 +1,10 @@
-import { RequestFailed, saveLivePiece } from "../lib/api";
+import { RequestFailed } from "../lib/api";
 import { newRecorder } from "../lib/recorder";
 
 export type Meeting = Awaited<ReturnType<(typeof import("@cloudflare/realtimekit"))["default"]["init"]>>;
+
+/** Uploads a piece that started `agoMs` ago and says how many lines it added. */
+export type SavePiece = (piece: Blob, agoMs: number) => Promise<{ lines: number }>;
 
 const TICK_MS = 100;
 /** The loudness, as RMS of samples in -1..1, above which a moment counts as speech. */
@@ -35,10 +38,10 @@ const loudness = (samples: Float32Array) => {
 /**
  * Sends this person's microphone to the server in short pieces while the room
  * is open, cut at pauses, so their lines reach the board a few seconds after
- * they say them. Each piece is a whole file from its own recorder. `saved`
- * runs when a piece adds lines. Returns the stop.
+ * they say them. Each piece is a whole file from its own recorder. `save`
+ * uploads one, and `saved` runs when it adds lines. Returns the stop.
  */
-export function startLiveLines(meeting: Meeting, lessonId: string, saved: () => void): () => void {
+export function startLiveLines(meeting: Meeting, save: SavePiece, saved: () => void): () => void {
   const context = new AudioContext();
   const analyser = context.createAnalyser();
   analyser.fftSize = 2048;
@@ -62,11 +65,11 @@ export function startLiveLines(meeting: Meeting, lessonId: string, saved: () => 
       const agoMs = Date.now() - startedAt;
       if (stopped || agoMs > MAX_AGO_MS) return;
       try {
-        const result = await saveLivePiece(lessonId, file, agoMs);
+        const result = await save(file, agoMs);
         if (result.lines > 0) saved();
       } catch (error) {
-        // 409: the room closed, so nothing more will be heard.
-        if (error instanceof RequestFailed && error.status === 409) stop();
+        // The room closed (409) or this person may no longer speak in it (401).
+        if (error instanceof RequestFailed && (error.status === 409 || error.status === 401)) stop();
         else console.warn("A live piece was not transcribed", error);
       }
     });

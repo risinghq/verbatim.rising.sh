@@ -1,11 +1,12 @@
 import { useNavigate } from "@solidjs/router";
-import { createEffect, createSignal, refresh, Show } from "solid-js";
+import { createMemo, createSignal, refresh, Show } from "solid-js";
 import { endRoom, enterRoom, openMeetCall, sendBot, startRoomRecording } from "../data/rooms";
-import { CopyRoomLink, ROOM_POLL_MS } from "../components/RoomLink";
+import { CopyRoomLink, GuestLink, ROOM_POLL_MS } from "../components/RoomLink";
 import { useAccount } from "../lib/account";
+import { saveLivePiece } from "../lib/api";
 import { createPoll, createRead, createTask } from "../lib/data";
-import { Board, type BoardChannel } from "../room/Board";
-import { type Meeting, startLiveLines } from "../room/liveLines";
+import { Board } from "../room/Board";
+import { type Call, createCall } from "../room/call";
 import { ErrorText, PageHeader, Ready } from "../ui";
 
 type Entry = { lessonId: string; authToken: string };
@@ -197,42 +198,19 @@ function MeetRoom(props: { call: MeetCall }) {
 /** A lesson in this room's own video call. */
 function VideoRoom(props: { entry: Entry }) {
   const { me } = useAccount();
-  const [stage, setStage] = createSignal<HTMLDivElement>();
-  const [mountError, setMountError] = createSignal<string>();
-  const [channel, setChannel] = createSignal<BoardChannel>();
+  const call = createCall(
+    createMemo((): Call => {
+      const { lessonId, authToken } = props.entry;
+      return {
+        authToken,
+        save: (piece, agoMs) => saveLivePiece(lessonId, piece, agoMs),
+        onJoined: () => void startRoomRecording(lessonId),
+      };
+    }),
+  );
   const { ending, end, follow } = createEnd(
     () => props.entry.lessonId,
-    () => channel()?.announce(),
-  );
-
-  // The SDK touches the camera and the DOM, so it loads only in the browser,
-  // once there is a node to mount the meeting in.
-  createEffect(
-    () => ({ node: stage(), joined: props.entry }),
-    ({ node, joined }) => {
-      if (!node) return;
-      let left = false;
-      let leave: (() => Promise<unknown>) | undefined;
-      setMountError(undefined);
-      mountMeeting(node, joined).then(
-        (meeting) => {
-          const board = boardChannel(meeting);
-          const stopLines = startLiveLines(meeting, joined.lessonId, board.notify);
-          leave = () => {
-            stopLines();
-            return meeting.leave();
-          };
-          if (left) void leave();
-          else setChannel(board);
-        },
-        (error: unknown) => setMountError(error instanceof Error ? error.message : "The room did not load."),
-      );
-      return () => {
-        left = true;
-        setChannel(undefined);
-        void leave?.();
-      };
-    },
+    () => call.channel()?.announce(),
   );
 
   return (
@@ -242,72 +220,14 @@ function VideoRoom(props: { entry: Entry }) {
           REC
         </span>
         <CopyRoomLink />
+        <GuestLink lessonId={props.entry.lessonId} />
         <EndButton busy={ending.busy()} onEnd={end} />
       </PageHeader>
-      <ErrorText>{ending.error() ?? mountError()}</ErrorText>
+      <ErrorText>{ending.error() ?? call.error()}</ErrorText>
       <div class="room">
-        <div class="room-stage" ref={setStage} />
-        <Board lessonId={props.entry.lessonId} channel={channel()} onEnded={follow} />
+        <div class="room-stage" ref={call.setStage} />
+        <Board lessonId={props.entry.lessonId} channel={call.channel()} onEnded={follow} />
       </div>
     </>
   );
-}
-
-/**
- * Mounts the call as a strip of video tiles and the two toggles; the board
- * holds the page. Entering the room was the person's choice, so the room joins
- * at once, with no setup screen of its own.
- */
-async function mountMeeting(node: HTMLElement, entry: Entry): Promise<Meeting> {
-  const [{ default: RealtimeKitClient }, { defineCustomElements }] = await Promise.all([
-    import("@cloudflare/realtimekit"),
-    import("@cloudflare/realtimekit-ui/loader"),
-  ]);
-  await defineCustomElements();
-  const meeting = await RealtimeKitClient.init({
-    authToken: entry.authToken,
-    defaults: { audio: true, video: true },
-  });
-  meeting.self.on("roomJoined", () => void startRoomRecording(entry.lessonId));
-  const part = (tag: string) => {
-    const element = document.createElement(tag) as HTMLElement & { meeting: Meeting };
-    element.meeting = meeting;
-    return element;
-  };
-  const controls = document.createElement("div");
-  controls.className = "room-controls";
-  controls.replaceChildren(part("rtk-mic-toggle"), part("rtk-camera-toggle"));
-  node.replaceChildren(part("rtk-grid"), part("rtk-participants-audio"), controls);
-  await meeting.join();
-  return meeting;
-}
-
-const BOARD_MESSAGE = "board";
-
-/** The board's channel, plus `notify`, which tells this browser's board as well as the other's. */
-type RoomChannel = BoardChannel & { notify: () => void };
-
-function boardChannel(meeting: Meeting): RoomChannel {
-  const here = new Set<() => void>();
-  // A lost announcement costs one poll interval, so a failed send is not worth a message.
-  const announce = () => void meeting.participants.broadcastMessage(BOARD_MESSAGE, {}).catch(() => undefined);
-  return {
-    announce,
-    // A broadcast does not come back to its sender, so this browser's own changes go to `here`.
-    notify: () => {
-      for (const heard of here) heard();
-      announce();
-    },
-    listen: (heard) => {
-      const onMessage = ({ type }: { type: string }) => {
-        if (type === BOARD_MESSAGE) heard();
-      };
-      here.add(heard);
-      meeting.participants.on("broadcastedMessage", onMessage);
-      return () => {
-        here.delete(heard);
-        meeting.participants.off("broadcastedMessage", onMessage);
-      };
-    },
-  };
 }
