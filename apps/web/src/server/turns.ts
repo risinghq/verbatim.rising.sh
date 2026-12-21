@@ -5,8 +5,10 @@ import { agendaOf, MAX_AGENDA_ITEMS } from "./agenda";
 import type { Db } from "./db/client";
 import { agendaItems, questions, turns } from "./db/schema";
 import { notFound, Refused } from "./errors";
-import { listQuestions } from "./interview";
+import { lessonStrokes, strokeView } from "./ink";
+import { listQuestions, tagAnswer } from "./interview";
 import { boardLines } from "./live";
+import { annotationView, lessonAnnotations, lessonSegments, segmentView } from "./review";
 import type { User } from "./users";
 
 /** What the room shows next to the call: the agenda, the turns so far, and the tutor's bank. */
@@ -20,10 +22,24 @@ export async function sessionBoard(db: Db, user: User, lessonId: string): Promis
   ]);
   // Starting a turn closes the open one, so the last turn is the open one when there is one.
   const lines = await boardLines(db, lesson, rows.at(-1));
+  const shown = new Set(lines.map((line) => line.id));
+  const [notes, strokes, tagged] = await Promise.all([
+    lessonAnnotations(db, lesson.id),
+    lessonStrokes(db, lesson.id),
+    lessonSegments(db, lesson.id),
+  ]);
+  const answer = tagged.find((row) => shown.has(row.segment.startLineId));
   return {
     agenda,
     turns: rows.map(turnView),
     lines,
+    annotations: notes
+      .filter((row) => shown.has(row.annotation.lineId))
+      .map((row) => annotationView(row, true, user.id)),
+    ink: strokes
+      .filter((stroke) => shown.has(stroke.lineId))
+      .map((stroke) => strokeView(stroke, true, user.id)),
+    answer: answer ? segmentView(answer) : null,
     bank: bank.map((q): QuestionView => ({
       id: q.id,
       topic: q.topic,
@@ -68,29 +84,47 @@ export async function startTurn(
   if (!item) throw notFound("Agenda item not found in this lesson");
   const id = crypto.randomUUID();
   const now = Date.now();
-  await db.batch([
-    db
-      .update(turns)
-      .set({ endedAt: now })
-      .where(and(eq(turns.lessonId, lesson.id), isNull(turns.endedAt))),
+  const [closed] = await db.batch([
+    closeTurns(db, lesson.id, now),
     db
       .insert(turns)
       .values({ id, lessonId: lesson.id, agendaItemId: item.id, startedBy: user.id, startedAt: now }),
   ]);
+  await tagAnswers(db, lesson, closed);
   return { id };
 }
 
 /** Closes the lesson's open turn, if any. */
 export async function endTurn(db: Db, user: User, lessonId: string): Promise<void> {
   const lesson = await liveLesson(db, user, lessonId);
-  await closeOpenTurn(db, lesson.id);
+  await closeOpenTurn(db, lesson);
 }
 
-export async function closeOpenTurn(db: Db, lessonId: string): Promise<void> {
-  await db
+export async function closeOpenTurn(db: Db, lesson: Lesson): Promise<void> {
+  await tagAnswers(db, lesson, await closeTurns(db, lesson.id, Date.now()));
+}
+
+const closeTurns = (db: Db, lessonId: string, now: number) =>
+  db
     .update(turns)
-    .set({ endedAt: Date.now() })
-    .where(and(eq(turns.lessonId, lessonId), isNull(turns.endedAt)));
+    .set({ endedAt: now })
+    .where(and(eq(turns.lessonId, lessonId), isNull(turns.endedAt)))
+    .returning();
+
+/**
+ * A closed turn on a bank question becomes a tagged answer, so the rubric has
+ * a segment to sit on. A free topic has no question and stays untagged.
+ */
+async function tagAnswers(db: Db, lesson: Lesson, closed: readonly (typeof turns.$inferSelect)[]) {
+  for (const turn of closed) {
+    const item = await db
+      .select({ questionId: agendaItems.questionId })
+      .from(agendaItems)
+      .where(eq(agendaItems.id, turn.agendaItemId))
+      .get();
+    if (!item?.questionId) continue;
+    await tagAnswer(db, lesson, item.questionId, await boardLines(db, lesson, turn));
+  }
 }
 
 /** The tutor puts a bank question on the agenda. The topic copies the prompt and keeps the link. */

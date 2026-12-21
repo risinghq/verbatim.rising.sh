@@ -23,19 +23,8 @@ export async function getReview(db: Db, user: User, lessonId: string): Promise<R
       .from(users)
       .where(inArray(users.id, [lesson.tutorId, lesson.studentId])),
     db.select().from(lines).where(eq(lines.lessonId, lesson.id)).orderBy(asc(lines.ord)),
-    db
-      .select({ annotation: annotations, authorName: users.name })
-      .from(annotations)
-      .leftJoin(users, eq(users.id, annotations.authorId))
-      .where(eq(annotations.lessonId, lesson.id))
-      .orderBy(asc(annotations.createdAt)),
-    db
-      .select({ segment: segments, question: questions, rubricAuthorName: users.name })
-      .from(segments)
-      .leftJoin(questions, eq(questions.id, segments.questionId))
-      .leftJoin(users, eq(users.id, segments.rubricAuthorId))
-      .where(eq(segments.lessonId, lesson.id))
-      .orderBy(asc(segments.startOrd)),
+    lessonAnnotations(db, lesson.id),
+    lessonSegments(db, lesson.id),
     lessonStrokes(db, lesson.id),
   ]);
   const names = new Map(people.map((person) => [person.id, person.name]));
@@ -69,53 +58,82 @@ export async function getReview(db: Db, user: User, lessonId: string): Promise<R
       order: line.ord,
       language: lineLanguage(line.text),
     })),
-    annotations: annotationRows.map(({ annotation, authorName }): AnnotationView => ({
-      id: annotation.id,
-      lineId: annotation.lineId,
-      type: annotation.type,
-      note: annotation.note,
-      correction: annotation.correction,
-      syllables: annotation.syllables,
-      charStart: annotation.charStart,
-      charEnd: annotation.charEnd,
-      authorId: annotation.authorId,
-      authorName,
-      isOwn: editable && annotation.authorId === user.id,
-      source: annotation.source,
-      createdAt: annotation.createdAt,
-      model: modelTake(annotation),
-    })),
+    annotations: annotationRows.map((row) => annotationView(row, editable, user.id)),
     ink: strokeRows.map((stroke) => strokeView(stroke, editable, user.id)),
     analysis: isTutor ? await analysisOf(db, lesson.id) : null,
-    segments: segmentRows.map(({ segment, question, rubricAuthorName }): SegmentView => ({
-      id: segment.id,
-      questionId: segment.questionId,
-      question:
-        question === null
-          ? null
-          : {
-              id: question.id,
-              topic: question.topic,
-              difficulty: question.difficulty,
-              prompt: question.prompt,
-              tags: question.tags,
-            },
-      startLineId: segment.startLineId,
-      endLineId: segment.endLineId,
-      startOrder: segment.startOrd,
-      endOrder: segment.endOrd,
-      createdAt: segment.createdAt,
-      rubric:
-        segment.rubric === null
-          ? null
-          : {
-              ...segment.rubric,
-              authorName: rubricAuthorName,
-              updatedAt: segment.rubricUpdatedAt ?? segment.createdAt,
-            },
-    })),
+    segments: segmentRows.map(segmentView),
   };
 }
+
+export const lessonAnnotations = (db: Db, lessonId: string) =>
+  db
+    .select({ annotation: annotations, authorName: users.name })
+    .from(annotations)
+    .leftJoin(users, eq(users.id, annotations.authorId))
+    .where(eq(annotations.lessonId, lessonId))
+    .orderBy(asc(annotations.createdAt));
+
+type AnnotationRow = Awaited<ReturnType<typeof lessonAnnotations>>[number];
+
+export const annotationView = (
+  { annotation, authorName }: AnnotationRow,
+  editable: boolean,
+  userId: string,
+): AnnotationView => ({
+  id: annotation.id,
+  lineId: annotation.lineId,
+  type: annotation.type,
+  note: annotation.note,
+  correction: annotation.correction,
+  syllables: annotation.syllables,
+  charStart: annotation.charStart,
+  charEnd: annotation.charEnd,
+  authorId: annotation.authorId,
+  authorName,
+  isOwn: editable && annotation.authorId === userId,
+  source: annotation.source,
+  createdAt: annotation.createdAt,
+  model: modelTake(annotation),
+});
+
+export const lessonSegments = (db: Db, lessonId: string) =>
+  db
+    .select({ segment: segments, question: questions, rubricAuthorName: users.name })
+    .from(segments)
+    .leftJoin(questions, eq(questions.id, segments.questionId))
+    .leftJoin(users, eq(users.id, segments.rubricAuthorId))
+    .where(eq(segments.lessonId, lessonId))
+    .orderBy(asc(segments.startOrd));
+
+type SegmentRow = Awaited<ReturnType<typeof lessonSegments>>[number];
+
+export const segmentView = ({ segment, question, rubricAuthorName }: SegmentRow): SegmentView => ({
+  id: segment.id,
+  questionId: segment.questionId,
+  question:
+    question === null
+      ? null
+      : {
+          id: question.id,
+          topic: question.topic,
+          difficulty: question.difficulty,
+          prompt: question.prompt,
+          tags: question.tags,
+        },
+  startLineId: segment.startLineId,
+  endLineId: segment.endLineId,
+  startOrder: segment.startOrd,
+  endOrder: segment.endOrd,
+  createdAt: segment.createdAt,
+  rubric:
+    segment.rubric === null
+      ? null
+      : {
+          ...segment.rubric,
+          authorName: rubricAuthorName,
+          updatedAt: segment.rubricUpdatedAt ?? segment.createdAt,
+        },
+});
 
 async function analysisOf(db: Db, lessonId: string): Promise<NonNullable<Review["analysis"]>> {
   const [run, rows] = await Promise.all([

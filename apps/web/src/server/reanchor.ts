@@ -19,6 +19,7 @@ export function candidates(old: Span, next: Span[]): Span[] {
 }
 
 export type Anchor = { lineId: string; charStart: number | null; charEnd: number | null };
+type WordAnchor = { lineId: string; charStart: number; charEnd: number };
 
 /**
  * Where a note on the old line goes. A note on some words keeps them when one
@@ -36,12 +37,33 @@ export function moveNote(
   if (range.charStart === null || range.charEnd === null) {
     return { lineId: best.id, charStart: null, charEnd: null };
   }
+  const found = findWords(old, { charStart: range.charStart, charEnd: range.charEnd }, lines);
+  return found ?? { lineId: best.id, charStart: null, charEnd: null };
+}
+
+/**
+ * The same words on one of the new lines, or null. An ink stroke moves only
+ * this way: its points sit relative to the words it was drawn on.
+ */
+export function moveWords(
+  old: Span,
+  range: { charStart: number; charEnd: number },
+  next: Span[],
+): WordAnchor | null {
+  return findWords(old, range, candidates(old, next));
+}
+
+function findWords(
+  old: Span,
+  range: { charStart: number; charEnd: number },
+  lines: Span[],
+): WordAnchor | null {
   const words = old.text.slice(range.charStart, range.charEnd).trim().toLowerCase();
   for (const line of words ? lines : []) {
     const at = line.text.toLowerCase().indexOf(words);
     if (at >= 0) return { lineId: line.id, charStart: at, charEnd: at + words.length };
   }
-  return { lineId: best.id, charStart: null, charEnd: null };
+  return null;
 }
 
 /** The new line that best stands in for the old one, for a tag's first or last line. */

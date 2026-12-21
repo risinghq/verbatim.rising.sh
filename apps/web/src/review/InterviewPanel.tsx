@@ -219,7 +219,7 @@ function SegmentCard(props: {
 const draftOf = (rubric: SegmentView["rubric"]): Draft =>
   Object.fromEntries(RUBRIC_DIMENSIONS.map((dimension) => [dimension, { ...rubric?.[dimension] }]));
 
-function RubricEditor(props: { segment: SegmentView; reload: () => void }) {
+export function RubricEditor(props: { segment: SegmentView; reload: () => void }) {
   // A poll brings an equal rubric in a new object; only a saved change may replace the draft.
   const saved = createMemo(() => props.segment.rubric, { equals: (a, b) => a?.updatedAt === b?.updatedAt });
   const [draft, setDraft] = createSignal<Draft>(() => draftOf(saved()));
@@ -287,7 +287,7 @@ function RubricEditor(props: { segment: SegmentView; reload: () => void }) {
   );
 }
 
-function RubricView(props: { segment: SegmentView }) {
+export function RubricView(props: { segment: SegmentView }) {
   return (
     <Show when={props.segment.rubric} fallback={<p class="muted">Not scored yet.</p>}>
       {(rubric) => (

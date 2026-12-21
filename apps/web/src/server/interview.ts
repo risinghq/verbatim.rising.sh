@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, lte, ne } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, lte, ne } from "drizzle-orm";
 import {
   RUBRIC_DIMENSIONS,
   type Difficulty,
@@ -143,20 +143,73 @@ async function freeRange(
   const first = await rangeLine(db, lessonId, startLineId, "first");
   const last = await rangeLine(db, lessonId, endLineId, "last");
   const [start, end] = first.ord <= last.ord ? [first, last] : [last, first];
+  const range = { startLineId: start.id, endLineId: end.id, startOrd: start.ord, endOrd: end.ord };
+  if (await overlapsSegment(db, lessonId, range, ignoreId))
+    throw new Refused("Those lines overlap a segment that is already tagged with a question");
+  return range;
+}
+
+async function overlapsSegment(
+  db: Db,
+  lessonId: string,
+  range: { startOrd: number; endOrd: number },
+  ignoreId?: string,
+): Promise<boolean> {
   const clash = await db
     .select({ id: segments.id })
     .from(segments)
     .where(
       and(
         eq(segments.lessonId, lessonId),
-        lte(segments.startOrd, end.ord),
-        gte(segments.endOrd, start.ord),
+        lte(segments.startOrd, range.endOrd),
+        gte(segments.endOrd, range.startOrd),
         ignoreId ? ne(segments.id, ignoreId) : undefined,
       ),
     )
     .get();
-  if (clash) throw new Refused("Those lines overlap a segment that is already tagged with a question");
-  return { startLineId: start.id, endLineId: end.id, startOrd: start.ord, endOrd: end.ord };
+  return clash !== undefined;
+}
+
+/**
+ * Tags the lines of a finished turn as the answer to its bank question, on the
+ * tutor's behalf. Lines the tutor already tagged keep their tag, so a clash
+ * skips the turn.
+ */
+export async function tagAnswer(
+  db: Db,
+  lesson: Lesson,
+  questionId: string,
+  answer: readonly { id: string }[],
+): Promise<void> {
+  if (answer.length === 0) return;
+  const rows = await db
+    .select({ id: lines.id, ord: lines.ord })
+    .from(lines)
+    .where(
+      inArray(
+        lines.id,
+        answer.map((line) => line.id),
+      ),
+    );
+  if (rows.length === 0) return;
+  const ords = rows.map((row) => row.ord);
+  const startOrd = Math.min(...ords);
+  const endOrd = Math.max(...ords);
+  const range = {
+    startLineId: rows.find((row) => row.ord === startOrd)!.id,
+    endLineId: rows.find((row) => row.ord === endOrd)!.id,
+    startOrd,
+    endOrd,
+  };
+  if (await overlapsSegment(db, lesson.id, range)) return;
+  await db.insert(segments).values({
+    id: crypto.randomUUID(),
+    lessonId: lesson.id,
+    questionId,
+    ...range,
+    createdBy: lesson.tutorId,
+    createdAt: Date.now(),
+  });
 }
 
 export async function createSegment(

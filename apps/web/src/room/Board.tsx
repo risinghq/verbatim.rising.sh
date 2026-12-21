@@ -2,6 +2,7 @@ import { createEffect, createMemo, createSignal, For, refresh, Show } from "soli
 import {
   MAX_TOPIC_LENGTH,
   type AgendaItemView,
+  type AnnotationView,
   type BoardLine,
   type SessionBoard,
   type TurnView,
@@ -9,6 +10,12 @@ import {
 import { addAgendaItem } from "../data/lessons";
 import { addBankQuestion, endTurn, sessionBoard, startTurn } from "../data/rooms";
 import { createPoll, createRead, createTask } from "../lib/data";
+import { NOTE_TYPES } from "../lib/labels";
+import { selectedLineIds, selectionWithin, trimRange } from "../lib/textRange";
+import { notedText, noteRange, WordDiff } from "../review/Correction";
+import { Ink } from "../review/Ink";
+import { RubricEditor, RubricView } from "../review/InterviewPanel";
+import { type Composer, LineText, NoteComposer, noteHighlights } from "../review/Notes";
 import { Badge, ErrorText, Ready } from "../ui";
 
 /** How the board tells the other browser that it changed, and hears the same. */
@@ -103,37 +110,102 @@ function NowAsking(props: PartProps) {
       <Show when={!open() && props.board.lines.length > 0 && answered()}>
         {(question) => <p class="board-said-label">Your last answer, to “{question()}”</p>}
       </Show>
-      <Said lines={props.board.lines} />
+      <Said board={props.board} lessonId={props.lessonId} changed={props.changed} />
     </section>
   );
 }
 
 /**
- * What was said, large, since it is what the pair is there to look at. The
- * newest line stays in view as lines arrive.
+ * What was said, large, since it is what the pair is there to look at, and the
+ * canvas they review it on: ink over the words, and a note on selected words.
+ * The newest line stays in view as lines arrive, unless a note is being written.
  */
-function Said(props: { lines: BoardLine[] }) {
-  const [list, setList] = createSignal<HTMLOListElement>();
+function Said(props: PartProps) {
+  const [scroller, setScroller] = createSignal<HTMLDivElement>();
+  const [composer, setComposer] = createSignal<Composer | null>(null);
+  const count = createMemo(() => props.board.lines.length);
   createEffect(
-    () => ({ node: list(), count: props.lines.length }),
-    ({ node }) => {
-      if (node) node.scrollTop = node.scrollHeight;
+    () => ({ node: scroller(), count: count(), writing: composer() !== null }),
+    ({ node, writing }) => {
+      if (node && !writing) node.scrollTop = node.scrollHeight;
     },
   );
+
+  const select = (event: MouseEvent & { currentTarget: HTMLElement }) => {
+    const container = event.currentTarget;
+    const [only, ...rest] = selectedLineIds(container);
+    if (!only || rest.length > 0) return;
+    const element = container.querySelector<HTMLElement>(`[data-line="${CSS.escape(only)}"]`);
+    const line = props.board.lines.find((item) => item.id === only);
+    const range = element ? selectionWithin(element) : null;
+    if (!line || !range) return;
+    setComposer({ lineId: only, range: trimRange(line.text, range) });
+    window.getSelection()?.removeAllRanges();
+  };
+
   return (
-    <Show when={props.lines.length > 0}>
-      <ol class="board-said" ref={setList} aria-label="What was said">
-        <For each={props.lines} keyed={(line) => line.id}>
-          {(line, index) => (
-            <li class="board-said-line">
-              <Show when={props.lines[index() - 1]?.speakerId !== line().speakerId}>
-                <span class="board-said-speaker">{line().speakerLabel ?? "Someone"}</span>
+    <Show when={props.board.lines.length > 0}>
+      {/* The scroll sits outside the ink surface, so marks move with the words. */}
+      <div class="board-said-scroll" ref={setScroller}>
+        <Ink lessonId={props.lessonId} ink={props.board.ink} editable reload={props.changed}>
+          <ol class="board-said" aria-label="What was said" onMouseUp={select}>
+            <For each={props.board.lines} keyed={(line) => line.id}>
+              {(line, index) => (
+                <li class="board-said-line">
+                  <Show when={props.board.lines[index() - 1]?.speakerId !== line().speakerId}>
+                    <span class="board-said-speaker">{line().speakerLabel ?? "Someone"}</span>
+                  </Show>
+                  <LineText line={line()} highlights={noteHighlights(props.board.annotations, line().id)} />
+                  <LineNotes line={line()} annotations={props.board.annotations} />
+                  <Show when={composer()?.lineId === line().id ? composer() : null} keyed>
+                    {(open) => (
+                      <NoteComposer
+                        lessonId={props.lessonId}
+                        line={line()}
+                        composer={open}
+                        onClose={() => setComposer(null)}
+                        reload={props.changed}
+                      />
+                    )}
+                  </Show>
+                </li>
+              )}
+            </For>
+          </ol>
+        </Ink>
+      </div>
+      <Show when={props.board.answer}>
+        {(segment) => (
+          <section class="board-review stack-sm">
+            <h2 class="board-heading">How the answer went</h2>
+            <Show when={props.board.viewerRole === "tutor"} fallback={<RubricView segment={segment()} />}>
+              <RubricEditor segment={segment()} reload={props.changed} />
+            </Show>
+          </section>
+        )}
+      </Show>
+    </Show>
+  );
+}
+
+/** The notes on a line, each with the better wording when the note proposes one. */
+function LineNotes(props: { line: BoardLine; annotations: AnnotationView[] }) {
+  const notes = createMemo(() => props.annotations.filter((note) => note.lineId === props.line.id));
+  return (
+    <Show when={notes().length > 0}>
+      <ul class="board-notes">
+        <For each={notes()} keyed={(note) => note.id}>
+          {(note) => (
+            <li class="row wrap">
+              <Badge tone={NOTE_TYPES[note().type].tone}>{NOTE_TYPES[note().type].label}</Badge>
+              <Show when={note().correction}>
+                {(better) => <WordDiff from={notedText(props.line, noteRange(note()))} to={better()} />}
               </Show>
-              <span>{line().text}</span>
+              <Show when={note().note}>{(text) => <span class="muted">{text()}</span>}</Show>
             </li>
           )}
         </For>
-      </ol>
+      </ul>
     </Show>
   );
 }

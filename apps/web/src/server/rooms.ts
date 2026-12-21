@@ -112,7 +112,7 @@ export async function endRoom(env: Env, db: Db, user: User, lessonId: string): P
     .where(and(eq(lessons.id, lesson.id), eq(lessons.status, "recording")))
     .returning({ id: lessons.id });
   if (ended.length === 0) return status;
-  await closeOpenTurn(db, lesson.id);
+  await closeOpenTurn(db, lesson);
   if (lesson.mixRecordingId) {
     await rtk.stopRecording(env, lesson.mixRecordingId);
     if (lesson.recordingId) {

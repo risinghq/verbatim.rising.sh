@@ -15,7 +15,8 @@ import { PlayerBar } from "../../review/PlayerBar";
 import { ReadingPanel } from "../../review/ReadingPanel";
 import { SuggestionsPanel } from "../../review/SuggestionsPanel";
 import { isScoring } from "../../review/Takes";
-import { Transcript, type Composer } from "../../review/Transcript";
+import type { Composer } from "../../review/Notes";
+import { Transcript } from "../../review/Transcript";
 import { Badge, ErrorText, PageHeader } from "../../ui";
 
 const POLL_MS = 4000;
