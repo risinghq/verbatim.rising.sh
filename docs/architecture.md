@@ -25,10 +25,11 @@ track per person ([rooms](rooms.md)).
 The repository is a Bun workspace. Each package has its own `package.json`,
 scripts and dependencies.
 
-| Package                                     | Name                 | Holds                                                 |
-| ------------------------------------------- | -------------------- | ----------------------------------------------------- |
-| [`apps/web`](../apps/web)                   | `@verbatim/web`      | The site, the Worker, the migrations and their tests. |
-| [`packages/contract`](../packages/contract) | `@verbatim/contract` | Names and shapes the Worker and the site share.       |
+| Package                                     | Name                 | Holds                                                        |
+| ------------------------------------------- | -------------------- | ------------------------------------------------------------ |
+| [`apps/web`](../apps/web)                   | `@verbatim/web`      | The site, the Worker, the migrations and their tests.        |
+| [`packages/contract`](../packages/contract) | `@verbatim/contract` | Names and shapes the Worker and the site share.              |
+| [`apps/bot`](../apps/bot)                   | `@verbatim/bot`      | The Meet notes bot, a Bun service ([meet bot](meet-bot.md)). |
 
 The Worker and the site are one package because they build and deploy as one
 Worker. `@verbatim/contract` ships its TypeScript source, and `apps/web`
