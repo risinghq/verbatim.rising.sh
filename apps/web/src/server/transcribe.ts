@@ -1,9 +1,9 @@
 import { and, eq, inArray, notLike, sql } from "drizzle-orm";
 import { batch, type Db } from "./db/client";
-import { annotations, lessons, lines, segments, users } from "./db/schema";
+import { annotations, inkStrokes, lessons, lines, segments, users } from "./db/schema";
 import { reason, Unavailable } from "./errors";
 import type { Job } from "./jobs";
-import { moveLine, moveNote, type Span } from "./reanchor";
+import { moveLine, moveNote, moveWords, type Span } from "./reanchor";
 import { nextCluster, type Cluster } from "./webm";
 
 const MODEL = "@cf/openai/whisper-large-v3-turbo";
@@ -246,15 +246,26 @@ function transcriptLines(parts: Heard[]): Line[] {
 
 type Note = { id: string; lineId: string; charStart: number | null; charEnd: number | null };
 type Tag = { id: string; startLineId: string; endLineId: string };
+type Stroke = { id: string; lineId: string; charStart: number; charEnd: number };
+type Marks = { notes: Note[]; tags: Tag[]; strokes: Stroke[] };
 
-/** The updates that put each note and answer tag on the new line that holds its words. */
-function moves(old: Span[], next: Span[], notes: Note[], tags: Tag[], db: Db) {
+/**
+ * The updates that put each note, answer tag and ink stroke on the new line
+ * that holds its words. A stroke whose words are gone goes with its old line.
+ */
+function moves(old: Span[], next: Span[], marks: Marks, db: Db) {
+  const { notes, tags, strokes } = marks;
   const byId = new Map(old.map((line) => [line.id, line]));
   const updates = [];
   for (const note of notes) {
     const line = byId.get(note.lineId);
     const anchor = line && moveNote(line, note, next);
     if (anchor) updates.push(db.update(annotations).set(anchor).where(eq(annotations.id, note.id)));
+  }
+  for (const stroke of strokes) {
+    const line = byId.get(stroke.lineId);
+    const anchor = line && moveWords(line, stroke, next);
+    if (anchor) updates.push(db.update(inkStrokes).set(anchor).where(eq(inkStrokes.id, stroke.id)));
   }
   for (const tag of tags) {
     const first = byId.get(tag.startLineId);
@@ -296,7 +307,7 @@ async function assemble(
   if (parts.every((part) => part.words.length === 0)) return endRun(env, db, lessonId, runId);
   const prefix = `${runId}-`;
   const old = notLike(lines.id, `${prefix}%`);
-  const [earlier, notes, tags, members] = await Promise.all([
+  const [earlier, notes, tags, strokes, members] = await Promise.all([
     db
       .select()
       .from(lines)
@@ -314,6 +325,15 @@ async function assemble(
       .select({ id: segments.id, startLineId: segments.startLineId, endLineId: segments.endLineId })
       .from(segments)
       .where(eq(segments.lessonId, lessonId)),
+    db
+      .select({
+        id: inkStrokes.id,
+        lineId: inkStrokes.lineId,
+        charStart: inkStrokes.charStart,
+        charEnd: inkStrokes.charEnd,
+      })
+      .from(inkStrokes)
+      .where(eq(inkStrokes.lessonId, lessonId)),
     db
       .select({ id: users.id, name: users.name })
       .from(users)
@@ -339,8 +359,8 @@ async function assemble(
         .onConflictDoNothing(),
     );
   }
-  // The notes and answer tags move onto the new lines before the old ones go,
-  // since deleting a line deletes its notes and their cards. The old lines
+  // The notes, answer tags and ink move onto the new lines before the old ones
+  // go, since deleting a line deletes its notes, cards and strokes. The old lines
   // first step aside from the orders the new ones take.
   await batch(db, [
     db
@@ -348,7 +368,7 @@ async function assemble(
       .set({ ord: sql`-${lines.ord} - 1` })
       .where(and(eq(lines.lessonId, lessonId), old)),
     ...inserts,
-    ...moves(earlier, rows, notes, tags, db),
+    ...moves(earlier, rows, { notes, tags, strokes }, db),
     db.delete(lines).where(and(eq(lines.lessonId, lessonId), old)),
     db.update(lessons).set({ status: "ready" }).where(waitsOn(lessonId, runId)),
   ]);

@@ -364,6 +364,11 @@ export type SessionBoard = {
   turns: TurnView[];
   /** The lines said in the open turn, else the last turn, else the last few said. */
   lines: BoardLine[];
+  /** The notes and ink on those lines. */
+  annotations: AnnotationView[];
+  ink: InkStrokeView[];
+  /** The tagged answer those lines give to a bank question, which carries the rubric. */
+  answer: SegmentView | null;
   /** The bank, for the tutor to add from; empty for the student. */
   bank: QuestionView[];
   viewerRole: Role;

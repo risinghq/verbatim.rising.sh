@@ -136,13 +136,16 @@
   }
 
   /* The lines are what the pair looks at, so they read at a distance on a shared screen. */
+  .board-said-scroll {
+    max-height: 60dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
   .board-said {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    max-height: 60dvh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
     padding: 0;
     list-style: none;
     font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
@@ -153,6 +156,22 @@
   .board-said-line {
     display: flex;
     flex-direction: column;
+  }
+
+  /* Notes and the composer read at body size, so they do not compete with the words they mark. */
+  .board-said .composer {
+    font-size: var(--text-base);
+    line-height: 1.5;
+  }
+
+  .board-notes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-base);
+    line-height: 1.5;
   }
 
   .board-said-speaker {

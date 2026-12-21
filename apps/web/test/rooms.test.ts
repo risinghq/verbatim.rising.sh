@@ -2,7 +2,9 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import { me } from "../src/data/account";
 import { addAgendaItem, planLesson, removePlan, review } from "../src/data/lessons";
-import { addQuestion, removeQuestion } from "../src/data/interview";
+import { addStroke } from "../src/data/ink";
+import { addQuestion, addSegment, removeQuestion, saveRubric } from "../src/data/interview";
+import { addNote } from "../src/data/study";
 import {
   addBankQuestion,
   endRoom,
@@ -341,5 +343,93 @@ describe("live lines", () => {
     const { lesson, lines } = await tutor.run(review, lessonId);
     expect(lesson.status).toBe("ready");
     expect(lines.map((line) => [line.id.startsWith("live-"), line.text])).toEqual([[false, "Hola Sam."]]);
+  });
+});
+
+/** An open room whose agenda holds one bank question, and that agenda item. */
+async function bankRoom() {
+  const room = await openRoom();
+  const { id: questionId } = await room.tutor.run(addQuestion, {
+    topic: "behavioral",
+    difficulty: "easy",
+    prompt: "Tell me about a hard deadline",
+  });
+  await room.tutor.run(addBankQuestion, room.lessonId, questionId);
+  const { agenda } = await room.tutor.run(sessionBoard, room.lessonId);
+  return { ...room, questionId, itemId: agenda[0]!.id };
+}
+
+describe("reviewing an answer", () => {
+  it("tags a closed bank question as its answer, with the notes and ink on its lines", async () => {
+    const { tutor, student, lessonId, ask, questionId, itemId } = await bankRoom();
+    later(1000);
+    await ok(say(student, lessonId, 0, ["Too", 0, 0.2], ["late.", 0.2, 0.5]));
+    later(5000);
+    await tutor.run(startTurn, lessonId, itemId);
+    later(5000);
+    await ok(say(student, lessonId, 2000, ["We", 0, 0.2], ["shipped.", 0.2, 0.6]));
+    later(5000);
+    await student.run(endTurn, lessonId);
+
+    const board = await tutor.run(sessionBoard, lessonId);
+    const line = board.lines[0]!;
+    expect(board.lines.map((l) => l.text)).toEqual(["We shipped."]);
+    expect(board.answer).toMatchObject({
+      questionId,
+      startLineId: line.id,
+      endLineId: line.id,
+      rubric: null,
+    });
+
+    await tutor.run(addNote, lessonId, { lineId: line.id, type: "word-choice", note: "Say delivered." });
+    const ink = { type: "grammar" as const, points: [[0, 0, 0.5]] as [number, number, number][] };
+    await student.run(addStroke, lessonId, { ...ink, lineId: line.id, charStart: 3, charEnd: 11 });
+    await tutor.run(saveRubric, board.answer!.id, { structure: { rating: "strong" } });
+    const reviewed = await student.run(sessionBoard, lessonId);
+    expect(reviewed.annotations.map((a) => [a.lineId, a.note])).toEqual([[line.id, "Say delivered."]]);
+    expect(reviewed.ink.map((stroke) => stroke.lineId)).toEqual([line.id]);
+    expect(reviewed.answer?.rubric?.structure?.rating).toBe("strong");
+
+    // The next question shows only its own lines, so the last answer's marks leave the board.
+    await student.run(startTurn, lessonId, await ask("What do you do on weekends?"));
+    later(5000);
+    await ok(say(student, lessonId, 1000, ["I", 0, 0.2], ["hike.", 0.2, 0.5]));
+    await student.run(endTurn, lessonId);
+    const next = await tutor.run(sessionBoard, lessonId);
+    expect(next.lines.map((l) => l.text)).toEqual(["I hike."]);
+    expect([next.annotations, next.ink, next.answer]).toEqual([[], [], null]);
+  });
+
+  it("tags the open answer when the room ends", async () => {
+    const { tutor, student, lessonId, questionId, itemId } = await bankRoom();
+    await tutor.run(startRoomRecording, lessonId);
+    await tutor.run(startTurn, lessonId, itemId);
+    later(5000);
+    await ok(say(student, lessonId, 1000, ["On", 0, 0.2], ["time.", 0.2, 0.5]));
+
+    await tutor.run(endRoom, lessonId);
+    const { segments } = await tutor.run(review, lessonId);
+    expect(segments.map((s) => s.questionId)).toEqual([questionId]);
+  });
+
+  it("keeps a segment the tutor tagged by hand over the same lines", async () => {
+    const { tutor, student, lessonId, itemId } = await bankRoom();
+    await tutor.run(startTurn, lessonId, itemId);
+    later(5000);
+    await ok(say(student, lessonId, 1000, ["Late", 0, 0.2], ["again.", 0.2, 0.5]));
+    const line = (await tutor.run(sessionBoard, lessonId)).lines[0]!;
+    const { id: other } = await tutor.run(addQuestion, {
+      topic: "behavioral",
+      difficulty: "easy",
+      prompt: "Tell me about a failure",
+    });
+    const { id: byHand } = await tutor.run(addSegment, lessonId, {
+      questionId: other,
+      startLineId: line.id,
+      endLineId: line.id,
+    });
+
+    await tutor.run(endTurn, lessonId);
+    expect((await tutor.run(review, lessonId)).segments.map((s) => s.id)).toEqual([byHand]);
   });
 });

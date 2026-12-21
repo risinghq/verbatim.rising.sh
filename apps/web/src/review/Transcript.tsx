@@ -1,33 +1,13 @@
-import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
-import {
-  ANNOTATION_TYPES,
-  type AnnotationType,
-  type Language,
-  type LineView,
-  type Review,
-} from "@verbatim/contract";
-import { addNote } from "../data/study";
-import { createTask } from "../lib/data";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import type { Language, LineView, Review } from "@verbatim/contract";
 import { formatClock } from "../lib/format";
-import { NOTE_TYPES, type Tone } from "../lib/labels";
+import { NOTE_TYPES } from "../lib/labels";
 import type { Player } from "../lib/player";
-import { selectedLineIds, selectionWithin, splitByRanges, trimRange, type TextRange } from "../lib/textRange";
-import { Badge, ErrorText } from "../ui";
-import { CorrectionField, notedText, proposedWording } from "./Correction";
+import { selectedLineIds, selectionWithin, trimRange } from "../lib/textRange";
+import { Badge } from "../ui";
 import { Ink } from "./Ink";
 import type { Span } from "./InterviewPanel";
-import { SyllablesField } from "./Syllables";
-
-/** The line a note is being written for, and the words it covers; null covers the whole line. */
-export type Composer = {
-  lineId: string;
-  range: TextRange | null;
-  /** Opens the composer with this type and wording proposed, as the reading tab does for a sentence. */
-  type?: AnnotationType;
-  correction?: string;
-};
-
-type Highlight = TextRange & { tone: Tone | "suggested" };
+import { type Composer, type Highlight, LineText, NoteComposer, noteHighlights } from "./Notes";
 
 type TranscriptProps = {
   review: Review;
@@ -77,7 +57,12 @@ export function Transcript(props: TranscriptProps) {
 
   return (
     <Show when={props.review.lines.length > 0} fallback={<p class="muted">No lines yet.</p>}>
-      <Ink review={props.review} reload={props.reload}>
+      <Ink
+        lessonId={props.review.lesson.id}
+        ink={props.review.ink}
+        editable={!props.review.lesson.readOnly}
+        reload={props.reload}
+      >
         <div class="transcript" onMouseUp={select}>
           <For each={props.review.lines} keyed={(line) => line.id}>
             {(line, index) => (
@@ -152,7 +137,7 @@ function TranscriptLine(
         >
           {formatClock(props.line.startMs)}
         </button>
-        <LineText review={props.review} line={props.line} />
+        <LineText line={props.line} highlights={highlightsOf(props.review, props.line.id)} />
         <span class="line-tools">
           <Show when={props.switchesTo}>
             {(language) => (
@@ -194,145 +179,10 @@ function TranscriptLine(
   );
 }
 
+/** Notes on the line's words, with the analysis's suggestions under them. */
 function highlightsOf(review: Review, lineId: string): Highlight[] {
-  const notes = review.annotations
-    .filter((note) => note.lineId === lineId && note.charStart !== null && note.charEnd !== null)
-    .map((note) => ({
-      start: note.charStart ?? 0,
-      end: note.charEnd ?? 0,
-      tone: NOTE_TYPES[note.type].tone,
-    }));
   const suggestions = (review.analysis?.suggestions ?? [])
     .filter((item) => item.lineId === lineId && item.charStart !== null && item.charEnd !== null)
     .map((item) => ({ start: item.charStart ?? 0, end: item.charEnd ?? 0, tone: "suggested" as const }));
-  return [...notes, ...suggestions];
-}
-
-type Piece = { text: string; tone: Highlight["tone"] | null };
-
-const samePieces = (a: Piece[], b: Piece[]) =>
-  a.length === b.length &&
-  a.every((piece, index) => piece.text === b[index]?.text && piece.tone === b[index]?.tone);
-
-function LineText(props: { review: Review; line: LineView }) {
-  // A poll that changes nothing here must not replace the text nodes: that would drop a selection.
-  const pieces = createMemo(
-    () =>
-      splitByRanges(props.line.text, highlightsOf(props.review, props.line.id)).map((piece): Piece => {
-        // A note covers a suggestion on the same words.
-        const top = piece.covering.find((item) => item.tone !== "suggested") ?? piece.covering[0];
-        return { text: piece.text, tone: top?.tone ?? null };
-      }),
-    { equals: samePieces },
-  );
-  return (
-    <p class="line-text" data-line={props.line.id}>
-      <For each={pieces()} keyed={false}>
-        {(piece) => (
-          <>
-            {piece().tone === null ? (
-              piece().text
-            ) : piece().tone === "suggested" ? (
-              <mark class="suggested">{piece().text}</mark>
-            ) : (
-              <mark data-tone={piece().tone ?? undefined}>{piece().text}</mark>
-            )}
-          </>
-        )}
-      </For>
-    </p>
-  );
-}
-
-function NoteComposer(props: {
-  lessonId: string;
-  line: LineView;
-  composer: Composer;
-  onClose: () => void;
-  reload: () => void;
-}) {
-  const noted = createMemo(() => notedText(props.line, props.composer.range));
-  const [type, setType] = createSignal<AnnotationType>(() => props.composer.type ?? "pronunciation");
-  const [note, setNote] = createSignal("");
-  const [wording, setWording] = createSignal(() => props.composer.correction ?? noted());
-  const [syllables, setSyllables] = createSignal("");
-  const saving = createTask();
-  let noteField!: HTMLTextAreaElement;
-  // A focused field on a phone opens the keyboard over the line being noted.
-  onSettled(() => {
-    if (matchMedia("(pointer: fine)").matches) noteField.focus();
-  });
-
-  const save = () => {
-    const { range } = props.composer;
-    const input = {
-      lineId: props.line.id,
-      type: type(),
-      note: note().trim(),
-      correction: proposedWording(wording(), noted()),
-      syllables: type() === "pronunciation" ? syllables() : null,
-      ...(range ? { charStart: range.start, charEnd: range.end } : {}),
-    };
-    void saving.run(
-      () => addNote(props.lessonId, input),
-      () => {
-        props.reload();
-        props.onClose();
-      },
-    );
-  };
-
-  return (
-    <form
-      class="composer stack-sm"
-      onSubmit={(event) => {
-        event.preventDefault();
-        save();
-      }}
-    >
-      <p class="muted">{props.composer.range ? `Noting “${noted()}”` : "Noting the whole line"}</p>
-      <div class="row wrap" role="radiogroup" aria-label="Note type">
-        <For each={ANNOTATION_TYPES}>
-          {(option) => (
-            <button
-              type="button"
-              role="radio"
-              class="chip"
-              data-tone={NOTE_TYPES[option].tone}
-              aria-checked={type() === option ? "true" : "false"}
-              title={NOTE_TYPES[option].hint}
-              onClick={() => setType(option)}
-            >
-              {NOTE_TYPES[option].label}
-            </button>
-          )}
-        </For>
-      </div>
-      <textarea
-        ref={noteField}
-        class="input"
-        rows={2}
-        placeholder="What to work on (optional)"
-        value={note()}
-        onInput={(event) => setNote(event.currentTarget.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") props.onClose();
-          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) save();
-        }}
-      />
-      <Show when={type() === "pronunciation"}>
-        <SyllablesField value={syllables()} tone={NOTE_TYPES.pronunciation.tone} onInput={setSyllables} />
-      </Show>
-      <CorrectionField noted={noted()} value={wording()} onInput={setWording} />
-      <ErrorText>{saving.error()}</ErrorText>
-      <div class="row">
-        <button type="submit" class="button primary" disabled={saving.busy()}>
-          Save note
-        </button>
-        <button type="button" class="button quiet" onClick={() => props.onClose()}>
-          Cancel
-        </button>
-      </div>
-    </form>
-  );
+  return [...noteHighlights(review.annotations, lineId), ...suggestions];
 }

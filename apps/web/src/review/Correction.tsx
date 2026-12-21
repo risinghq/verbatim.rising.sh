@@ -1,9 +1,9 @@
 import { For, Show } from "solid-js";
-import { MAX_CORRECTION_LENGTH, type AnnotationView, type LineView } from "@verbatim/contract";
+import { MAX_CORRECTION_LENGTH, type AnnotationView } from "@verbatim/contract";
 import { wordDiff } from "../lib/wordDiff";
 
 /** The words a note covers: its range, or the whole line. */
-export const notedText = (line: LineView, range: { start: number; end: number } | null) =>
+export const notedText = (line: { text: string }, range: { start: number; end: number } | null) =>
   range ? line.text.slice(range.start, range.end) : line.text;
 
 export const noteRange = (note: AnnotationView) =>

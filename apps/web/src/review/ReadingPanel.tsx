@@ -11,7 +11,7 @@ import {
   type SpokenLine,
 } from "../lib/reading";
 import { Empty } from "../ui";
-import type { Composer } from "./Transcript";
+import type { Composer } from "./Notes";
 
 type PanelProps = {
   review: Review;

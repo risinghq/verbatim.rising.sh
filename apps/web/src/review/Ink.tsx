@@ -7,7 +7,6 @@ import {
   type InkPoint,
   type InkStrokeView,
   MAX_INK_POINTS,
-  type Review,
 } from "@verbatim/contract";
 import { addStroke, removeStroke } from "../data/ink";
 import { errorMessage } from "../lib/api";
@@ -29,10 +28,16 @@ const DRAFT = "draft-";
  * nearest its centre, in that word's line heights, so it follows the word when
  * the text reflows on another screen.
  */
-export function Ink(props: { review: Review; reload: () => void; children: JSX.Element }) {
+export function Ink(props: {
+  lessonId: string;
+  ink: InkStrokeView[];
+  editable: boolean;
+  reload: () => void;
+  children: JSX.Element;
+}) {
   const [mode, setMode] = createSignal<Mode>("off");
   const [type, setType] = createSignal<AnnotationType>("pronunciation");
-  const [strokes, setStrokes] = createSignal<InkStrokeView[]>(() => props.review.ink);
+  const [strokes, setStrokes] = createSignal<InkStrokeView[]>(() => props.ink);
   const [surface, setSurface] = createSignal<HTMLDivElement>();
   const [layout, setLayout] = createSignal(0);
   const [drawn, setDrawn] = createSignal<Drawn[]>([]);
@@ -40,7 +45,7 @@ export function Ink(props: { review: Review; reload: () => void; children: JSX.E
   const [unit, setUnit] = createSignal(24);
   const [error, setError] = createSignal<string | null>(null);
   const own = createMemo(() => strokes().filter((stroke) => stroke.isOwn && !stroke.id.startsWith(DRAFT)));
-  const editable = () => !props.review.lesson.readOnly;
+  const editable = () => props.editable;
 
   createEffect(surface, (node) => {
     if (!node) return;
@@ -49,9 +54,9 @@ export function Ink(props: { review: Review; reload: () => void; children: JSX.E
     return () => observer.disconnect();
   });
 
-  // Word boxes move with every reflow, so marks are placed again after each render and resize.
+  // Word boxes move with every reflow, so marks are placed again after each poll and resize.
   createEffect(
-    () => ({ node: surface(), list: strokes(), review: props.review, tick: layout() }),
+    () => ({ node: surface(), list: strokes(), tick: layout() }),
     ({ node, list }) => {
       if (node) setDrawn(list.flatMap((stroke) => place(node, stroke)));
     },
@@ -88,7 +93,7 @@ export function Ink(props: { review: Review; reload: () => void; children: JSX.E
     const temporary: InkStrokeView = { ...input, id: `${DRAFT}${crypto.randomUUID()}`, isOwn: true };
     setStrokes((list) => [...list, temporary]);
     try {
-      const saved = await addStroke(props.review.lesson.id, input);
+      const saved = await addStroke(props.lessonId, input);
       setStrokes((list) => list.map((stroke) => (stroke.id === temporary.id ? saved : stroke)));
       setError(null);
       props.reload();

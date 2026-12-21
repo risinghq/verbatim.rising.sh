@@ -96,9 +96,28 @@ The board shows the lines said during the open turn, else during the last turn,
 else the last six lines. Whisper costs about $0.0005 per minute of speech.
 
 When the room ends, the transcript of the recorded tracks replaces the live
-lines and moves their notes. The live lines start a few seconds apart from the
-recorded ones, which the move tolerates. When every recorded track is silent,
-the live lines stay.
+lines and moves their notes, segments and ink. The live lines start a few
+seconds apart from the recorded ones, which the move tolerates. When every
+recorded track is silent, the live lines stay.
+
+## Reviewing an answer
+
+The board is also where the pair reviews an answer. Both people mark the shown
+lines the way they mark a transcript: select words to add a note or a better
+phrase, or draw ink over them. `sessionBoard` returns the notes and ink on the
+shown lines only, so the marks of one answer leave the board when the next
+question starts.
+
+When a turn on a bank question closes, `startTurn`, `endTurn` or `endRoom` tags
+its lines as an answer segment to that question (`tagAnswer` in
+[`interview.ts`](../apps/web/src/server/interview.ts)). The board returns the
+segment shown as `answer`, and the tutor rates it with the rubric there. A free
+topic has no bank question, so its turn stays untagged. A turn whose lines
+overlap a segment the tutor already tagged by hand is skipped.
+
+The tag covers the lines saved when the turn closes. A live piece that arrives
+after the close falls outside the segment. The recorded transcript replaces the
+live lines when the room ends and moves the segment with them.
 
 ## Speakers
 

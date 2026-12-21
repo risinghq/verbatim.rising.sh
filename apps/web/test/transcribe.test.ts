@@ -1,5 +1,7 @@
 import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { InkPoint } from "@verbatim/contract";
+import { addStroke } from "../src/data/ink";
 import { addQuestion, addSegment } from "../src/data/interview";
 import { review } from "../src/data/lessons";
 import { addNote, queue } from "../src/data/study";
@@ -152,6 +154,10 @@ describe("recording transcription", () => {
       startLineId: hello,
       endLineId: library,
     });
+    // Ink on "fui" moves with the word; ink on "Hola Sam" goes, since the new line reads "Hola, Sam.".
+    const ink = { type: "grammar" as const, points: [[0, 0, 0.5]] as InkPoint[] };
+    const kept = await tutor.run(addStroke, lessonId, { ...ink, lineId: library, charStart: 2, charEnd: 5 });
+    await tutor.run(addStroke, lessonId, { ...ink, lineId: hello, charStart: 0, charEnd: 8 });
 
     const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
     run.mockResolvedValueOnce(greeting());
@@ -159,9 +165,11 @@ describe("recording transcription", () => {
     run.mockResolvedValueOnce(answer());
     for (const piece of pieces) expect(await runJob(piece)).toMatchObject({ acked: true });
 
-    const { lesson, lines, annotations, segments } = await tutor.run(review, lessonId);
+    const { lesson, lines, annotations, segments, ink: strokes } = await tutor.run(review, lessonId);
     expect(lesson.status).toBe("ready");
     const textOf = new Map(lines.map((line) => [line.id, line.text]));
+    expect(strokes.map((stroke) => stroke.id)).toEqual([kept.id]);
+    expect(textOf.get(strokes[0]!.lineId)?.slice(strokes[0]!.charStart, strokes[0]!.charEnd)).toBe("fui");
     const moved = new Map(annotations.map((note) => [note.id, note]));
     const word = moved.get(wordNote)!;
     expect(textOf.get(word.lineId)?.slice(word.charStart!, word.charEnd!)).toBe("fui");
