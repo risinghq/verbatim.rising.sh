@@ -39,6 +39,7 @@ month  /mʌnθ/ → /mʌnt/  64%
 
 - Lesson rooms on Cloudflare RealtimeKit that record one audio track per person,
   with a notice before a person's first entry. Entering is the agreement.
+- Guests, who join an open room by link with only a name.
 - A Whisper transcript of each track, with the speaker of every line known from
   its track.
 - Per-sentence playback from a private recording, with 250 ms of padding around

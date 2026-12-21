@@ -15,7 +15,7 @@ function currentRequest(): Request {
 
 /** Whoever sent the request, signed in or not. */
 export async function visitor() {
-  return { db: connect(env), user: await sessionUser(env, currentRequest()) };
+  return { env, db: connect(env), user: await sessionUser(env, currentRequest()) };
 }
 
 /** The signed-in person who sent the request. Refused with 401 without the site's cookie. */

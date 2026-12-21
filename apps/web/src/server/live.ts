@@ -1,14 +1,18 @@
 import { and, desc, eq, gte, lt } from "drizzle-orm";
+import { z } from "zod";
 import type { BoardLine } from "@verbatim/contract";
 import { liveLesson, type Lesson } from "./access";
 import type { Db } from "./db/client";
 import { lines } from "./db/schema";
 import { Refused, Unavailable } from "./errors";
+import { isOpen, requirePass } from "./guests";
+import { parseQuery } from "./http";
+import { declaredSize } from "./storage";
 import { groupLines, hear, type Line } from "./transcribe";
 import type { User } from "./users";
 
 /** About a minute of Opus at 48 kbps. A browser sends a piece every few seconds. */
-export const MAX_LIVE_BYTES = 1_000_000;
+const MAX_LIVE_BYTES = 1_000_000;
 /** Before the first turn, the board shows the last few lines said. */
 const RECENT_LINES = 6;
 /**
@@ -31,13 +35,37 @@ export async function saveLivePiece(
   piece: Piece,
 ): Promise<{ lines: number }> {
   const lesson = await liveLesson(db, user, lessonId);
-  if (lesson.status !== "recording" || !lesson.meetingId) {
-    throw new Refused("Live lines are heard only while the room is open", 409);
-  }
+  requireOpen(lesson);
   return hearPiece(env, db, lesson, { id: user.id, label: user.name }, piece);
 }
 
+/** The same for a guest, whose pass names the lesson and the speaker. */
+export async function saveGuestPiece(
+  env: Env,
+  db: Db,
+  pass: string,
+  piece: Piece,
+): Promise<{ lines: number }> {
+  const { guest, lesson } = await requirePass(env, db, pass);
+  requireOpen(lesson);
+  return hearPiece(env, db, lesson, { id: guest.id, label: guest.name }, piece);
+}
+
+function requireOpen(lesson: Lesson): void {
+  if (!isOpen(lesson)) throw new Refused("Live lines are heard only while the room is open", 409);
+}
+
 export type Piece = { file: Uint8Array; agoMs: number };
+
+/** How long before the request the piece started: a minute at most, since a piece is cut at 20 seconds. */
+const pieceQuery = z.object({ agoMs: z.coerce.number().int().min(0).max(60_000) });
+
+/** The piece a request carries. Its size is checked before the body is read. */
+export async function readPiece(request: Request): Promise<Piece> {
+  declaredSize(request, MAX_LIVE_BYTES, "audio piece");
+  const { agoMs } = parseQuery(pieceQuery, request);
+  return { file: new Uint8Array(await request.arrayBuffer()), agoMs };
+}
 
 /** Who said a piece: a person of the lesson, or a name only the call knows. */
 export type Speaker = { id: string | null; label: string };

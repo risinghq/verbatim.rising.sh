@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import { me } from "../src/data/account";
 import { addAgendaItem, planLesson, removePlan, review } from "../src/data/lessons";
+import { guestCode, guestInvite, guestRoom, joinAsGuest } from "../src/data/guests";
 import { addStroke } from "../src/data/ink";
 import { addQuestion, addSegment, removeQuestion, saveRubric } from "../src/data/interview";
 import { addNote, grade, queue } from "../src/data/study";
@@ -16,7 +17,18 @@ import {
   startTurn,
 } from "../src/data/rooms";
 import type { Job } from "../src/server/jobs";
-import { type Client, heard, ok, pair, runJob, segment, webm } from "./helpers";
+import {
+  callWith,
+  type Client,
+  heard,
+  ok,
+  pair,
+  refusal,
+  runJob,
+  segment,
+  send as request,
+  webm,
+} from "./helpers";
 
 const FILES = "https://recordings.test/";
 const fileOf = (peer: string) => `default_rtk-user_${peer}_peer_audio_1797539259161.0366.webm`;
@@ -24,14 +36,20 @@ const fileOf = (peer: string) => `default_rtk-user_${peer}_peer_audio_1797539259
 /**
  * RealtimeKit's REST API and its recording storage for one meeting, in the
  * shapes the live API returns. The tutor is in the room before the recording
- * starts; the student joins studentJoinsAfterMs later.
+ * starts; the student joins studentJoinsAfterMs later, and guests after 5 seconds.
  */
-function fakeRealtimeKit(tutor: Client, student: Client, studentJoinsAfterMs: number) {
+function fakeRealtimeKit(
+  tutor: Client,
+  student: Client,
+  studentJoinsAfterMs: number,
+  guests: { id: string }[] = [],
+) {
   const recordedAt = Date.parse("2026-12-17T20:25:44.280Z");
   const at = (ms: number) => new Date(recordedAt + ms).toISOString();
-  const people = [
+  const people: { user: { id: string }; peer: string; joinedAt: string }[] = [
     { user: tutor, peer: "peer-1", joinedAt: at(-4000) },
     { user: student, peer: "peer-2", joinedAt: at(studentJoinsAfterMs) },
+    ...guests.map((user, i) => ({ user, peer: `peer-${i + 3}`, joinedAt: at(5000) })),
   ];
   const routes: Record<string, unknown> = {
     "POST meetings": { id: "meeting-1" },
@@ -541,5 +559,107 @@ describe("reviewing an answer", () => {
 
     await tutor.run(endTurn, lessonId);
     expect((await tutor.run(review, lessonId)).segments.map((s) => s.id)).toEqual([byHand]);
+  });
+});
+
+/** Calls a server function as somebody with no session. */
+const anyone = <Args extends unknown[], Result>(fn: (...args: Args) => Promise<Result>, ...args: Args) =>
+  callWith({}, fn, ...args);
+
+const sendGuestPiece = (pass: string) =>
+  request("/api/guest/live?agoMs=1000", {
+    method: "POST",
+    raw: { body: webm(1), type: "audio/webm" },
+    headers: { "X-Guest-Pass": pass },
+  });
+
+describe("guests by link", () => {
+  it("gives the tutor one link, which works only while the room is open", async () => {
+    const { tutor, student, lessonId } = await openRoom();
+    expect(await student.refused(guestCode, lessonId)).toBe(403);
+    const code = await tutor.run(guestCode, lessonId);
+    expect(await tutor.run(guestCode, lessonId)).toBe(code);
+    expect(await anyone(guestInvite, code)).toEqual({ tutorName: "Tina Tutor", open: true });
+    expect(await refusal(anyone(guestInvite, "made-up"))).toBe(404);
+
+    const { pass } = await anyone(joinAsGuest, code, "Gala Guest", null);
+    await tutor.run(endRoom, lessonId);
+    expect(await anyone(guestInvite, code)).toMatchObject({ open: false });
+    expect(await refusal(anyone(joinAsGuest, code, "Gala Guest", pass))).toBe(409);
+    expect(await anyone(guestRoom, pass)).toEqual({ open: false, question: null });
+    expect((await sendGuestPiece(pass)).status).toBe(409);
+    const planned = await tutor.run(planLesson, "Later");
+    expect(await tutor.refused(guestCode, planned.id)).toBe(409);
+  });
+
+  it("keeps a returning guest one speaker, and stops at eight guests", async () => {
+    const { tutor, lessonId } = await openRoom();
+    const code = await tutor.run(guestCode, lessonId);
+    const { pass } = await anyone(joinAsGuest, code, "Gala Guest", null);
+    for (let i = 2; i <= 8; i += 1) await anyone(joinAsGuest, code, `Guest ${i}`, null);
+
+    expect(await refusal(anyone(joinAsGuest, code, "One too many", null))).toBe(409);
+    expect((await anyone(joinAsGuest, code, "Gala Guest", pass)).pass).toBe(pass);
+    const forged = `${pass.split(".")[0]}.forged`;
+    expect(await refusal(anyone(guestRoom, forged))).toBe(401);
+    expect((await sendGuestPiece(forged)).status).toBe(401);
+  });
+
+  it("names a guest on live lines and in the transcript of their track", async () => {
+    const { tutor, student, lessonId } = await openRoom();
+    await tutor.run(startRoomRecording, lessonId);
+    const { pass } = await anyone(joinAsGuest, await tutor.run(guestCode, lessonId), "Gala Guest", null);
+    later(10_000);
+    vi.spyOn(env.AI, "run").mockResolvedValueOnce(heard(segment(-0.2, ["Hello.", 0, 0.4])) as never);
+    await ok(sendGuestPiece(pass));
+    const live = (await student.run(sessionBoard, lessonId)).lines;
+    expect(live.map((line) => [line.text, line.speakerLabel])).toEqual([["Hello.", "Gala Guest"]]);
+
+    fakeRealtimeKit(tutor, student, 0, [{ id: live[0]!.speakerId! }]);
+    const queued = vi.spyOn(env.JOBS, "send");
+    await tutor.run(endRoom, lessonId);
+    const collect = queued.mock.calls
+      .map(([body]) => body as Job)
+      .find((job) => job.kind === "collect-tracks");
+    const batches = vi.spyOn(env.JOBS, "sendBatch");
+    await runJob(collect!);
+    const pieces = batches.mock.calls.flatMap(([messages]) => [...messages].map((m) => m.body as Job));
+    const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
+    for (const word of ["Tutor.", "Student.", "Guest."]) {
+      run.mockResolvedValueOnce(heard(segment(-0.2, [word, 0.5, 1])));
+    }
+    for (const piece of pieces) expect(await runJob(piece)).toMatchObject({ acked: true });
+
+    const { lesson, lines } = await tutor.run(review, lessonId);
+    expect(lesson.status).toBe("ready");
+    expect(lines.map((line) => [line.text, line.speakerLabel, line.startMs])).toEqual([
+      ["Tutor.", "Tina Tutor", 500],
+      ["Student.", "Sam Student", 500],
+      ["Guest.", "Gala Guest", 5500],
+    ]);
+  });
+
+  it("shows a guest the open question, but never a line from the student's review cards", async () => {
+    const { tutor, student, lessonId, ask } = await openRoom();
+    const { pass } = await anyone(joinAsGuest, await tutor.run(guestCode, lessonId), "Gala Guest", null);
+    expect(await anyone(guestRoom, pass)).toEqual({ open: true, question: null });
+    await tutor.run(startTurn, lessonId, await ask("Why this company?"));
+    expect(await anyone(guestRoom, pass)).toEqual({ open: true, question: "Why this company?" });
+
+    later(5000);
+    await ok(say(student, lessonId, 1000, ["I", 0, 0.2], ["go", 0.2, 0.4], ["yesterday.", 0.4, 0.9]));
+    const lineId = (await tutor.run(sessionBoard, lessonId)).lines[0]!.id;
+    await tutor.run(addNote, lessonId, {
+      lineId,
+      type: "grammar",
+      charStart: 2,
+      charEnd: 4,
+      note: "Past of go",
+      correction: "went",
+    });
+    const { due } = await tutor.run(sessionBoard, lessonId);
+    const { id: drill } = await tutor.run(addCard, lessonId, due[0]!.id);
+    await tutor.run(startTurn, lessonId, drill);
+    expect(await anyone(guestRoom, pass)).toEqual({ open: true, question: null });
   });
 });
