@@ -7,6 +7,7 @@ import type { JSX } from "@solidjs/web";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { AudioLines, Layers, MessageCircleQuestionMark, Settings, TrendingUp } from "@lucide/solid";
 import type { Me } from "@verbatim/contract";
+import { ProfileMenu } from "./components/ProfileMenu";
 import { SignIn } from "./components/SignIn";
 import { me as signedInAs } from "./data/account";
 import { AccountContext, useAccount } from "./lib/account";
@@ -16,7 +17,7 @@ import { clearInvite, isJoinPath, pendingInvite } from "./lib/invite";
 import { Router } from "./router";
 import { Setup } from "./setup/Setup";
 import { SETUP } from "./setup/shared";
-import { Avatar, ErrorText } from "./ui";
+import { ErrorText } from "./ui";
 
 /** The privacy page is for anyone, and a guest joins a lesson by its link alone. */
 const needsAccount = (path: string) => path !== "/privacy" && !path.startsWith("/guest/");
@@ -99,11 +100,6 @@ const SECTIONS: Section[] = [
   { href: "/settings", label: "Settings", icon: Settings, tone: "neutral" },
 ];
 
-function pairLine(me: Me): string {
-  if (!me.partner) return "No partner";
-  return me.role === "tutor" ? `Tutoring ${me.partner.name}` : `Learning with ${me.partner.name}`;
-}
-
 function Shell(props: { children: JSX.Element }) {
   const { me } = useAccount();
   const location = useLocation();
@@ -141,15 +137,7 @@ function Shell(props: { children: JSX.Element }) {
             )}
           </For>
         </nav>
-        <div class="sidebar-foot">
-          <a class="pair" href="/settings">
-            <Avatar name={me().name} picture={me().picture} />
-            <span class="pair-text">
-              {me().name}
-              <span class="pair-role">{pairLine(me())}</span>
-            </span>
-          </a>
-        </div>
+        <ProfileMenu />
       </aside>
       <main class="page">{props.children}</main>
     </div>
