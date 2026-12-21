@@ -329,12 +329,33 @@ export type AgendaItemView = {
   text: string;
   /** The reading passage; null for a topic. */
   body: string | null;
+  /** The bank question a topic copied; null for one written by hand. */
+  questionId: string | null;
   authorId: string;
   authorName: string | null;
   /** The viewer wrote it and can still change it: false on a read-only lesson. */
   isOwn: boolean;
   createdAt: number;
   takes: PracticeTakeView[];
+};
+
+/** The time the pair spent on one agenda item in the room. */
+export type TurnView = {
+  id: string;
+  agendaItemId: string;
+  startedBy: string;
+  startedAt: number;
+  /** Null while the pair is on it. */
+  endedAt: number | null;
+};
+
+/** What the room's board shows: the agenda and the turns taken on it, oldest first. */
+export type SessionBoard = {
+  agenda: AgendaItemView[];
+  turns: TurnView[];
+  /** The bank, for the tutor to add from; empty for the student. */
+  bank: QuestionView[];
+  viewerRole: Role;
 };
 
 /** A take recorded at home on an agenda item, oldest first. */

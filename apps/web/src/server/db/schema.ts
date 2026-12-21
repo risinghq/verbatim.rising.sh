@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, real, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
+import { check, index, integer, real, sqliteTable, text, unique, uniqueIndex } from "drizzle-orm/sqlite-core";
 import type {
   AgendaKind,
   AnnotationSource,
@@ -97,9 +97,41 @@ export const agendaItems = sqliteTable(
     text: text().notNull(),
     /** The reading passage; null for a topic. */
     body: text(),
+    /**
+     * The bank question this topic copied. `removeQuestion` clears it, and the
+     * topic keeps its text. No foreign key: drizzle-kit drops `on delete` from
+     * an added column.
+     */
+    questionId: text("question_id"),
     createdAt: integer("created_at").notNull(),
   },
   (table) => [index("agenda_items_lesson").on(table.lessonId)],
+);
+
+/** The time the pair spent on one agenda item in the room. A lesson has at most one open turn. */
+export const turns = sqliteTable(
+  "turns",
+  {
+    id: text().primaryKey(),
+    lessonId: text("lesson_id")
+      .notNull()
+      .references(() => lessons.id, { onDelete: "cascade" }),
+    agendaItemId: text("agenda_item_id")
+      .notNull()
+      .references(() => agendaItems.id, { onDelete: "cascade" }),
+    startedBy: text("started_by")
+      .notNull()
+      .references(() => users.id),
+    startedAt: integer("started_at").notNull(),
+    /** Null while the pair is on it. */
+    endedAt: integer("ended_at"),
+  },
+  (table) => [
+    index("turns_lesson").on(table.lessonId, table.startedAt),
+    uniqueIndex("turns_one_open")
+      .on(table.lessonId)
+      .where(sql`${table.endedAt} is null`),
+  ],
 );
 
 /**

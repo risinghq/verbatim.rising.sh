@@ -2,7 +2,16 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import { me } from "../src/data/account";
 import { addAgendaItem, planLesson, removePlan, review } from "../src/data/lessons";
-import { endRoom, enterRoom, startRoomRecording } from "../src/data/rooms";
+import { addQuestion, removeQuestion } from "../src/data/interview";
+import {
+  addBankQuestion,
+  endRoom,
+  endTurn,
+  enterRoom,
+  sessionBoard,
+  startRoomRecording,
+  startTurn,
+} from "../src/data/rooms";
 import type { Job } from "../src/server/jobs";
 import { type Client, heard, pair, runJob, segment, webm } from "./helpers";
 
@@ -162,5 +171,85 @@ describe("lesson rooms", () => {
     const audio = await student.send(`/api/lessons/${lessonId}/audio`);
     expect(audio.status).toBe(200);
     expect(audio.headers.get("Content-Type")).toBe("audio/mp4");
+  });
+});
+
+/** A pair in an open room, and a way for the student to add a question. */
+async function openRoom() {
+  const { tutor, student } = await pair();
+  fakeRealtimeKit(tutor, student, 0);
+  const { lessonId } = await tutor.run(enterRoom, true);
+  await student.run(enterRoom, true);
+  const ask = async (text: string) =>
+    (await student.run(addAgendaItem, lessonId, { kind: "topic", text })).id;
+  return { tutor, student, lessonId, ask };
+}
+
+describe("the session board", () => {
+  it("keeps one question open: starting another closes the one before", async () => {
+    const { tutor, student, lessonId, ask } = await openRoom();
+    const first = await ask("Tell me about yourself");
+    const second = await ask("Why this company?");
+
+    await tutor.run(startTurn, lessonId, first);
+    await student.run(startTurn, lessonId, second);
+    await tutor.run(startTurn, lessonId, first);
+
+    const { turns } = await student.run(sessionBoard, lessonId);
+    expect(turns.map((turn) => [turn.agendaItemId, turn.startedBy, turn.endedAt === null])).toEqual([
+      [first, tutor.id, false],
+      [second, student.id, false],
+      [first, tutor.id, true],
+    ]);
+    await student.run(endTurn, lessonId);
+    const after = await tutor.run(sessionBoard, lessonId);
+    expect(after.turns.every((turn) => turn.endedAt !== null)).toBe(true);
+  });
+
+  it("refuses a question from another lesson, and turns outside an open room", async () => {
+    const { tutor, lessonId } = await openRoom();
+    const other = await tutor.run(planLesson, "Elsewhere");
+    const { id: stray } = await tutor.run(addAgendaItem, other.id, { kind: "topic", text: "Not here" });
+    expect(await tutor.refused(startTurn, lessonId, stray)).toBe(404);
+
+    const planned = await tutor.run(addAgendaItem, other.id, { kind: "topic", text: "Later" });
+    expect(await tutor.refused(startTurn, other.id, planned.id)).toBe(409);
+  });
+
+  it("closes the open question when the room ends", async () => {
+    const { tutor, lessonId, ask } = await openRoom();
+    await tutor.run(startRoomRecording, lessonId);
+    await tutor.run(startTurn, lessonId, await ask("Walk me through a project"));
+
+    await tutor.run(endRoom, lessonId);
+    const { turns } = await tutor.run(sessionBoard, lessonId);
+    expect(turns).toHaveLength(1);
+    expect(turns[0]!.endedAt).not.toBeNull();
+  });
+
+  it("shows the tutor's bank to the tutor only, and adds a bank question once", async () => {
+    const { tutor, student, lessonId } = await openRoom();
+    const { id: questionId } = await tutor.run(addQuestion, {
+      topic: "behavioral",
+      difficulty: "easy",
+      prompt: "Describe a conflict at work",
+    });
+
+    expect((await student.run(sessionBoard, lessonId)).bank).toEqual([]);
+    expect((await tutor.run(sessionBoard, lessonId)).bank.map((q) => q.id)).toContain(questionId);
+    expect(await student.refused(addBankQuestion, lessonId, questionId)).toBe(403);
+
+    const added = await tutor.run(addBankQuestion, lessonId, questionId);
+    expect(await tutor.run(addBankQuestion, lessonId, questionId)).toEqual(added);
+    const { agenda } = await student.run(sessionBoard, lessonId);
+    expect(agenda.map((item) => [item.text, item.questionId])).toEqual([
+      ["Describe a conflict at work", questionId],
+    ]);
+
+    await tutor.run(removeQuestion, questionId);
+    const kept = await student.run(sessionBoard, lessonId);
+    expect(kept.agenda.map((item) => [item.text, item.questionId])).toEqual([
+      ["Describe a conflict at work", null],
+    ]);
   });
 });

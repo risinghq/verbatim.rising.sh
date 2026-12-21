@@ -54,6 +54,28 @@ started. A mix that fails leaves the lesson with a transcript and no audio.
 The mix costs RealtimeKit's audio-only export rate per recorded minute, beyond
 the account's free minutes.
 
+## Session board
+
+The room page shows the call small and the lesson's questions large
+([`Board.tsx`](../apps/web/src/room/Board.tsx)). The questions are the lesson's
+agenda items. Either person adds a question. The tutor can also pull one from
+their question bank with `addBankQuestion`, which copies the prompt into a topic
+item and keeps the bank id in `agenda_items.question_id`. Removing the bank
+question clears that id and keeps the item.
+
+A turn is one go at a question: a `turns` row with the item, who started it, and
+its start and end times. Either person starts a turn on any item, in any order,
+as often as they like. A lesson has at most one open turn. The partial unique
+index `turns_one_open` holds that, and `startTurn` closes the open turn in the
+same batch as it opens the next. `endTurn` closes it, and so does `endRoom`.
+Turns exist only while the lesson is `recording`.
+
+[`turns.ts`](../apps/web/src/server/turns.ts) owns the rules. `sessionBoard`
+returns the agenda, the turns and, to the tutor only, the bank. After a change
+the page sends a RealtimeKit broadcast of type `board` and the other person's
+page reloads the board. A page also reloads every 15 seconds, in case a
+broadcast is lost.
+
 ## Speakers
 
 A track carries the RealtimeKit participant's custom id, which is the Verbatim

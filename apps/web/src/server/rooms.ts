@@ -8,6 +8,7 @@ import type { Job } from "./jobs";
 import { pairOf, startLesson } from "./lessons";
 import * as rtk from "./realtime";
 import { endRun, queuePieces, type Track } from "./transcribe";
+import { closeOpenTurn } from "./turns";
 import type { User } from "./users";
 
 /** The pair's room lesson that is still open, if any. */
@@ -111,6 +112,7 @@ export async function endRoom(env: Env, db: Db, user: User, lessonId: string): P
     .where(and(eq(lessons.id, lesson.id), eq(lessons.status, "recording")))
     .returning({ id: lessons.id });
   if (ended.length === 0) return status;
+  await closeOpenTurn(db, lesson.id);
   if (lesson.mixRecordingId) {
     await rtk.stopRecording(env, lesson.mixRecordingId);
     if (lesson.recordingId) {
