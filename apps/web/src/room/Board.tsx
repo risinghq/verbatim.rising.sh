@@ -32,7 +32,7 @@ const BOARD_POLL_MS = 15_000;
 /** With no channel (a lesson in Google Meet, or a call still joining) the poll is the only news. */
 const UNANNOUNCED_POLL_MS = 3_000;
 
-type Props = { lessonId: string; channel: BoardChannel | undefined };
+type Props = { lessonId: string; channel: BoardChannel | undefined; onEnded: (lessonId: string) => void };
 
 /**
  * The questions the pair works through in the room. Either person starts any
@@ -49,6 +49,12 @@ export function Board(props: Props) {
   createEffect(
     () => props.channel,
     (channel) => channel?.listen(reload),
+  );
+  createEffect(
+    () => (board().ended ? props.lessonId : undefined),
+    (endedLesson) => {
+      if (endedLesson) props.onEnded(endedLesson);
+    },
   );
 
   return (

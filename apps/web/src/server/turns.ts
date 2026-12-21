@@ -1,5 +1,5 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
-import type { EarlierTake, QuestionView, SessionBoard, TurnView } from "@verbatim/contract";
+import { and, eq, isNull } from "drizzle-orm";
+import type { EarlierTake, QuestionView, SessionBoard } from "@verbatim/contract";
 import { liveLesson, requireTutor, type Lesson } from "./access";
 import { agendaOf, MAX_AGENDA_ITEMS } from "./agenda";
 import type { Db } from "./db/client";
@@ -8,7 +8,14 @@ import { notFound, Refused } from "./errors";
 import { lessonStrokes, strokeView } from "./ink";
 import { listQuestions, tagAnswer } from "./interview";
 import { boardLines } from "./live";
-import { annotationView, lessonAnnotations, lessonSegments, segmentView } from "./review";
+import {
+  annotationView,
+  lessonAnnotations,
+  lessonSegments,
+  lessonTurns,
+  segmentView,
+  turnView,
+} from "./review";
 import type { User } from "./users";
 
 /** Enough earlier takes to compare side by side without crowding the board. */
@@ -20,7 +27,7 @@ export async function sessionBoard(db: Db, user: User, lessonId: string): Promis
   const tutor = lesson.tutorId === user.id;
   const [agenda, rows, bank] = await Promise.all([
     agendaOf(db, user, lesson.id, true),
-    db.select().from(turns).where(eq(turns.lessonId, lesson.id)).orderBy(asc(turns.startedAt)),
+    lessonTurns(db, lesson.id),
     tutor ? listQuestions(db) : Promise.resolve([]),
   ]);
   // Starting a turn closes the open one, so the last turn is the open one when there is one.
@@ -70,16 +77,9 @@ export async function sessionBoard(db: Db, user: User, lessonId: string): Promis
       tags: q.tags,
     })),
     viewerRole: tutor ? "tutor" : "student",
+    ended: lesson.status !== "recording",
   };
 }
-
-const turnView = (row: typeof turns.$inferSelect): TurnView => ({
-  id: row.id,
-  agendaItemId: row.agendaItemId,
-  startedBy: row.startedBy,
-  startedAt: row.startedAt,
-  endedAt: row.endedAt,
-});
 
 async function roomLesson(db: Db, user: User, lessonId: string): Promise<Lesson> {
   const lesson = await liveLesson(db, user, lessonId);

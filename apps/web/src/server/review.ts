@@ -1,5 +1,12 @@
 import { asc, desc, eq, inArray } from "drizzle-orm";
-import type { AnnotationView, Review, RunView, SegmentView, SuggestionView } from "@verbatim/contract";
+import type {
+  AnnotationView,
+  Review,
+  RunView,
+  SegmentView,
+  SuggestionView,
+  TurnView,
+} from "@verbatim/contract";
 import { isLive, ownLesson } from "./access";
 import { agendaOf } from "./agenda";
 import { modelTake } from "./annotations";
@@ -8,7 +15,7 @@ import type { Db } from "./db/client";
 import { lineLanguage } from "./language";
 import { lessonStrokes, strokeView } from "./ink";
 import { heardWordsUrl } from "./scoring";
-import { annotations, lines, questions, runs, segments, suggestions, users } from "./db/schema";
+import { annotations, lines, questions, runs, segments, suggestions, turns, users } from "./db/schema";
 import type { User } from "./users";
 
 /** Everything the review page shows for one lesson. */
@@ -17,7 +24,7 @@ export async function getReview(db: Db, user: User, lessonId: string): Promise<R
   const isTutor = lesson.tutorId === user.id;
   const editable = isLive(lesson, user);
 
-  const [people, lineRows, annotationRows, segmentRows, strokeRows] = await Promise.all([
+  const [people, lineRows, annotationRows, segmentRows, strokeRows, turnRows] = await Promise.all([
     db
       .select({ id: users.id, name: users.name })
       .from(users)
@@ -26,6 +33,7 @@ export async function getReview(db: Db, user: User, lessonId: string): Promise<R
     lessonAnnotations(db, lesson.id),
     lessonSegments(db, lesson.id),
     lessonStrokes(db, lesson.id),
+    lessonTurns(db, lesson.id),
   ]);
   const names = new Map(people.map((person) => [person.id, person.name]));
 
@@ -47,6 +55,7 @@ export async function getReview(db: Db, user: User, lessonId: string): Promise<R
     audio: lessonAudio(lesson),
     heardWordsUrl: await heardWordsUrl(db, lesson.id),
     agenda: await agendaOf(db, user, lesson.id, editable),
+    turns: turnRows.map(turnView),
     lines: lineRows.map((line) => ({
       id: line.id,
       speakerId: line.speakerId,
@@ -64,6 +73,17 @@ export async function getReview(db: Db, user: User, lessonId: string): Promise<R
     segments: segmentRows.map(segmentView),
   };
 }
+
+export const lessonTurns = (db: Db, lessonId: string) =>
+  db.select().from(turns).where(eq(turns.lessonId, lessonId)).orderBy(asc(turns.startedAt));
+
+export const turnView = (row: typeof turns.$inferSelect): TurnView => ({
+  id: row.id,
+  agendaItemId: row.agendaItemId,
+  startedBy: row.startedBy,
+  startedAt: row.startedAt,
+  endedAt: row.endedAt,
+});
 
 export const lessonAnnotations = (db: Db, lessonId: string) =>
   db

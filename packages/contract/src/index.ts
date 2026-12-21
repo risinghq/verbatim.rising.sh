@@ -383,6 +383,8 @@ export type SessionBoard = {
   /** The bank, for the tutor to add from; empty for the student. */
   bank: QuestionView[];
   viewerRole: Role;
+  /** Whether the lesson is over, so a room still showing it moves on to the lesson page. */
+  ended: boolean;
 };
 
 /** A take recorded at home on an agenda item, oldest first. */
@@ -418,6 +420,8 @@ export type Review = {
   /** JSON HeardWord[] of the latest complete analysis; null when none. */
   heardWordsUrl: string | null;
   agenda: AgendaItemView[];
+  /** The goes at each question in the room, in order. Empty for an uploaded lesson. */
+  turns: TurnView[];
   lines: LineView[];
   annotations: AnnotationView[];
   ink: InkStrokeView[];

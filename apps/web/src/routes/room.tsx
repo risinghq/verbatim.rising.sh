@@ -2,16 +2,13 @@ import { useNavigate } from "@solidjs/router";
 import { createEffect, createSignal, refresh, Show } from "solid-js";
 import { endRoom, enterRoom, openMeetCall, sendBot, startRoomRecording } from "../data/rooms";
 import { useAccount } from "../lib/account";
-import { createPoll, createRead, createTask } from "../lib/data";
+import { createRead, createTask } from "../lib/data";
 import { Board, type BoardChannel } from "../room/Board";
 import { type Meeting, startLiveLines } from "../room/liveLines";
 import { ErrorText, PageHeader, Ready } from "../ui";
 
 type Entry = { lessonId: string; authToken: string };
 type MeetCall = { lessonId: string; meetUrl: string };
-
-/** How often a Meet lesson checks whether someone ended it elsewhere. */
-const MEET_CHECK_MS = 10_000;
 
 /**
  * The pair's lesson room. The lesson runs either here, where the room records
@@ -120,18 +117,37 @@ function StartScreen(props: { onEntered: (entry: Entry) => void; onSent: () => v
   );
 }
 
-/** Ends the lesson, then opens its page. */
-function createEnd(lessonId: () => string) {
+/**
+ * Leaving a lesson for its page: `end` ends it first and tells the other
+ * browser; `follow` leaves a lesson that someone else, or the bot, ended.
+ */
+function createEnd(lessonId: () => string, announce?: () => void) {
   const navigate = useNavigate();
   const ending = createTask();
+  const follow = (lesson: string) => navigate(`/lessons/${lesson}`);
   const end = () => {
     const lesson = lessonId();
     void ending.run(
       () => endRoom(lesson),
-      () => navigate(`/lessons/${lesson}`),
+      () => {
+        announce?.();
+        follow(lesson);
+      },
     );
   };
-  return { ending, end };
+  return { ending, end, follow };
+}
+
+/** Only the tutor ends a lesson. */
+function EndButton(props: { busy: boolean; onEnd: () => void }) {
+  const { me } = useAccount();
+  return (
+    <Show when={me().role === "tutor"}>
+      <button type="button" class="button danger" disabled={props.busy} onClick={() => props.onEnd()}>
+        End lesson
+      </button>
+    </Show>
+  );
 }
 
 /**
@@ -140,19 +156,7 @@ function createEnd(lessonId: () => string) {
  */
 function MeetRoom(props: { call: MeetCall }) {
   const { me } = useAccount();
-  const navigate = useNavigate();
-  const { ending, end } = createEnd(() => props.call.lessonId);
-  // The partner can end the lesson, and so can the bot when it leaves an empty call.
-  const checkStillOpen = () => {
-    const lesson = props.call.lessonId;
-    openMeetCall().then(
-      (open) => {
-        if (open?.lessonId !== lesson) navigate(`/lessons/${lesson}`);
-      },
-      () => undefined,
-    );
-  };
-  createPoll(checkStillOpen, () => MEET_CHECK_MS);
+  const { ending, end, follow } = createEnd(() => props.call.lessonId);
   return (
     <>
       <PageHeader title={roomTitle(me().partner)}>
@@ -162,12 +166,10 @@ function MeetRoom(props: { call: MeetCall }) {
         <a class="button" href={props.call.meetUrl} target="_blank" rel="noopener">
           Open Meet
         </a>
-        <button type="button" class="button danger" disabled={ending.busy()} onClick={end}>
-          End lesson
-        </button>
+        <EndButton busy={ending.busy()} onEnd={end} />
       </PageHeader>
       <ErrorText>{ending.error()}</ErrorText>
-      <Board lessonId={props.call.lessonId} channel={undefined} />
+      <Board lessonId={props.call.lessonId} channel={undefined} onEnded={follow} />
     </>
   );
 }
@@ -175,10 +177,13 @@ function MeetRoom(props: { call: MeetCall }) {
 /** A lesson in this room's own video call. */
 function VideoRoom(props: { entry: Entry }) {
   const { me } = useAccount();
-  const { ending, end } = createEnd(() => props.entry.lessonId);
   const [stage, setStage] = createSignal<HTMLDivElement>();
   const [mountError, setMountError] = createSignal<string>();
   const [channel, setChannel] = createSignal<BoardChannel>();
+  const { ending, end, follow } = createEnd(
+    () => props.entry.lessonId,
+    () => channel()?.announce(),
+  );
 
   // The SDK touches the camera and the DOM, so it loads only in the browser,
   // once there is a node to mount the meeting in.
@@ -216,14 +221,12 @@ function VideoRoom(props: { entry: Entry }) {
         <span class="rec-mark" title="This room is being recorded">
           REC
         </span>
-        <button type="button" class="button danger" disabled={ending.busy()} onClick={end}>
-          End lesson
-        </button>
+        <EndButton busy={ending.busy()} onEnd={end} />
       </PageHeader>
       <ErrorText>{ending.error() ?? mountError()}</ErrorText>
       <div class="room">
         <div class="room-stage" ref={setStage} />
-        <Board lessonId={props.entry.lessonId} channel={channel()} />
+        <Board lessonId={props.entry.lessonId} channel={channel()} onEnded={follow} />
       </div>
     </>
   );

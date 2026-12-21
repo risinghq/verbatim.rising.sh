@@ -119,7 +119,8 @@ describe("lesson rooms", () => {
     await student.run(startRoomRecording, entered.lessonId);
 
     const send = vi.spyOn(env.JOBS, "send");
-    expect(await student.run(endRoom, entered.lessonId)).toBe("processing");
+    expect(await student.refused(endRoom, entered.lessonId)).toBe(403);
+    expect(await tutor.run(endRoom, entered.lessonId)).toBe("processing");
     const collect = send.mock.calls.map(([body]) => body as Job).find((job) => job.kind === "collect-tracks");
     expect(collect).toEqual({
       kind: "collect-tracks",
@@ -224,9 +225,11 @@ describe("the session board", () => {
     await tutor.run(startTurn, lessonId, await ask("Walk me through a project"));
 
     await tutor.run(endRoom, lessonId);
-    const { turns } = await tutor.run(sessionBoard, lessonId);
+    const { turns, ended } = await tutor.run(sessionBoard, lessonId);
+    expect(ended).toBe(true);
     expect(turns).toHaveLength(1);
     expect(turns[0]!.endedAt).not.toBeNull();
+    expect((await tutor.run(review, lessonId)).turns).toEqual(turns);
   });
 
   it("shows the tutor's bank to the tutor only, and adds a bank question once", async () => {
