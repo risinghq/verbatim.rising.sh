@@ -2,8 +2,29 @@
 import { z } from "zod";
 import { id, signedIn } from "../server/context";
 import { parse } from "../server/http";
+import * as meet from "../server/meet";
 import * as rooms from "../server/rooms";
 import * as turns from "../server/turns";
+
+const meetUrl = z.string().trim().regex(meet.MEET_URL, "Paste the link of a Google Meet call");
+
+/**
+ * Starts the pair's lesson in a Google Meet call and sends the notes bot to it.
+ * `acceptsNotice` is true when the person sent it from the room notice.
+ */
+export async function sendBot(url: string, acceptsNotice = false) {
+  const { env, db, user, request } = await signedIn();
+  return meet.sendBot(env, db, user, {
+    origin: new URL(request.url).origin,
+    meetUrl: parse(meetUrl, url),
+    acceptsNotice: parse(z.boolean(), acceptsNotice),
+  });
+}
+
+export async function openMeetCall() {
+  const { db, user } = await signedIn();
+  return meet.openMeetCall(db, user);
+}
 
 /** `acceptsNotice` is true when the person entered from the room notice. */
 export async function enterRoom(acceptsNotice = false) {

@@ -2,7 +2,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { MAX_NAME_LENGTH, type Role } from "@verbatim/contract";
 import { isUniqueViolation, type Db } from "./db/client";
 import { users } from "./db/schema";
-import { Refused } from "./errors";
+import { conflict, Refused } from "./errors";
 
 /** The user row a request works with. Read once per request, by `session.ts`. */
 export type User = {
@@ -82,4 +82,17 @@ export async function renameUser(db: Db, user: User, rawName: string): Promise<v
     throw new Refused(`A name cannot be longer than ${MAX_NAME_LENGTH} characters`);
   }
   await db.update(users).set({ name }).where(eq(users.id, user.id));
+}
+
+/**
+ * Records that the person agreed to be recorded in lessons. Someone who has
+ * not agreed yet must agree with this request.
+ */
+export async function agreeToRecording(db: Db, user: User, agrees: boolean): Promise<void> {
+  if (user.roomNoticeAt !== null) return;
+  if (!agrees) throw conflict("Read the room notice before you enter");
+  await db
+    .update(users)
+    .set({ roomNoticeAt: Date.now() })
+    .where(and(eq(users.id, user.id), isNull(users.roomNoticeAt)));
 }

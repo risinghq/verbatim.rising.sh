@@ -119,14 +119,14 @@ page and its past lessons; it offers `/setup` to find a new one.
 
 ## Room notice
 
-Every lesson room records, so entering it is the person's agreement. The first
-time a person opens `/room`, the page says that the room records each person on
-their own track and that both people keep the recording. Its button calls
-`enterRoom(true)`. `enterRoom` ([`rooms.ts`](../apps/web/src/server/rooms.ts))
-refuses with 409 a person whose `room_notice_at` is null unless that flag is
-set, and on the first entry stores the time. `me` returns `seenRoomNotice`, and
-a person who has seen the notice enters as soon as the page opens. The room
-shows a REC mark while the person is in it.
+Every lesson records, so starting one is the person's agreement. Until a person
+has seen the notice, the `/room` start screen says that Verbatim records and
+transcribes the lesson and that both people keep the recording. Entering the
+room and sending the notes bot both pass `acceptsNotice`. `agreeToRecording`
+([`users.ts`](../apps/web/src/server/users.ts)) refuses with 409 a person whose
+`room_notice_at` is null unless that flag is set, and on the first start stores
+the time. `me` returns `seenRoomNotice`, and the notice stays hidden after that.
+The page shows a REC mark while the lesson records.
 
 The notice belongs to the person, not the pair, so leaving a partner keeps it. A
 person who no longer wants to be recorded stops entering the room.

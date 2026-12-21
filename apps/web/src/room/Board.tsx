@@ -27,6 +27,8 @@ export type BoardChannel = {
 
 /** A missed announcement (a reconnect, a tab asleep) heals on this poll. */
 const BOARD_POLL_MS = 15_000;
+/** With no channel (a lesson in Google Meet, or a call still joining) the poll is the only news. */
+const UNANNOUNCED_POLL_MS = 3_000;
 
 type Props = { lessonId: string; channel: BoardChannel | undefined };
 
@@ -41,7 +43,7 @@ export function Board(props: Props) {
     reload();
     props.channel?.announce();
   };
-  createPoll(reload, () => BOARD_POLL_MS);
+  createPoll(reload, () => (props.channel ? BOARD_POLL_MS : UNANNOUNCED_POLL_MS));
   createEffect(
     () => props.channel,
     (channel) => channel?.listen(reload),

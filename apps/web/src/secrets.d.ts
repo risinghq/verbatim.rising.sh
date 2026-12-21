@@ -11,6 +11,10 @@ interface OptionalSecrets {
   OPENPRONOUNCE_SECRET?: string;
   /** Unset disables lesson rooms. A token with Realtime Admin on the account. */
   RTK_API_TOKEN?: string;
+  /** Unset disables the Google Meet notes bot. The base URL of its service. */
+  BOT_URL?: string;
+  /** Shared with the notes bot service, which sends it back with each piece. */
+  BOT_SECRET?: string;
 }
 
 interface Env extends OptionalSecrets {}
