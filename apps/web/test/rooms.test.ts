@@ -400,6 +400,40 @@ describe("reviewing an answer", () => {
     expect([next.annotations, next.ink, next.answer]).toEqual([[], [], null]);
   });
 
+  it("keeps earlier takes and their notes beside a new one, newest first", async () => {
+    const { tutor, student, lessonId, ask, itemId } = await bankRoom();
+    const take = async (word: string) => {
+      later(5000);
+      await student.run(startTurn, lessonId, itemId);
+      later(5000);
+      await ok(say(student, lessonId, 1000, [word, 0, 0.3]));
+      return tutor.run(sessionBoard, lessonId);
+    };
+    const first = await take("First.");
+    expect(first.earlier).toEqual([]);
+    const lineId = first.lines[0]!.id;
+    await tutor.run(addNote, lessonId, { lineId, type: "word-choice", note: "Say more." });
+    const ink = { type: "grammar" as const, points: [[0, 0, 0.5]] as [number, number, number][] };
+    await student.run(addStroke, lessonId, { ...ink, lineId, charStart: 0, charEnd: 6 });
+    await take("Second.");
+
+    // A question in between belongs to neither take.
+    later(5000);
+    await student.run(startTurn, lessonId, await ask("What do you do on weekends?"));
+    later(5000);
+    await ok(say(student, lessonId, 1000, ["Hike.", 0, 0.3]));
+    expect((await tutor.run(sessionBoard, lessonId)).earlier).toEqual([]);
+
+    const board = await take("Third.");
+    expect(board.lines.map((line) => line.text)).toEqual(["Third."]);
+    expect(board.earlier.map((t) => [t.number, t.lines.map((line) => line.text)])).toEqual([
+      [2, ["Second."]],
+      [1, ["First."]],
+    ]);
+    expect(board.annotations.map((note) => note.lineId)).toEqual([lineId]);
+    expect([board.ink, board.answer]).toEqual([[], null]);
+  });
+
   it("tags the open answer when the room ends", async () => {
     const { tutor, student, lessonId, questionId, itemId } = await bankRoom();
     await tutor.run(startRoomRecording, lessonId);

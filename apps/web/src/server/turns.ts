@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
-import type { QuestionView, SessionBoard, TurnView } from "@verbatim/contract";
+import type { EarlierTake, QuestionView, SessionBoard, TurnView } from "@verbatim/contract";
 import { liveLesson, requireTutor, type Lesson } from "./access";
 import { agendaOf, MAX_AGENDA_ITEMS } from "./agenda";
 import type { Db } from "./db/client";
@@ -11,6 +11,9 @@ import { boardLines } from "./live";
 import { annotationView, lessonAnnotations, lessonSegments, segmentView } from "./review";
 import type { User } from "./users";
 
+/** Enough earlier takes to compare side by side without crowding the board. */
+const EARLIER_TAKES = 3;
+
 /** What the room shows next to the call: the agenda, the turns so far, and the tutor's bank. */
 export async function sessionBoard(db: Db, user: User, lessonId: string): Promise<SessionBoard> {
   const lesson = await liveLesson(db, user, lessonId);
@@ -21,8 +24,26 @@ export async function sessionBoard(db: Db, user: User, lessonId: string): Promis
     tutor ? listQuestions(db) : Promise.resolve([]),
   ]);
   // Starting a turn closes the open one, so the last turn is the open one when there is one.
-  const lines = await boardLines(db, lesson, rows.at(-1));
+  const focus = rows.at(-1);
+  const takes = rows
+    .filter((row) => row.agendaItemId === focus?.agendaItemId)
+    .map((turn, index) => ({ turn, number: index + 1 }))
+    .slice(0, -1)
+    .slice(-EARLIER_TAKES)
+    .toReversed();
+  const [lines, earlier] = await Promise.all([
+    boardLines(db, lesson, focus),
+    Promise.all(
+      takes.map(async ({ turn, number }): Promise<EarlierTake> => ({
+        turnId: turn.id,
+        number,
+        lines: await boardLines(db, lesson, turn),
+      })),
+    ),
+  ]);
   const shown = new Set(lines.map((line) => line.id));
+  // Earlier takes show their notes but take no ink and give no rubric answer.
+  const noted = new Set([...shown, ...earlier.flatMap((take) => take.lines.map((line) => line.id))]);
   const [notes, strokes, tagged] = await Promise.all([
     lessonAnnotations(db, lesson.id),
     lessonStrokes(db, lesson.id),
@@ -33,8 +54,9 @@ export async function sessionBoard(db: Db, user: User, lessonId: string): Promis
     agenda,
     turns: rows.map(turnView),
     lines,
+    earlier,
     annotations: notes
-      .filter((row) => shown.has(row.annotation.lineId))
+      .filter((row) => noted.has(row.annotation.lineId))
       .map((row) => annotationView(row, true, user.id)),
     ink: strokes
       .filter((stroke) => shown.has(stroke.lineId))

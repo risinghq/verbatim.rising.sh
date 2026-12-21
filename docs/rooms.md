@@ -112,9 +112,14 @@ recorded track is silent, the live lines stay.
 
 The board is also where the pair reviews an answer. Both people mark the shown
 lines the way they mark a transcript: select words to add a note or a better
-phrase, or draw ink over them. `sessionBoard` returns the notes and ink on the
-shown lines only, so the marks of one answer leave the board when the next
-question starts.
+phrase, or draw ink over them. `sessionBoard` returns only the marks on what the
+board shows, so the marks of one answer leave it when the next question starts.
+
+**Try again** starts another turn on the question just answered, and so does
+**Again** in the question list. The board then shows the new take large with up
+to three earlier takes beside it, newest first, or below it on a narrow screen.
+An earlier take keeps its notes in view but takes no new marks, and its ink and
+rubric stay off the board.
 
 When a turn on a bank question closes, `startTurn`, `endTurn` or `endRoom` tags
 its lines as an answer segment to that question (`tagAnswer` in
