@@ -71,10 +71,34 @@ same batch as it opens the next. `endTurn` closes it, and so does `endRoom`.
 Turns exist only while the lesson is `recording`.
 
 [`turns.ts`](../apps/web/src/server/turns.ts) owns the rules. `sessionBoard`
-returns the agenda, the turns and, to the tutor only, the bank. After a change
-the page sends a RealtimeKit broadcast of type `board` and the other person's
-page reloads the board. A page also reloads every 15 seconds, in case a
-broadcast is lost.
+returns the agenda, the turns, the lines for the board and, to the tutor only,
+the bank. After a change the page sends a RealtimeKit broadcast of type `board`
+and the other person's page reloads the board. A page also reloads every 15
+seconds, in case a broadcast is lost.
+
+## Live lines
+
+The board shows what each person says while they say it. Each browser hears its
+own microphone ([`liveLines.ts`](../apps/web/src/room/liveLines.ts)). It cuts a
+piece at a pause after 3 seconds, or at 20 seconds, and drops a piece with under
+200 ms of voice. When the browser blocks the audio meter until a tap, it sends a
+piece every 8 seconds instead. It posts each piece to `/api/lessons/:id/live`
+with `agoMs`, the time since the piece began. The server times the piece from
+its own clock, so the browser's clock does not matter.
+
+[`live.ts`](../apps/web/src/server/live.ts) sends the piece to Whisper and saves
+its lines with ids that start with `live-`. The sender is the speaker, and the
+times count from `lessons.started_at`. A piece is refused with 409 once the room
+is closed, which stops that browser's capture, and with 503 when Whisper is
+down.
+
+The board shows the lines said during the open turn, else during the last turn,
+else the last six lines. Whisper costs about $0.0005 per minute of speech.
+
+When the room ends, the transcript of the recorded tracks replaces the live
+lines and moves their notes. The live lines start a few seconds apart from the
+recorded ones, which the move tolerates. When every recorded track is silent,
+the live lines stay.
 
 ## Speakers
 

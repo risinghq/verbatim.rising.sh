@@ -13,7 +13,7 @@ import {
   startTurn,
 } from "../src/data/rooms";
 import type { Job } from "../src/server/jobs";
-import { type Client, heard, pair, runJob, segment, webm } from "./helpers";
+import { type Client, heard, ok, pair, runJob, segment, webm } from "./helpers";
 
 const FILES = "https://recordings.test/";
 const fileOf = (peer: string) => `default_rtk-user_${peer}_peer_audio_1797539259161.0366.webm`;
@@ -251,5 +251,95 @@ describe("the session board", () => {
     expect(kept.agenda.map((item) => [item.text, item.questionId])).toEqual([
       ["Describe a conflict at work", null],
     ]);
+  });
+});
+
+/**
+ * One person's browser sends a piece of their microphone that began agoMs
+ * before now, and Whisper hears these words in it, timed in seconds from the
+ * piece's start.
+ */
+function say(speaker: Client, lessonId: string, agoMs: number, ...words: [string, number, number][]) {
+  vi.spyOn(env.AI, "run").mockResolvedValueOnce(heard(segment(-0.2, ...words)) as never);
+  return sendPiece(speaker, lessonId, agoMs);
+}
+
+const sendPiece = (speaker: Client, lessonId: string, agoMs: number) =>
+  speaker.send(`/api/lessons/${lessonId}/live?agoMs=${agoMs}`, {
+    method: "POST",
+    raw: { body: webm(1), type: "audio/webm" },
+  });
+
+const later = (ms: number) => vi.setSystemTime(Date.now() + ms);
+
+describe("live lines", () => {
+  it("saves what each person says with them as the speaker, timed from the room's start", async () => {
+    const { tutor, student, lessonId } = await openRoom();
+    later(10_000);
+    expect(await ok(say(student, lessonId, 2000, ["Hello", 0, 0.4], ["there.", 0.4, 0.8]))).toEqual({
+      lines: 1,
+    });
+    later(1000);
+    await ok(say(tutor, lessonId, 500, ["Hi!", 0.1, 0.3]));
+
+    const { lines } = await tutor.run(sessionBoard, lessonId);
+    expect(lines.map((line) => [line.text, line.speakerId, line.speakerLabel, line.startMs])).toEqual([
+      ["Hello there.", student.id, "Sam Student", 8000],
+      ["Hi!", tutor.id, "Tina Tutor", 10_600],
+    ]);
+  });
+
+  it("refuses a piece outside an open room, and says when Whisper is down", async () => {
+    const { tutor, lessonId } = await openRoom();
+    const planned = await tutor.run(planLesson, "Later");
+    expect((await sendPiece(tutor, planned.id, 0)).status).toBe(409);
+
+    vi.spyOn(env.AI, "run").mockRejectedValueOnce(new Error("7009: Upstream service unavailable"));
+    expect((await sendPiece(tutor, lessonId, 0)).status).toBe(503);
+  });
+
+  it("shows the last few lines, then the open question's answer, then the last answer", async () => {
+    const { tutor, student, lessonId, ask } = await openRoom();
+    for (const word of ["one", "two", "three", "four", "five", "six", "seven"]) {
+      later(1000);
+      await ok(say(student, lessonId, 0, [word, 0, 0.2]));
+    }
+    const said = async () => (await tutor.run(sessionBoard, lessonId)).lines.map((line) => line.text);
+    expect(await said()).toEqual(["two", "three", "four", "five", "six", "seven"]);
+
+    later(10_000);
+    await tutor.run(startTurn, lessonId, await ask("Tell me about a team you led"));
+    later(10_000);
+    await ok(say(student, lessonId, 5000, ["I", 0, 0.2], ["led", 0.2, 0.5], ["five.", 0.5, 0.9]));
+    expect(await said()).toEqual(["I led five."]);
+
+    later(10_000);
+    await tutor.run(endTurn, lessonId);
+    later(10_000);
+    await ok(say(student, lessonId, 1000, ["Thanks.", 0, 0.4]));
+    expect(await said()).toEqual(["I led five."]);
+  });
+
+  it("gives way to the recording's transcript when the room ends", async () => {
+    const { tutor, student } = await pair();
+    fakeRealtimeKit(tutor, student, 0);
+    const { lessonId } = await tutor.run(enterRoom, true);
+    await tutor.run(startRoomRecording, lessonId);
+    await ok(say(tutor, lessonId, 0, ["Hola", 0.5, 0.8], ["Sam.", 0.8, 1.2]));
+
+    const send = vi.spyOn(env.JOBS, "send");
+    await tutor.run(endRoom, lessonId);
+    const collect = send.mock.calls.map(([body]) => body as Job).find((job) => job.kind === "collect-tracks");
+    const sendBatch = vi.spyOn(env.JOBS, "sendBatch");
+    await runJob(collect!);
+    const pieces = sendBatch.mock.calls.flatMap(([messages]) => [...messages].map((m) => m.body as Job));
+    const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
+    run.mockResolvedValueOnce(heard(segment(-0.2, ["Hola", 0.5, 0.8], ["Sam.", 0.8, 1.2])));
+    run.mockResolvedValueOnce(heard());
+    for (const piece of pieces) await runJob(piece);
+
+    const { lesson, lines } = await tutor.run(review, lessonId);
+    expect(lesson.status).toBe("ready");
+    expect(lines.map((line) => [line.id.startsWith("live-"), line.text])).toEqual([[false, "Hola Sam."]]);
   });
 });

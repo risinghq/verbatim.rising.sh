@@ -20,9 +20,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await send(path, init);
   if (!response.ok) {
     const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(payload?.error ?? `Request failed (${response.status})`);
+    throw new RequestFailed(payload?.error ?? `Request failed (${response.status})`, response.status);
   }
   return (await response.json()) as T;
+}
+
+/** A plain endpoint's refusal, with its status like a server function's. */
+export class RequestFailed extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
 }
 
 function upload<T>(
@@ -52,6 +62,10 @@ export const savePractice = (itemId: string, take: Blob, durationMs: number, par
     take,
     part === undefined ? { durationMs } : { durationMs, part },
   );
+
+/** agoMs is how long before this call the piece started. */
+export const saveLivePiece = (lessonId: string, piece: Blob, agoMs: number) =>
+  upload<{ lines: number }>("POST", `/api/lessons/${lessonId}/live`, piece, { agoMs });
 
 /** Takes Review.heardWordsUrl. */
 export const heardWords = (url: string) => request<HeardWord[]>(url);

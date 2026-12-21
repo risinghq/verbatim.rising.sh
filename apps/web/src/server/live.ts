@@ -1,0 +1,105 @@
+import { and, desc, eq, gte, lt } from "drizzle-orm";
+import type { BoardLine } from "@verbatim/contract";
+import { liveLesson, type Lesson } from "./access";
+import type { Db } from "./db/client";
+import { lines } from "./db/schema";
+import { Refused, Unavailable } from "./errors";
+import { groupLines, hear, type Line } from "./transcribe";
+import type { User } from "./users";
+
+/** About a minute of Opus at 48 kbps. A browser sends a piece every few seconds. */
+export const MAX_LIVE_BYTES = 1_000_000;
+/** Before the first turn, the board shows the last few lines said. */
+const RECENT_LINES = 6;
+/**
+ * A live line's order is its start, so two people's lines interleave by time.
+ * Two lines can start in the same millisecond, so a taken order moves on.
+ */
+const ORDER_TRIES = 5;
+
+/**
+ * Transcribes a piece of one person's microphone during the room and adds its
+ * lines. The piece started agoMs before the request, which keeps the browser's
+ * clock out of it. Live lines count from the lesson's start. The transcript of
+ * the room's recording replaces them when the room ends, and moves their notes.
+ */
+export async function saveLivePiece(
+  env: Env,
+  db: Db,
+  user: User,
+  lessonId: string,
+  piece: { file: Uint8Array; agoMs: number },
+): Promise<{ lines: number }> {
+  const lesson = await liveLesson(db, user, lessonId);
+  if (lesson.status !== "recording" || !lesson.meetingId) {
+    throw new Refused("Live lines are heard only while the room is open", 409);
+  }
+  const startMs = Math.max(0, Date.now() - piece.agoMs - lesson.startedAt);
+  const words = await hear(env, piece.file, startMs).catch((cause: unknown) => {
+    if (cause instanceof Unavailable) throw new Refused(cause.message, 503);
+    throw cause;
+  });
+  let saved = 0;
+  for (const line of groupLines(user.id, words)) {
+    if (await insertLine(db, lesson, user, line)) saved += 1;
+  }
+  return { lines: saved };
+}
+
+async function insertLine(db: Db, lesson: Lesson, user: User, line: Line): Promise<boolean> {
+  const startMs = line.words[0]!.startMs;
+  for (let ord = startMs; ord < startMs + ORDER_TRIES; ord += 1) {
+    const inserted = await db
+      .insert(lines)
+      .values({
+        id: `live-${crypto.randomUUID()}`,
+        lessonId: lesson.id,
+        speakerId: user.id,
+        speakerLabel: user.name,
+        text: line.words.map((word) => word.text).join(" "),
+        startMs,
+        endMs: line.words.at(-1)!.endMs,
+        ord,
+      })
+      .onConflictDoNothing()
+      .returning({ id: lines.id });
+    if (inserted.length > 0) return true;
+  }
+  return false;
+}
+
+/**
+ * The lines the board shows: those said in the focus turn, from its start to
+ * its end, or the last few when no turn has started. Turns hold clock times,
+ * and lines count from the lesson's start.
+ */
+export async function boardLines(
+  db: Db,
+  lesson: Lesson,
+  focus: { startedAt: number; endedAt: number | null } | undefined,
+): Promise<BoardLine[]> {
+  const columns = {
+    id: lines.id,
+    speakerId: lines.speakerId,
+    speakerLabel: lines.speakerLabel,
+    text: lines.text,
+    startMs: lines.startMs,
+  };
+  if (!focus) {
+    const recent = await db
+      .select(columns)
+      .from(lines)
+      .where(eq(lines.lessonId, lesson.id))
+      .orderBy(desc(lines.startMs))
+      .limit(RECENT_LINES);
+    return recent.toReversed();
+  }
+  const from = focus.startedAt - lesson.startedAt;
+  const window = [eq(lines.lessonId, lesson.id), gte(lines.startMs, from)];
+  if (focus.endedAt !== null) window.push(lt(lines.startMs, focus.endedAt - lesson.startedAt));
+  return db
+    .select(columns)
+    .from(lines)
+    .where(and(...window))
+    .orderBy(lines.startMs, lines.ord);
+}

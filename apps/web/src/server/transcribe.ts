@@ -34,7 +34,7 @@ const ROWS_PER_INSERT = 12;
 
 type Piece = Extract<Job, { kind: "transcribe-piece" }>;
 /** A word Whisper heard, in milliseconds after the lesson started. */
-type Word = { text: string; startMs: number; endMs: number };
+export type Word = { text: string; startMs: number; endMs: number };
 /** What one piece leaves in R2 until the transcript is assembled. */
 type Heard = { speakerId: string | null; words: Word[] };
 
@@ -156,6 +156,19 @@ function heardWords(output: Ai_Cf_Openai_Whisper_Large_V3_Turbo_Output, startMs:
     }));
 }
 
+/** The words Whisper hears in an audio file that starts startMs into the lesson. */
+export async function hear(env: Env, file: Uint8Array, startMs: number): Promise<Word[]> {
+  const output = await env.AI.run(MODEL, {
+    audio: base64(file),
+    language: LANGUAGE,
+    initial_prompt: PROMPT,
+    vad_filter: true,
+  }).catch((cause: unknown) => {
+    throw new Unavailable(reason(cause, "Whisper failed"));
+  });
+  return heardWords(output, startMs);
+}
+
 /**
  * Transcribes one piece: the header and its clusters make a file Whisper
  * reads, timed from the piece's first cluster. The last piece to finish
@@ -170,17 +183,9 @@ export async function transcribePiece(env: Env, db: Db, piece: Piece, final: boo
     const file = new Uint8Array(header.length + body.length);
     file.set(header);
     file.set(body, header.length);
-    const output = await env.AI.run(MODEL, {
-      audio: base64(file),
-      language: LANGUAGE,
-      initial_prompt: PROMPT,
-      vad_filter: true,
-    }).catch((cause: unknown) => {
-      throw new Unavailable(reason(cause, "Whisper failed"));
-    });
     const heard: Heard = {
       speakerId: piece.speakerId,
-      words: heardWords(output, piece.offsetMs + piece.startMs),
+      words: await hear(env, file, piece.offsetMs + piece.startMs),
     };
     await env.AUDIO.put(`${prefix}${piece.index}.json`, JSON.stringify(heard));
   } catch (cause) {
@@ -193,13 +198,13 @@ export async function transcribePiece(env: Env, db: Db, piece: Piece, final: boo
   await assemble(env, db, piece.lessonId, piece.runId, listed.objects);
 }
 
-type Line = { speakerId: string | null; words: Word[] };
+export type Line = { speakerId: string | null; words: Word[] };
 
 /**
  * Groups one speaker's words, in time order, into transcript lines. A line
  * ends at a pause, a sentence end, or a clause end once it runs long.
  */
-function groupLines(speakerId: string | null, words: Word[]): Line[] {
+export function groupLines(speakerId: string | null, words: Word[]): Line[] {
   const grouped: Line[] = [];
   let current: Line | null = null;
   for (const word of words) {
