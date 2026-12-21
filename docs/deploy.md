@@ -27,10 +27,10 @@ bunx cf queues create --queue-name verbatim-jobs
 Worker secrets are set once and survive every deploy:
 
 ```sh
-bunx cf workers secrets update SESSION_SECRET --worker verbatim --text "$(openssl rand -hex 32)"
-bunx cf workers secrets update GOOGLE_CLIENT_ID --worker verbatim --text "<client id>"
-bunx cf workers secrets update GOOGLE_CLIENT_SECRET --worker verbatim --text "<client secret>"
-bunx cf workers secrets update RTK_API_TOKEN --worker verbatim --text "<token>"
+bunx cf workers secrets update SESSION_SECRET --worker verbatim --type secret_text --text "$(openssl rand -hex 32)"
+bunx cf workers secrets update GOOGLE_CLIENT_ID --worker verbatim --type secret_text --text "<client id>"
+bunx cf workers secrets update GOOGLE_CLIENT_SECRET --worker verbatim --type secret_text --text "<client secret>"
+bunx cf workers secrets update RTK_API_TOKEN --worker verbatim --type secret_text --text "<token>"
 ```
 
 `RTK_API_TOKEN` is an API token scoped to RealtimeKit alone

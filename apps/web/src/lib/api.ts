@@ -75,9 +75,15 @@ export const EXPORT_URL = "/api/me/export";
 
 /**
  * Turns a thrown value into a sentence for the screen. A server function that
- * refuses a call throws a plain `{ message, status }`, not an Error.
+ * refuses a call throws a plain `{ message, status }`, not an Error. A tab
+ * opened before a deploy or a secret change calls functions the new version
+ * does not know, and Solid marks that error `unknownFunction`. The app does not
+ * reload on its own, since a reload drops a take being recorded.
  */
 export function errorMessage(cause: unknown): string {
+  if (typeof cause === "object" && cause !== null && "unknownFunction" in cause) {
+    return "Verbatim was updated. Reload the page and try again.";
+  }
   if (
     typeof cause === "object" &&
     cause !== null &&
