@@ -1,0 +1,16 @@
+{
+  "name": "@verbatim/bot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "playwright-core": "^1.66.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0"
+  }
+}

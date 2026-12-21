@@ -141,7 +141,8 @@ lesson so sending the bot again is safe, and stores the link in
 | `DELETE {BOT_URL}calls/ID` | none                            | The lesson is ended. |
 
 The bot asks to join as "Verbatim notes", and someone in the call admits it. It
-cuts each person's audio into pieces and posts them back to the Worker:
+cuts each person's audio into pieces and posts them back to the Worker
+([meet bot](meet-bot.md)):
 
 | Endpoint                                              | Body           |
 | ----------------------------------------------------- | -------------- |
