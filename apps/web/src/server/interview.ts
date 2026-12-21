@@ -9,7 +9,7 @@ import {
 } from "@verbatim/contract";
 import { requireTutor, tutorLesson, type Lesson } from "./access";
 import type { Db } from "./db/client";
-import { lines, questions, segments } from "./db/schema";
+import { agendaItems, lines, questions, segments } from "./db/schema";
 import { notFound, Refused } from "./errors";
 import type { User } from "./users";
 
@@ -118,7 +118,10 @@ export async function removeQuestion(db: Db, user: User, questionId: string): Pr
       `This question is tagged on ${used} lesson ${used === 1 ? "segment" : "segments"}; untag those before deleting it`,
     );
   }
-  await db.delete(questions).where(eq(questions.id, question.id));
+  await db.batch([
+    db.update(agendaItems).set({ questionId: null }).where(eq(agendaItems.questionId, question.id)),
+    db.delete(questions).where(eq(questions.id, question.id)),
+  ]);
 }
 
 async function rangeLine(db: Db, lessonId: string, lineId: string, which: "first" | "last") {

@@ -3,6 +3,7 @@ import { createEffect, createSignal, Show } from "solid-js";
 import { endRoom, enterRoom, startRoomRecording } from "../data/rooms";
 import { useAccount } from "../lib/account";
 import { createTask } from "../lib/data";
+import { Board, type BoardChannel } from "../room/Board";
 import { ErrorText, PageHeader } from "../ui";
 
 type Entry = { lessonId: string; authToken: string };
@@ -17,6 +18,7 @@ export default function RoomPage() {
   const [entry, setEntry] = createSignal<Entry | null>(null);
   const [stage, setStage] = createSignal<HTMLDivElement>();
   const [mountError, setMountError] = createSignal<string>();
+  const [channel, setChannel] = createSignal<BoardChannel>();
   const entering = createTask();
   const ending = createTask();
 
@@ -62,11 +64,13 @@ export default function RoomPage() {
         (meeting) => {
           leave = () => meeting.leave();
           if (left) void leave();
+          else setChannel(boardChannel(meeting));
         },
         (error: unknown) => setMountError(error instanceof Error ? error.message : "The room did not load."),
       );
       return () => {
         left = true;
+        setChannel(undefined);
         void leave?.();
       };
     },
@@ -124,13 +128,23 @@ export default function RoomPage() {
         }
       >
         <ErrorText>{ending.error() ?? mountError()}</ErrorText>
-        <div class="room-stage" ref={setStage} />
+        <div class="room">
+          <div class="room-stage" ref={setStage} />
+          <Show when={entry()}>{(joined) => <Board lessonId={joined().lessonId} channel={channel()} />}</Show>
+        </div>
       </Show>
     </>
   );
 }
 
-async function mountMeeting(node: HTMLElement, entry: Entry) {
+type Meeting = Awaited<ReturnType<(typeof import("@cloudflare/realtimekit"))["default"]["init"]>>;
+
+/**
+ * Mounts the call as a strip of video tiles and the two toggles; the board
+ * holds the page. Entering the room was the person's choice, so the room joins
+ * at once, with no setup screen of its own.
+ */
+async function mountMeeting(node: HTMLElement, entry: Entry): Promise<Meeting> {
   const [{ default: RealtimeKitClient }, { defineCustomElements }] = await Promise.all([
     import("@cloudflare/realtimekit"),
     import("@cloudflare/realtimekit-ui/loader"),
@@ -141,17 +155,31 @@ async function mountMeeting(node: HTMLElement, entry: Entry) {
     defaults: { audio: true, video: true },
   });
   meeting.self.on("roomJoined", () => void startRoomRecording(entry.lessonId));
-  const element = document.createElement("rtk-meeting") as HTMLElement & {
-    meeting: unknown;
-    mode: string;
-    showSetupScreen: boolean;
+  const part = (tag: string) => {
+    const element = document.createElement(tag) as HTMLElement & { meeting: Meeting };
+    element.meeting = meeting;
+    return element;
   };
-  // Entering the room was the person's choice, so the SDK's own setup screen
-  // would ask twice. Without it the element joins as soon as it connects and
-  // shows a join failure in its own view.
-  element.showSetupScreen = false;
-  element.mode = "fill";
-  element.meeting = meeting;
-  node.replaceChildren(element);
+  const controls = document.createElement("div");
+  controls.className = "room-controls";
+  controls.replaceChildren(part("rtk-mic-toggle"), part("rtk-camera-toggle"));
+  node.replaceChildren(part("rtk-grid"), part("rtk-participants-audio"), controls);
+  await meeting.join();
   return meeting;
+}
+
+const BOARD_MESSAGE = "board";
+
+function boardChannel(meeting: Meeting): BoardChannel {
+  return {
+    // A lost announcement costs one poll interval, so a failed send is not worth a message.
+    announce: () => void meeting.participants.broadcastMessage(BOARD_MESSAGE, {}).catch(() => undefined),
+    listen: (heard) => {
+      const onMessage = ({ type }: { type: string }) => {
+        if (type === BOARD_MESSAGE) heard();
+      };
+      meeting.participants.on("broadcastedMessage", onMessage);
+      return () => void meeting.participants.off("broadcastedMessage", onMessage);
+    },
+  };
 }

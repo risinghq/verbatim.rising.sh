@@ -13,7 +13,7 @@ import { practiceAudioKeys, takesFor } from "./practice";
 import type { User } from "./users";
 
 /** Agenda items per lesson; a lesson covers a handful of topics, not a syllabus. */
-const MAX_AGENDA_ITEMS = 30;
+export const MAX_AGENDA_ITEMS = 30;
 
 /** Insertion order: two items added in one millisecond tie on createdAt, and ids are random. */
 export const agendaOrder = sql`"agenda_items"."rowid"`;
@@ -60,6 +60,7 @@ export async function agendaOf(
     kind: item.kind,
     text: item.text,
     body: item.body,
+    questionId: item.questionId,
     authorId: item.authorId,
     authorName,
     isOwn: editable && item.authorId === user.id,

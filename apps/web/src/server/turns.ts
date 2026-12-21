@@ -1,0 +1,124 @@
+import { and, asc, eq, isNull } from "drizzle-orm";
+import type { QuestionView, SessionBoard, TurnView } from "@verbatim/contract";
+import { liveLesson, requireTutor, type Lesson } from "./access";
+import { agendaOf, MAX_AGENDA_ITEMS } from "./agenda";
+import type { Db } from "./db/client";
+import { agendaItems, questions, turns } from "./db/schema";
+import { notFound, Refused } from "./errors";
+import { listQuestions } from "./interview";
+import type { User } from "./users";
+
+/** What the room shows next to the call: the agenda, the turns so far, and the tutor's bank. */
+export async function sessionBoard(db: Db, user: User, lessonId: string): Promise<SessionBoard> {
+  const lesson = await liveLesson(db, user, lessonId);
+  const tutor = lesson.tutorId === user.id;
+  const [agenda, rows, bank] = await Promise.all([
+    agendaOf(db, user, lesson.id, true),
+    db.select().from(turns).where(eq(turns.lessonId, lesson.id)).orderBy(asc(turns.startedAt)),
+    tutor ? listQuestions(db) : Promise.resolve([]),
+  ]);
+  return {
+    agenda,
+    turns: rows.map(turnView),
+    bank: bank.map((q): QuestionView => ({
+      id: q.id,
+      topic: q.topic,
+      difficulty: q.difficulty,
+      prompt: q.prompt,
+      tags: q.tags,
+    })),
+    viewerRole: tutor ? "tutor" : "student",
+  };
+}
+
+const turnView = (row: typeof turns.$inferSelect): TurnView => ({
+  id: row.id,
+  agendaItemId: row.agendaItemId,
+  startedBy: row.startedBy,
+  startedAt: row.startedAt,
+  endedAt: row.endedAt,
+});
+
+async function roomLesson(db: Db, user: User, lessonId: string): Promise<Lesson> {
+  const lesson = await liveLesson(db, user, lessonId);
+  if (lesson.status !== "recording") throw new Refused("Turns run only while the room is open", 409);
+  return lesson;
+}
+
+/**
+ * Either person starts any agenda item, in any order. Starting one closes the
+ * turn that was open, so the pair is always on at most one question.
+ */
+export async function startTurn(
+  db: Db,
+  user: User,
+  lessonId: string,
+  agendaItemId: string,
+): Promise<{ id: string }> {
+  const lesson = await roomLesson(db, user, lessonId);
+  const item = await db
+    .select({ id: agendaItems.id })
+    .from(agendaItems)
+    .where(and(eq(agendaItems.id, agendaItemId), eq(agendaItems.lessonId, lesson.id)))
+    .get();
+  if (!item) throw notFound("Agenda item not found in this lesson");
+  const id = crypto.randomUUID();
+  const now = Date.now();
+  await db.batch([
+    db
+      .update(turns)
+      .set({ endedAt: now })
+      .where(and(eq(turns.lessonId, lesson.id), isNull(turns.endedAt))),
+    db
+      .insert(turns)
+      .values({ id, lessonId: lesson.id, agendaItemId: item.id, startedBy: user.id, startedAt: now }),
+  ]);
+  return { id };
+}
+
+/** Closes the lesson's open turn, if any. */
+export async function endTurn(db: Db, user: User, lessonId: string): Promise<void> {
+  const lesson = await liveLesson(db, user, lessonId);
+  await closeOpenTurn(db, lesson.id);
+}
+
+export async function closeOpenTurn(db: Db, lessonId: string): Promise<void> {
+  await db
+    .update(turns)
+    .set({ endedAt: Date.now() })
+    .where(and(eq(turns.lessonId, lessonId), isNull(turns.endedAt)));
+}
+
+/** The tutor puts a bank question on the agenda. The topic copies the prompt and keeps the link. */
+export async function addBankQuestion(
+  db: Db,
+  user: User,
+  lessonId: string,
+  questionId: string,
+): Promise<{ id: string }> {
+  requireTutor(user);
+  const lesson = await liveLesson(db, user, lessonId);
+  const question = await db.select().from(questions).where(eq(questions.id, questionId)).get();
+  if (!question) throw notFound("Question not found");
+  const existing = await db
+    .select({ id: agendaItems.id })
+    .from(agendaItems)
+    .where(and(eq(agendaItems.lessonId, lesson.id), eq(agendaItems.questionId, question.id)))
+    .get();
+  if (existing) return existing;
+  const count = await db.$count(agendaItems, eq(agendaItems.lessonId, lesson.id));
+  if (count >= MAX_AGENDA_ITEMS)
+    throw new Refused(`A lesson can hold at most ${MAX_AGENDA_ITEMS} agenda items`);
+  const id = crypto.randomUUID();
+  await db.insert(agendaItems).values({
+    id,
+    lessonId: lesson.id,
+    authorId: user.id,
+    kind: "topic",
+    text: question.prompt,
+    body: null,
+    questionId: question.id,
+    createdAt: Date.now(),
+  });
+  return { id };
+}
