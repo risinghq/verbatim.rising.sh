@@ -28,25 +28,41 @@ export async function saveLivePiece(
   db: Db,
   user: User,
   lessonId: string,
-  piece: { file: Uint8Array; agoMs: number },
+  piece: Piece,
 ): Promise<{ lines: number }> {
   const lesson = await liveLesson(db, user, lessonId);
   if (lesson.status !== "recording" || !lesson.meetingId) {
     throw new Refused("Live lines are heard only while the room is open", 409);
   }
+  return hearPiece(env, db, lesson, { id: user.id, label: user.name }, piece);
+}
+
+export type Piece = { file: Uint8Array; agoMs: number };
+
+/** Who said a piece: a person of the lesson, or a name only the call knows. */
+export type Speaker = { id: string | null; label: string };
+
+/** Hears one speaker's piece of an open lesson into lines. */
+export async function hearPiece(
+  env: Env,
+  db: Db,
+  lesson: Lesson,
+  speaker: Speaker,
+  piece: Piece,
+): Promise<{ lines: number }> {
   const startMs = Math.max(0, Date.now() - piece.agoMs - lesson.startedAt);
   const words = await hear(env, piece.file, startMs).catch((cause: unknown) => {
     if (cause instanceof Unavailable) throw new Refused(cause.message, 503);
     throw cause;
   });
   let saved = 0;
-  for (const line of groupLines(user.id, words)) {
-    if (await insertLine(db, lesson, user, line)) saved += 1;
+  for (const line of groupLines(speaker.id, words)) {
+    if (await insertLine(db, lesson, speaker, line)) saved += 1;
   }
   return { lines: saved };
 }
 
-async function insertLine(db: Db, lesson: Lesson, user: User, line: Line): Promise<boolean> {
+async function insertLine(db: Db, lesson: Lesson, speaker: Speaker, line: Line): Promise<boolean> {
   const startMs = line.words[0]!.startMs;
   for (let ord = startMs; ord < startMs + ORDER_TRIES; ord += 1) {
     const inserted = await db
@@ -54,8 +70,8 @@ async function insertLine(db: Db, lesson: Lesson, user: User, line: Line): Promi
       .values({
         id: `live-${crypto.randomUUID()}`,
         lessonId: lesson.id,
-        speakerId: user.id,
-        speakerLabel: user.name,
+        speakerId: speaker.id,
+        speakerLabel: speaker.label,
         text: line.words.map((word) => word.text).join(" "),
         startMs,
         endMs: line.words.at(-1)!.endMs,

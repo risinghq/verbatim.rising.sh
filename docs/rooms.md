@@ -2,15 +2,22 @@
 
 A lesson is held in the pair's room at `/room`, a call that runs on Cloudflare
 RealtimeKit. The room records each person's audio as a separate track. Every
-transcript line therefore belongs to the person whose track it came from.
+transcript line therefore belongs to the person whose track it came from. A pair
+can also hold the lesson in Google Meet and send a notes bot to it (see
+[Lessons in Google Meet](#lessons-in-google-meet)).
+
+`/room` opens on a start screen with both ways in: "Enter the room" and a Meet
+link with "Send the notes bot". A pair has one open call at a time. When the
+pair's open lesson is in Meet, both people land on its board instead.
 
 ## How it works
 
 1. **Entering.** `enterRoom` in [`rooms.ts`](../apps/web/src/server/rooms.ts)
    first refuses a person who has not read the room notice (see
-   [auth.md](auth.md#room-notice)). It then looks for the pair's open room
-   lesson: status `recording` with a `meeting_id`. When there is none, it starts
-   a lesson (`startLesson`) and creates a RealtimeKit meeting for it. The second
+   [auth.md](auth.md#room-notice)). It then looks for the pair's open call: a
+   lesson with status `recording` and a `meeting_id` or a `meet_url`. An open
+   Meet lesson is refused with 409. When there is no open call, it starts a
+   lesson (`startLesson`) and creates a RealtimeKit meeting for it. The second
    person to enter joins the same meeting. The tutor joins with the
    `group_call_host` preset and the student with `group_call_participant`.
 2. **Recording.** Once someone is in the meeting, the page calls
@@ -74,7 +81,8 @@ Turns exist only while the lesson is `recording`.
 returns the agenda, the turns, the lines for the board and, to the tutor only,
 the bank. After a change the page sends a RealtimeKit broadcast of type `board`
 and the other person's page reloads the board. A page also reloads every 15
-seconds, in case a broadcast is lost.
+seconds, in case a broadcast is lost. With no broadcast channel, in a Meet
+lesson or while the call is still joining, it reloads every 3 seconds.
 
 ## Live lines
 
@@ -119,6 +127,40 @@ The tag covers the lines saved when the turn closes. A live piece that arrives
 after the close falls outside the segment. The recorded transcript replaces the
 live lines when the room ends and moves the segment with them.
 
+## Lessons in Google Meet
+
+`sendBot` in [`meet.ts`](../apps/web/src/server/meet.ts) takes a Meet link of
+the form `https://meet.google.com/abc-defg-hij`. It refuses with 409 while a
+video room is open. Otherwise it starts a lesson, or reuses the pair's open Meet
+lesson so sending the bot again is safe, and stores the link in
+`lessons.meet_url`. It then asks the bot service to join:
+
+| Call                       | Body                            | When                 |
+| -------------------------- | ------------------------------- | -------------------- |
+| `POST {BOT_URL}calls`      | `{ lessonId, meetUrl, origin }` | The bot is sent.     |
+| `DELETE {BOT_URL}calls/ID` | none                            | The lesson is ended. |
+
+The bot asks to join as "Verbatim notes", and someone in the call admits it. It
+cuts each person's audio into pieces and posts them back to the Worker:
+
+| Endpoint                                              | Body           |
+| ----------------------------------------------------- | -------------- |
+| `POST /api/bot/lessons/:id/pieces?speaker=NAME&agoMs` | The raw audio. |
+| `POST /api/bot/lessons/:id/left`                      | none           |
+
+Both directions carry `authorization: Bearer {BOT_SECRET}`. A piece goes through
+the same Whisper path as a live piece. Its speaker is the person whose name
+matches the Meet name, in full or by first name when only one person fits. A
+name that fits nobody stays a label on the line. A piece or `left` for a lesson
+that is no longer recording is refused with 409.
+
+In a Meet lesson the page shows only the board, an "Open Meet" link and "End
+lesson". It checks every 10 seconds whether the call is still open, and moves to
+the lesson page when the other person ended it. `endRoom` sends a Meet lesson to
+`endMeetLesson`, which marks it `ready` at once, since its live lines are the
+transcript, and tells the bot to leave. When the call empties or someone removes
+the bot, the bot posts `left`, which ends the lesson the same way.
+
 ## Speakers
 
 A track carries the RealtimeKit participant's custom id, which is the Verbatim
@@ -132,3 +174,6 @@ The account and RealtimeKit app ids are constants in
 [`realtime.ts`](../apps/web/src/server/realtime.ts). The Worker secret
 `RTK_API_TOKEN` is an API token scoped to RealtimeKit alone
 ([deploy](deploy.md#secrets)). Without it, entering a room answers 409.
+
+`BOT_URL` is the bot service's base address, ending in `/`, and `BOT_SECRET` is
+the secret both sides share. Without them, sending the bot answers 503.

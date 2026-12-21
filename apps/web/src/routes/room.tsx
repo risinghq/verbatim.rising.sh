@@ -1,63 +1,191 @@
 import { useNavigate } from "@solidjs/router";
-import { createEffect, createSignal, Show } from "solid-js";
-import { endRoom, enterRoom, startRoomRecording } from "../data/rooms";
+import { createEffect, createSignal, refresh, Show } from "solid-js";
+import { endRoom, enterRoom, openMeetCall, sendBot, startRoomRecording } from "../data/rooms";
 import { useAccount } from "../lib/account";
-import { createTask } from "../lib/data";
+import { createPoll, createRead, createTask } from "../lib/data";
 import { Board, type BoardChannel } from "../room/Board";
 import { type Meeting, startLiveLines } from "../room/liveLines";
-import { ErrorText, PageHeader } from "../ui";
+import { ErrorText, PageHeader, Ready } from "../ui";
 
 type Entry = { lessonId: string; authToken: string };
+type MeetCall = { lessonId: string; meetUrl: string };
+
+/** How often a Meet lesson checks whether someone ended it elsewhere. */
+const MEET_CHECK_MS = 10_000;
 
 /**
- * The pair's lesson room. Entering it starts the lesson, and the room records
- * each person's audio on its own, so the transcript knows who said what.
+ * The pair's lesson room. The lesson runs either here, where the room records
+ * each person's audio on its own track, or in Google Meet, where a notes bot
+ * records the call. Either way the board holds the page.
  */
 export default function RoomPage() {
-  const { me, reload } = useAccount();
-  const navigate = useNavigate();
+  const call = createRead(() => openMeetCall());
   const [entry, setEntry] = createSignal<Entry | null>(null);
-  const [stage, setStage] = createSignal<HTMLDivElement>();
-  const [mountError, setMountError] = createSignal<string>();
-  const [channel, setChannel] = createSignal<BoardChannel>();
-  const entering = createTask();
-  const ending = createTask();
+  return (
+    <Ready>
+      <Show
+        when={entry()}
+        fallback={
+          <Show when={call()} fallback={<StartScreen onEntered={setEntry} onSent={() => refresh(call)} />}>
+            {(meet) => <MeetRoom call={meet()} />}
+          </Show>
+        }
+      >
+        {(joined) => <VideoRoom entry={joined()} />}
+      </Show>
+    </Ready>
+  );
+}
 
-  // Guards the auto-entry: the reload after a first entry flips
-  // `seenRoomNotice`, and that must not enter a second time.
-  let tried = false;
-  const enter = (acceptsNotice: boolean) => {
-    tried = true;
+function roomTitle(partner: { name: string } | null | undefined) {
+  return partner ? `Lesson with ${partner.name}` : "Lesson room";
+}
+
+/** The two ways into a lesson, with the recording notice for someone who has not agreed yet. */
+function StartScreen(props: { onEntered: (entry: Entry) => void; onSent: () => void }) {
+  const { me, reload } = useAccount();
+  const entering = createTask();
+  const sending = createTask();
+  const busy = () => entering.busy() || sending.busy();
+  // Either way in records the lesson, so either one counts as agreeing to the notice.
+  const agrees = () => !me().seenRoomNotice;
+
+  const enter = () => {
+    const accepts = agrees();
     void entering.run(
-      () => enterRoom(acceptsNotice),
+      () => enterRoom(accepts),
       (joined) => {
-        setEntry(joined);
-        if (acceptsNotice) reload();
+        if (accepts) reload();
+        props.onEntered(joined);
       },
     );
   };
-  // Someone who has read the notice already agreed, so the room opens at once.
-  createEffect(
-    () => me().seenRoomNotice,
-    (seen) => {
-      if (seen && !tried) enter(false);
-    },
-  );
-  const end = () => {
-    const lesson = entry()?.lessonId;
-    if (lesson)
-      void ending.run(
-        () => endRoom(lesson),
-        () => navigate(`/lessons/${lesson}`),
-      );
+  const send = (event: SubmitEvent) => {
+    event.preventDefault();
+    const url = String(new FormData(event.currentTarget as HTMLFormElement).get("meet") ?? "");
+    const accepts = agrees();
+    void sending.run(
+      () => sendBot(url, accepts),
+      () => {
+        if (accepts) reload();
+        props.onSent();
+      },
+    );
   };
 
+  return (
+    <>
+      <PageHeader title={roomTitle(me().partner)} />
+      <section class="panel stack">
+        <Show when={agrees()}>
+          <h2>This lesson is recorded</h2>
+          <p>
+            Verbatim records the lesson and transcribes it, so your transcript shows who said each line. You
+            and your partner both keep the recording.
+          </p>
+          <p>
+            Starting the lesson either way means you agree to be recorded. You see this once.{" "}
+            <a href="/privacy">How recordings are kept</a>
+          </p>
+        </Show>
+        <div class="row">
+          <button type="button" class="button primary" disabled={busy()} onClick={enter}>
+            Enter the room
+          </button>
+        </div>
+        <ErrorText>{entering.error()}</ErrorText>
+      </section>
+      <form class="panel stack" onSubmit={send}>
+        <label class="field">
+          Or hold the lesson in Google Meet
+          <input
+            class="input"
+            type="url"
+            name="meet"
+            required
+            autocomplete="off"
+            enterkeyhint="go"
+            placeholder="https://meet.google.com/abc-defg-hij"
+          />
+        </label>
+        <p class="muted">A notes bot named “Verbatim notes” asks to join the call. Let it in from Meet.</p>
+        <div class="row">
+          <button type="submit" class="button" disabled={busy()}>
+            Send the notes bot
+          </button>
+        </div>
+        <ErrorText>{sending.error()}</ErrorText>
+      </form>
+    </>
+  );
+}
+
+/** Ends the lesson, then opens its page. */
+function createEnd(lessonId: () => string) {
+  const navigate = useNavigate();
+  const ending = createTask();
+  const end = () => {
+    const lesson = lessonId();
+    void ending.run(
+      () => endRoom(lesson),
+      () => navigate(`/lessons/${lesson}`),
+    );
+  };
+  return { ending, end };
+}
+
+/**
+ * A lesson in Google Meet. The bot records the call, so this page holds only the
+ * board, which polls: no call here carries the other browser's announcements.
+ */
+function MeetRoom(props: { call: MeetCall }) {
+  const { me } = useAccount();
+  const navigate = useNavigate();
+  const { ending, end } = createEnd(() => props.call.lessonId);
+  // The partner can end the lesson, and so can the bot when it leaves an empty call.
+  const checkStillOpen = () => {
+    const lesson = props.call.lessonId;
+    openMeetCall().then(
+      (open) => {
+        if (open?.lessonId !== lesson) navigate(`/lessons/${lesson}`);
+      },
+      () => undefined,
+    );
+  };
+  createPoll(checkStillOpen, () => MEET_CHECK_MS);
+  return (
+    <>
+      <PageHeader title={roomTitle(me().partner)}>
+        <span class="rec-mark" title="The notes bot records this call">
+          REC
+        </span>
+        <a class="button" href={props.call.meetUrl} target="_blank" rel="noopener">
+          Open Meet
+        </a>
+        <button type="button" class="button danger" disabled={ending.busy()} onClick={end}>
+          End lesson
+        </button>
+      </PageHeader>
+      <ErrorText>{ending.error()}</ErrorText>
+      <Board lessonId={props.call.lessonId} channel={undefined} />
+    </>
+  );
+}
+
+/** A lesson in this room's own video call. */
+function VideoRoom(props: { entry: Entry }) {
+  const { me } = useAccount();
+  const { ending, end } = createEnd(() => props.entry.lessonId);
+  const [stage, setStage] = createSignal<HTMLDivElement>();
+  const [mountError, setMountError] = createSignal<string>();
+  const [channel, setChannel] = createSignal<BoardChannel>();
+
   // The SDK touches the camera and the DOM, so it loads only in the browser,
-  // once there is a token and a node to mount the meeting in.
+  // once there is a node to mount the meeting in.
   createEffect(
-    () => ({ node: stage(), joined: entry() }),
+    () => ({ node: stage(), joined: props.entry }),
     ({ node, joined }) => {
-      if (!node || !joined) return;
+      if (!node) return;
       let left = false;
       let leave: (() => Promise<unknown>) | undefined;
       setMountError(undefined);
@@ -84,61 +212,19 @@ export default function RoomPage() {
 
   return (
     <>
-      <PageHeader title={me().partner ? `Lesson with ${me().partner?.name}` : "Lesson room"}>
-        <Show when={entry()}>
-          <span class="rec-mark" title="This room is being recorded">
-            REC
-          </span>
-          <button type="button" class="button danger" disabled={ending.busy()} onClick={end}>
-            End lesson
-          </button>
-        </Show>
+      <PageHeader title={roomTitle(me().partner)}>
+        <span class="rec-mark" title="This room is being recorded">
+          REC
+        </span>
+        <button type="button" class="button danger" disabled={ending.busy()} onClick={end}>
+          End lesson
+        </button>
       </PageHeader>
-      <Show
-        when={entry()}
-        fallback={
-          <Show
-            when={!me().seenRoomNotice}
-            fallback={
-              <section class="panel stack">
-                <p>{entering.busy() ? "Opening the room…" : "The room did not open."}</p>
-                <ErrorText>{entering.error()}</ErrorText>
-                <Show when={entering.error()}>
-                  <div class="row">
-                    <button type="button" class="button" onClick={() => enter(false)}>
-                      Try again
-                    </button>
-                  </div>
-                </Show>
-              </section>
-            }
-          >
-            <section class="panel stack">
-              <h2>This room records you</h2>
-              <p>
-                Verbatim records each of you on your own track and transcribes it, so your transcript shows
-                who said each line. You and your partner both keep the recording.
-              </p>
-              <p>
-                Entering the room means you agree to be recorded. You see this once.{" "}
-                <a href="/privacy">How recordings are kept</a>
-              </p>
-              <div class="row">
-                <button type="button" class="button" disabled={entering.busy()} onClick={() => enter(true)}>
-                  Enter the room
-                </button>
-              </div>
-              <ErrorText>{entering.error()}</ErrorText>
-            </section>
-          </Show>
-        }
-      >
-        <ErrorText>{ending.error() ?? mountError()}</ErrorText>
-        <div class="room">
-          <div class="room-stage" ref={setStage} />
-          <Show when={entry()}>{(joined) => <Board lessonId={joined().lessonId} channel={channel()} />}</Show>
-        </div>
-      </Show>
+      <ErrorText>{ending.error() ?? mountError()}</ErrorText>
+      <div class="room">
+        <div class="room-stage" ref={setStage} />
+        <Board lessonId={props.entry.lessonId} channel={channel()} />
+      </div>
     </>
   );
 }

@@ -1,31 +1,16 @@
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { LessonStatus } from "@verbatim/contract";
 import { liveLesson } from "./access";
 import type { Db } from "./db/client";
-import { lessons, lessonTracks, users } from "./db/schema";
+import { lessons, lessonTracks } from "./db/schema";
 import { conflict, Unavailable } from "./errors";
 import type { Job } from "./jobs";
-import { pairOf, startLesson } from "./lessons";
+import { openCall, pairOf, startLesson } from "./lessons";
+import { endMeetLesson } from "./meet";
 import * as rtk from "./realtime";
 import { endRun, queuePieces, type Track } from "./transcribe";
 import { closeOpenTurn } from "./turns";
-import type { User } from "./users";
-
-/** The pair's room lesson that is still open, if any. */
-async function openRoom(db: Db, tutorId: string, studentId: string) {
-  return db
-    .select()
-    .from(lessons)
-    .where(
-      and(
-        eq(lessons.tutorId, tutorId),
-        eq(lessons.studentId, studentId),
-        eq(lessons.status, "recording"),
-        isNotNull(lessons.meetingId),
-      ),
-    )
-    .get();
-}
+import { agreeToRecording, type User } from "./users";
 
 /**
  * Puts the user in the pair's room. The first of the two to enter starts the
@@ -39,15 +24,10 @@ export async function enterRoom(
   user: User,
   acceptsNotice: boolean,
 ): Promise<{ lessonId: string; authToken: string }> {
-  const { tutor, student } = await pairOf(db, user);
-  if (user.roomNoticeAt === null) {
-    if (!acceptsNotice) throw conflict("Read the room notice before you enter");
-    await db
-      .update(users)
-      .set({ roomNoticeAt: Date.now() })
-      .where(and(eq(users.id, user.id), isNull(users.roomNoticeAt)));
-  }
-  let lesson = await openRoom(db, tutor.id, student.id);
+  const { tutor } = await pairOf(db, user);
+  await agreeToRecording(db, user, acceptsNotice);
+  let lesson = await openCall(db, user);
+  if (lesson?.meetUrl) throw conflict("This lesson is on Google Meet. End it there first.");
   if (!lesson) {
     const { id } = await startLesson(db, user);
     const meetingId = await rtk.createMeeting(env, `Lesson ${id}`);
@@ -104,6 +84,7 @@ async function keepFirst(
 /** Ends the lesson for both people and queues the collection of its tracks. */
 export async function endRoom(env: Env, db: Db, user: User, lessonId: string): Promise<LessonStatus> {
   const lesson = await liveLesson(db, user, lessonId);
+  if (lesson.status === "recording" && lesson.meetUrl) return endMeetLesson(env, db, lesson);
   if (lesson.status !== "recording" || !lesson.meetingId) return lesson.status;
   const status: LessonStatus = lesson.recordingId ? "processing" : "incomplete";
   const ended = await db

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { MAX_TITLE_LENGTH, type LessonSummary } from "@verbatim/contract";
 import { liveLesson, ownLesson } from "./access";
 import { agendaOrder } from "./agenda";
@@ -16,6 +16,23 @@ export async function pairOf(db: Db, user: User): Promise<{ tutor: User; student
   if (!user.role || !partner.role) throw new Refused("Both users must have a role set");
   if (user.role === partner.role) throw new Refused("A lesson session needs one tutor and one student");
   return user.role === "tutor" ? { tutor: user, student: partner } : { tutor: partner, student: user };
+}
+
+/** The pair's lesson whose call is still open, in the room or in Google Meet, if any. */
+export async function openCall(db: Db, user: User) {
+  const { tutor, student } = await pairOf(db, user);
+  return db
+    .select()
+    .from(lessons)
+    .where(
+      and(
+        eq(lessons.tutorId, tutor.id),
+        eq(lessons.studentId, student.id),
+        eq(lessons.status, "recording"),
+        or(isNotNull(lessons.meetingId), isNotNull(lessons.meetUrl)),
+      ),
+    )
+    .get();
 }
 
 /**

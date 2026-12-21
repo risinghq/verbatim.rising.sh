@@ -23,6 +23,8 @@ export default defineConfig(async () => ({
           OPENPRONOUNCE_KEY: "test-modal-key",
           OPENPRONOUNCE_SECRET: "test-modal-secret",
           RTK_API_TOKEN: "test-realtime-token",
+          BOT_URL: "https://bot.test/",
+          BOT_SECRET: "test-bot-secret",
           MIGRATIONS: await readD1Migrations("./drizzle"),
         },
       },

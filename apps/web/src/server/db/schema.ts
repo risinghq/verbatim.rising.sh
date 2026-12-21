@@ -74,6 +74,11 @@ export const lessons = sqliteTable(
     recordingId: text("recording_id"),
     /** The RealtimeKit composite recording of a room lesson: everyone mixed into one audio file. */
     mixRecordingId: text("mix_recording_id"),
+    /**
+     * The Google Meet call a lesson runs in, heard by the notes bot. Such a
+     * lesson has no RealtimeKit meeting: its live lines are its transcript.
+     */
+    meetUrl: text("meet_url"),
   },
   (table) => [
     index("lessons_tutor").on(table.tutorId, table.startedAt),
