@@ -7,8 +7,22 @@ const STEPS = [
   { title: "Review every line", body: "Notes, better wordings and questions come back as practice cards." },
 ];
 
+const WELCOME = {
+  invite: {
+    title: "You have an invite",
+    body: "Sign in with Google to accept it and pair with your partner.",
+  },
+  room: { title: "Your lesson room", body: "Sign in with Google to go to the room." },
+  site: {
+    title: "Sign in",
+    body: "Use your Google account. New here? Signing in creates your account.",
+  },
+};
+
 export function SignIn(props: { invited: boolean }) {
   const failed = new URLSearchParams(location.search).get("login") === "failed";
+  const next = encodeURIComponent(location.pathname + location.search);
+  const welcome = () => WELCOME[props.invited ? "invite" : location.pathname === "/room" ? "room" : "site"];
   return (
     <main class="welcome">
       <section class="welcome-intro stack-lg">
@@ -37,17 +51,13 @@ export function SignIn(props: { invited: boolean }) {
         </ol>
       </section>
       <section class="panel welcome-card stack">
-        <h2>{props.invited ? "You have an invite" : "Sign in"}</h2>
-        <p class="muted">
-          {props.invited
-            ? "Sign in with Google to accept it and pair with your partner."
-            : "Use your Google account. New here? Signing in creates your account."}
-        </p>
+        <h2>{welcome().title}</h2>
+        <p class="muted">{welcome().body}</p>
         <Show when={failed}>
           <ErrorText>Sign-in did not finish. Try again.</ErrorText>
         </Show>
         {/* The Worker answers this address, so the router must let the browser follow it. */}
-        <a class="button primary large" href="/auth/google" rel="external">
+        <a class="button primary large" href={`/auth/google?next=${next}`} rel="external">
           Continue with Google
         </a>
         <p class="muted small-print">

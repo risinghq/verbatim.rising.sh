@@ -39,8 +39,8 @@ const cookieValue = (res: Response, name: string) =>
     ?.split(";")[0];
 
 /** Starts a sign-in and returns the handshake cookie and the state Google would echo. */
-async function startSignIn() {
-  const res = await send("/auth/google");
+async function startSignIn(next?: string) {
+  const res = await send(`/auth/google${next === undefined ? "" : `?next=${encodeURIComponent(next)}`}`);
   expect(res.status).toBe(302);
   const location = new URL(res.headers.get("Location")!);
   expect(location.origin).toBe("https://accounts.google.com");
@@ -66,6 +66,28 @@ describe("Google sign-in", () => {
     const first = await signInOnce();
     expect(first.user).toMatchObject({ email: "ana.learner@example.com", name: "Ana Learner" });
     expect((await signInOnce()).user.id).toBe(first.user.id);
+  });
+
+  it.each([
+    ["/room", "/room"],
+    ["/join/ABC234?login=failed", "/join/ABC234"],
+    ["/lessons/a.b?tab=plan", "/lessons/a.b?tab=plan"],
+    ["https://evil.test/room", "/"],
+    ["//evil.test", "/"],
+    ["/\\evil.test", "/"],
+    ["/.//evil.test", "/"],
+    ["/auth/google", "/"],
+  ])("asked to come back to %s, goes to %s", async (next, landing) => {
+    stubGoogle(googleClaims());
+    const { handshake, state } = await startSignIn(next);
+    const back = (query: string) =>
+      send(`/auth/google/callback?${query}`, { headers: { Cookie: handshake } });
+    expect((await back(`code=abc&state=${state}`)).headers.get("Location")).toBe(landing);
+    const refused = (await back(`error=access_denied&state=${state}`)).headers.get("Location")!;
+    const page = new URL(refused, ORIGIN);
+    expect(page.origin).toBe(ORIGIN);
+    expect(page.searchParams.get("login")).toBe("failed");
+    expect(page.pathname).toBe(new URL(landing, ORIGIN).pathname);
   });
 
   it("signs every browser out when one signs out", async () => {

@@ -97,6 +97,41 @@ describe("lesson rooms", () => {
     expect(await tutor.run(enterRoom)).toEqual(entered);
   });
 
+  it("tells both people while the room is open, and nobody else", async () => {
+    const { tutor, student } = await pair();
+    const { tutor: stranger } = await pair();
+    fakeRealtimeKit(tutor, student, 0);
+    const open = async () =>
+      Promise.all([tutor, student, stranger].map(async (person) => (await person.run(me))?.roomOpen));
+
+    await tutor.run(planLesson, "Countries");
+    expect(await open()).toEqual([false, false, false]);
+    const { lessonId } = await tutor.run(enterRoom, true);
+    expect(await open()).toEqual([true, true, false]);
+    await tutor.run(endRoom, lessonId);
+    expect(await open()).toEqual([false, false, false]);
+  });
+
+  it("takes a bank question on a planned lesson, and carries it into the room", async () => {
+    const { tutor, student } = await pair();
+    fakeRealtimeKit(tutor, student, 0);
+    const { id: questionId } = await tutor.run(addQuestion, {
+      topic: "behavioral",
+      difficulty: "easy",
+      prompt: "Tell me about your job",
+      tags: [],
+    });
+    const { id } = await tutor.run(planLesson, null);
+
+    expect(await student.refused(addBankQuestion, id, questionId)).toBe(403);
+    await tutor.run(addBankQuestion, id, questionId);
+    expect((await tutor.run(review, id)).agenda).toMatchObject([
+      { text: "Tell me about your job", questionId },
+    ]);
+    expect((await tutor.run(enterRoom, true)).lessonId).toBe(id);
+    expect((await tutor.run(sessionBoard, id)).agenda).toMatchObject([{ questionId }]);
+  });
+
   it("records into the pair's planned lesson, so its agenda carries over", async () => {
     const { tutor, student } = await pair();
     fakeRealtimeKit(tutor, student, 0);

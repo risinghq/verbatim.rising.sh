@@ -107,10 +107,10 @@ function Shell(props: { children: JSX.Element }) {
   const { me } = useAccount();
   const location = useLocation();
   const navigate = useNavigate();
-  // An invite link opened by someone who is already past pairing has nothing left to do.
+  // An invite link opened by someone already past pairing leads to their lesson.
   onSettled(() => {
     clearInvite();
-    if (isJoinPath(location.pathname)) navigate("/", { replace: true });
+    if (isJoinPath(location.pathname)) navigate(me().roomOpen ? "/room" : "/", { replace: true });
   });
   // A lesson belongs to the lessons section, which the address alone does not say.
   const isCurrent = (href: string) =>

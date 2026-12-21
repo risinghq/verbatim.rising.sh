@@ -15,13 +15,19 @@ for a visitor. `me` and the other account functions on this page are in
 Google is the only provider
 ([`routes/auth/google/`](../apps/web/src/routes/auth/google),
 [`google.ts`](../apps/web/src/server/google.ts)). `/auth/google` stores the
-OAuth state and PKCE verifier in a 10-minute `verbatim_google` cookie and
-redirects to Google. The callback checks the state, exchanges the code, and
-accepts the ID token only when its audience, issuer and expiry are valid and the
-email is verified. The first sign-in creates the user with the Google name; the
-email is stored lowercased. Every sign-in stores the Google photo's address
-(https only), and none overwrites the name, which the user can change. A failed
-sign-in lands on `/?login=failed`.
+OAuth state, the PKCE verifier and the page to return to in a 10-minute
+`verbatim_google` cookie and redirects to Google. The callback checks the state,
+exchanges the code, and accepts the ID token only when its audience, issuer and
+expiry are valid and the email is verified. The first sign-in creates the user
+with the Google name; the email is stored lowercased. Every sign-in stores the
+Google photo's address (https only), and none overwrites the name, which the
+user can change.
+
+A visitor who opens a page signs in and comes back to that page. The sign-in
+link carries its path as `/auth/google?next=PATH`. `returnPath`
+([`return-path.ts`](../apps/web/src/server/return-path.ts)) accepts only a path
+on this site outside `/auth`, and uses `/` for anything else. A failed sign-in
+goes back to the same page with `login=failed` in the query.
 
 The session is the `verbatim_session` cookie: `httpOnly`, `Secure`,
 `SameSite=Lax`, 30 days. Its value is the user id, a session version and the
@@ -55,9 +61,10 @@ The OAuth client and the secrets are set up in [deploy.md](deploy.md).
   role opposite the code's owner; the preview's `role` says which.
 
 The site shares an invite as `/join/CODE`. The client keeps the code in
-`sessionStorage` across the Google sign-in, which always returns to `/`, and
-offers to accept it on the next screen
-([`invite.ts`](../apps/web/src/lib/invite.ts)).
+`sessionStorage` across the Google sign-in and offers to accept it on the next
+screen ([`invite.ts`](../apps/web/src/lib/invite.ts)). A person who already has
+a partner is not asked again. The link takes them to `/room` when the pair's
+lesson is open there, and to `/` when it is not.
 
 ## Profile, partner and account
 

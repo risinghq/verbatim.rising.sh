@@ -9,10 +9,13 @@ import {
   type PracticeTakeView,
   type Review,
 } from "@verbatim/contract";
+import { AddFrom, bankChoices } from "../components/AddFrom";
+import { questions } from "../data/interview";
 import { addAgendaItem, editAgendaItem, removeAgendaItem, removePractice } from "../data/lessons";
+import { addBankQuestion } from "../data/rooms";
 import { savePractice } from "../lib/api";
-import { createTask } from "../lib/data";
-import { Badge, Empty, ErrorText } from "../ui";
+import { createRead, createTask } from "../lib/data";
+import { Badge, Empty, ErrorText, WhenLoaded } from "../ui";
 import { TakeRecorder, TakeRow } from "./Takes";
 
 const KINDS = ["topic", "reading"] as const;
@@ -44,9 +47,31 @@ export function AgendaPanel(props: { review: Review; reload: () => void }) {
         </ul>
       </Show>
       <Show when={!props.review.lesson.readOnly}>
+        <Show when={props.review.lesson.viewerRole === "tutor"}>
+          <WhenLoaded>
+            <AddFromBank
+              lessonId={props.review.lesson.id}
+              agenda={props.review.agenda}
+              reload={props.reload}
+            />
+          </WhenLoaded>
+        </Show>
         <AgendaForm lessonId={props.review.lesson.id} reload={props.reload} />
       </Show>
     </div>
+  );
+}
+
+/** The tutor's prepared questions, so a lesson can be planned from them. */
+function AddFromBank(props: { lessonId: string; agenda: AgendaItemView[]; reload: () => void }) {
+  const bank = createRead(() => questions());
+  return (
+    <AddFrom
+      label="From your question bank"
+      choices={bankChoices(bank(), props.agenda)}
+      add={(id) => addBankQuestion(props.lessonId, id)}
+      changed={props.reload}
+    />
   );
 }
 

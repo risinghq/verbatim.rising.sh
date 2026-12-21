@@ -3,6 +3,7 @@ import type { InvitePreview, Me, Role } from "@verbatim/contract";
 import { batch, isUniqueViolation, type Db } from "./db/client";
 import { agendaItems, cards, lessons, users } from "./db/schema";
 import { conflict, Refused } from "./errors";
+import { hasOpenCall } from "./lessons";
 import { practiceAudioKeys } from "./practice";
 import { findUser, type User } from "./users";
 
@@ -15,12 +16,13 @@ function inviteCode(): string {
 }
 
 export async function viewer(db: Db, user: User): Promise<Me> {
-  const [partner, lessonCount, dueCards] = await Promise.all([
+  const [partner, lessonCount, dueCards, roomOpen] = await Promise.all([
     user.partnerId ? findUser(db, user.partnerId) : undefined,
     db.$count(lessons, or(eq(lessons.tutorId, user.id), eq(lessons.studentId, user.id))),
     user.role === "student"
       ? db.$count(cards, and(eq(cards.studentId, user.id), lte(cards.dueAt, Date.now())))
       : 0,
+    hasOpenCall(db, user),
   ]);
   return {
     id: user.id,
@@ -32,6 +34,7 @@ export async function viewer(db: Db, user: User): Promise<Me> {
     inviteCode: user.inviteCode,
     hasLessons: lessonCount > 0,
     dueCards,
+    roomOpen,
     partner: partner
       ? {
           id: partner.id,

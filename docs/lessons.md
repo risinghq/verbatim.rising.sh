@@ -32,6 +32,9 @@ records into their oldest plan, so the transcript lands next to its agenda
   the student reads aloud, at most 6000 characters. A lesson holds at most 30
   items. Both people see every item; only its author edits or removes it. The
   server functions are `addAgendaItem`, `editAgendaItem` and `removeAgendaItem`.
+  The tutor can also add a question from their bank with `addBankQuestion`. The
+  picker ([`AddFrom.tsx`](../apps/web/src/components/AddFrom.tsx)) leaves out
+  the questions already on the agenda.
 - **Practice takes.** Either person records takes on an item at home
   ([`practice.ts`](../apps/web/src/server/practice.ts),
   [`Takes.tsx`](../apps/web/src/review/Takes.tsx)). A topic take is free speech

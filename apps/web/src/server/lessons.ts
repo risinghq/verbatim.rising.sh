@@ -18,21 +18,27 @@ export async function pairOf(db: Db, user: User): Promise<{ tutor: User; student
   return user.role === "tutor" ? { tutor: user, student: partner } : { tutor: partner, student: user };
 }
 
-/** The pair's lesson whose call is still open, in the room or in Google Meet, if any. */
+/** A lesson of this pair whose call is still open, in the room or in Google Meet. */
+const isOpenCall = (tutorId: string, studentId: string) =>
+  and(
+    eq(lessons.tutorId, tutorId),
+    eq(lessons.studentId, studentId),
+    eq(lessons.status, "recording"),
+    or(isNotNull(lessons.meetingId), isNotNull(lessons.meetUrl)),
+  );
+
+/** The pair's lesson whose call is still open, if any. */
 export async function openCall(db: Db, user: User) {
   const { tutor, student } = await pairOf(db, user);
-  return db
-    .select()
-    .from(lessons)
-    .where(
-      and(
-        eq(lessons.tutorId, tutor.id),
-        eq(lessons.studentId, student.id),
-        eq(lessons.status, "recording"),
-        or(isNotNull(lessons.meetingId), isNotNull(lessons.meetUrl)),
-      ),
-    )
-    .get();
+  return db.select().from(lessons).where(isOpenCall(tutor.id, student.id)).get();
+}
+
+/** Whether the person's pair has a call open. Someone without a partner or a role has none. */
+export async function hasOpenCall(db: Db, user: User): Promise<boolean> {
+  if (!user.partnerId || !user.role) return false;
+  const open =
+    user.role === "tutor" ? isOpenCall(user.id, user.partnerId) : isOpenCall(user.partnerId, user.id);
+  return (await db.$count(lessons, open)) > 0;
 }
 
 /**
