@@ -107,8 +107,8 @@ export const CARD_STAGE: Record<CardStage, Label> = {
 };
 
 export const CARD_PROMPTS: Record<AnnotationType, string> = {
-  pronunciation: "Say the highlighted words cleanly, then check the answer.",
-  grammar: "Fix the grammar in this sentence before revealing the answer.",
+  pronunciation: "Say the highlighted words cleanly.",
+  grammar: "Fix the grammar in this sentence.",
   "word-choice": "How would you phrase this more naturally?",
   filler: "Say this smoothly without fillers.",
   "interview-structure": "How would you restructure this answer?",

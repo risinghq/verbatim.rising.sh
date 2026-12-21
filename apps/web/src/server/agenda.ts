@@ -61,6 +61,7 @@ export async function agendaOf(
     text: item.text,
     body: item.body,
     questionId: item.questionId,
+    cardId: item.cardId,
     authorId: item.authorId,
     authorName,
     isOwn: editable && item.authorId === user.id,

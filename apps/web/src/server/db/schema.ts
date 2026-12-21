@@ -108,6 +108,11 @@ export const agendaItems = sqliteTable(
      * an added column.
      */
     questionId: text("question_id"),
+    /**
+     * The review card this topic drills. When the card is gone the topic keeps
+     * its text. No foreign key, for the reason above.
+     */
+    cardId: text("card_id"),
     createdAt: integer("created_at").notNull(),
   },
   (table) => [index("agenda_items_lesson").on(table.lessonId)],
