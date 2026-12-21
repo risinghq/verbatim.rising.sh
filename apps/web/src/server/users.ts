@@ -74,14 +74,22 @@ export async function findOrCreateUser(db: Db, person: GooglePerson): Promise<Us
   return (await findUserByEmail(db, person.email))!;
 }
 
-/** The name the partner, notes and transcript lines show. */
-export async function renameUser(db: Db, user: User, rawName: string): Promise<void> {
-  const name = rawName.trim();
+/** A typed name, trimmed, or a refusal. */
+export function personName(raw: string): string {
+  const name = raw.trim();
   if (name === "") throw new Refused("Enter a name");
   if (name.length > MAX_NAME_LENGTH) {
     throw new Refused(`A name cannot be longer than ${MAX_NAME_LENGTH} characters`);
   }
-  await db.update(users).set({ name }).where(eq(users.id, user.id));
+  return name;
+}
+
+/** The name the partner, notes and transcript lines show. */
+export async function renameUser(db: Db, user: User, rawName: string): Promise<void> {
+  await db
+    .update(users)
+    .set({ name: personName(rawName) })
+    .where(eq(users.id, user.id));
 }
 
 /**

@@ -4,6 +4,7 @@ import { liveLesson, requireTutor } from "./access";
 import type { Db } from "./db/client";
 import { lessons, lessonTracks } from "./db/schema";
 import { conflict, Unavailable } from "./errors";
+import { lessonGuests } from "./guests";
 import type { Job } from "./jobs";
 import { openCall, pairOf, startLesson } from "./lessons";
 import { endMeetLesson } from "./meet";
@@ -182,7 +183,8 @@ export async function collectTracks(
   const joins = recording.session_id
     ? await rtk.peerJoins(env, recording.session_id)
     : new Map<string, number>();
-  const members = [lesson.tutorId, lesson.studentId];
+  const guests = await lessonGuests(db, lessonId);
+  const members = [lesson.tutorId, lesson.studentId, ...guests.map((guest) => guest.id)];
   const tracks: Track[] = [];
   for (const file of rtk.audioTracks(recording)) {
     const audioKey = `lessons/${lessonId}/tracks/${file.name}`;

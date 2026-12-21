@@ -79,11 +79,28 @@ export const lessons = sqliteTable(
      * lesson has no RealtimeKit meeting: its live lines are its transcript.
      */
     meetUrl: text("meet_url"),
+    /** The secret in the link that lets a guest into the room. It works while the room is open. */
+    guestCode: text("guest_code"),
   },
   (table) => [
     index("lessons_tutor").on(table.tutorId, table.startedAt),
     index("lessons_student").on(table.studentId, table.startedAt),
+    uniqueIndex("lessons_guest_code").on(table.guestCode),
   ],
+);
+
+/** Someone who joined a lesson's room by link, without an account. Their id is a speaker id. */
+export const guests = sqliteTable(
+  "guests",
+  {
+    id: text("id").primaryKey(),
+    lessonId: text("lesson_id")
+      .notNull()
+      .references(() => lessons.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    joinedAt: integer("joined_at").notNull(),
+  },
+  (table) => [index("guests_lesson").on(table.lessonId)],
 );
 
 /** What a pair means to cover in a lesson: a topic to talk about or a passage to read aloud. */

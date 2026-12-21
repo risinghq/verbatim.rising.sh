@@ -2,6 +2,7 @@ import { and, eq, inArray, notLike, sql } from "drizzle-orm";
 import { batch, type Db } from "./db/client";
 import { annotations, inkStrokes, lessons, lines, segments, users } from "./db/schema";
 import { reason, Unavailable } from "./errors";
+import { lessonGuests } from "./guests";
 import type { Job } from "./jobs";
 import { moveLine, moveNote, moveWords, type Span } from "./reanchor";
 import { nextCluster, type Cluster } from "./webm";
@@ -307,7 +308,7 @@ async function assemble(
   if (parts.every((part) => part.words.length === 0)) return endRun(env, db, lessonId, runId);
   const prefix = `${runId}-`;
   const old = notLike(lines.id, `${prefix}%`);
-  const [earlier, notes, tags, strokes, members] = await Promise.all([
+  const [earlier, notes, tags, strokes, members, guests] = await Promise.all([
     db
       .select()
       .from(lines)
@@ -338,8 +339,9 @@ async function assemble(
       .select({ id: users.id, name: users.name })
       .from(users)
       .where(inArray(users.id, [lesson.tutorId, lesson.studentId])),
+    lessonGuests(db, lessonId),
   ]);
-  const names = new Map(members.map((member) => [member.id, member.name]));
+  const names = new Map([...members, ...guests].map((person) => [person.id, person.name]));
   const rows = transcriptLines(parts).map((line, ord) => ({
     id: `${prefix}${ord}`,
     lessonId,

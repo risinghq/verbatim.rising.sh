@@ -173,6 +173,12 @@ export type Me = {
 
 export const MAX_NAME_LENGTH = 80;
 
+/** What a guest link shows before joining. `open` is false once the lesson has ended. */
+export type GuestInvite = { tutorName: string; open: boolean };
+
+/** What a guest sees beside the call: the question being answered, if there is one. */
+export type GuestRoom = { open: boolean; question: string | null };
+
 /** Everything the account holds, as the export download returns it. Recordings stay on the site. */
 export type AccountExport = {
   exportedAt: number;
