@@ -27,10 +27,10 @@ pair's open lesson is in Meet, both people land on its board instead.
    `lessons.mix_recording_id`. RealtimeKit records only a live meeting, so the
    track recording cannot start before the meeting does. A second start finds
    the ids already set and stops its own duplicates.
-3. **Ending.** Either person ends the lesson with `endRoom`. A lesson with a
-   track recording moves to `processing`. A lesson without one moves to
-   `incomplete`. Both recordings are stopped, and a `collect-tracks` and a
-   `collect-mix` job are queued.
+3. **Ending.** The tutor ends the lesson with `endRoom`. A lesson with a track
+   recording moves to `processing`. A lesson without one moves to `incomplete`.
+   Both recordings are stopped, and a `collect-tracks` and a `collect-mix` job
+   are queued.
 4. **Collecting.** RealtimeKit uploads the files some time after the stop, so
    `collectTracks` retries until the recording is `UPLOADED`. It copies each
    audio track to R2 at `lessons/{id}/tracks/{file}` and writes a
@@ -82,7 +82,10 @@ returns the agenda, the turns, the lines for the board and, to the tutor only,
 the bank. After a change the page sends a RealtimeKit broadcast of type `board`
 and the other person's page reloads the board. A page also reloads every 15
 seconds, in case a broadcast is lost. With no broadcast channel, in a Meet
-lesson or while the call is still joining, it reloads every 3 seconds.
+lesson or while the call is still joining, it reloads every 3 seconds. The board
+also says whether the lesson has ended. A page whose board says so moves to the
+lesson page, which opens on the questions
+([The review screen](lessons.md#the-review-screen)).
 
 ## Live lines
 
@@ -160,12 +163,11 @@ matches the Meet name, in full or by first name when only one person fits. A
 name that fits nobody stays a label on the line. A piece or `left` for a lesson
 that is no longer recording is refused with 409.
 
-In a Meet lesson the page shows only the board, an "Open Meet" link and "End
-lesson". It checks every 10 seconds whether the call is still open, and moves to
-the lesson page when the other person ended it. `endRoom` sends a Meet lesson to
-`endMeetLesson`, which marks it `ready` at once, since its live lines are the
-transcript, and tells the bot to leave. When the call empties or someone removes
-the bot, the bot posts `left`, which ends the lesson the same way.
+In a Meet lesson the page shows only the board, an "Open Meet" link and, to the
+tutor, "End lesson". `endRoom` sends a Meet lesson to `endMeetLesson`, which
+marks it `ready` at once, since its live lines are the transcript, and tells the
+bot to leave. When the call empties or someone removes the bot, the bot posts
+`left`, which ends the lesson the same way.
 
 ## Speakers
 

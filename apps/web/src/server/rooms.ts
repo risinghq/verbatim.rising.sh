@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { LessonStatus } from "@verbatim/contract";
-import { liveLesson } from "./access";
+import { liveLesson, requireTutor } from "./access";
 import type { Db } from "./db/client";
 import { lessons, lessonTracks } from "./db/schema";
 import { conflict, Unavailable } from "./errors";
@@ -81,9 +81,10 @@ async function keepFirst(
   if (kept.length === 0) await rtk.stopRecording(env, recordingId);
 }
 
-/** Ends the lesson for both people and queues the collection of its tracks. */
+/** Ends the lesson for both people and queues the collection of its tracks. Only its tutor can. */
 export async function endRoom(env: Env, db: Db, user: User, lessonId: string): Promise<LessonStatus> {
   const lesson = await liveLesson(db, user, lessonId);
+  requireTutor(user);
   if (lesson.status === "recording" && lesson.meetUrl) return endMeetLesson(env, db, lesson);
   if (lesson.status !== "recording" || !lesson.meetingId) return lesson.status;
   const status: LessonStatus = lesson.recordingId ? "processing" : "incomplete";

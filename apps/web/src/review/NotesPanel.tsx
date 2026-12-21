@@ -93,7 +93,7 @@ function LessonAnkiExport(props: { lessonId: string; title: string | null }) {
   );
 }
 
-function NoteRow(props: {
+export function NoteRow(props: {
   note: AnnotationView;
   line: LineView | undefined;
   onJump: (lineId: string) => void;

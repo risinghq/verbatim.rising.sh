@@ -17,6 +17,7 @@ import { SuggestionsPanel } from "../../review/SuggestionsPanel";
 import { isScoring } from "../../review/Takes";
 import type { Composer } from "../../review/Notes";
 import { Transcript } from "../../review/Transcript";
+import { TurnsPanel } from "../../review/TurnsPanel";
 import { Badge, ErrorText, PageHeader } from "../../ui";
 
 const POLL_MS = 4000;
@@ -146,11 +147,19 @@ function TitleEditor(props: { review: Review; reload: () => void }) {
   );
 }
 
-type Tab = "notes" | "plan" | "reading" | "interview" | "suggestions";
+type Tab = "questions" | "notes" | "plan" | "reading" | "interview" | "suggestions";
 
-function tabsOf({ annotations, agenda, segments, analysis, lesson }: Review): { id: Tab; label: string }[] {
+function tabsOf({
+  annotations,
+  agenda,
+  turns,
+  segments,
+  analysis,
+  lesson,
+}: Review): { id: Tab; label: string }[] {
   const readings = agenda.filter((item) => item.kind === "reading").length;
   return [
+    ...(turns.length > 0 ? [{ id: "questions" as const, label: `Questions ${turns.length}` }] : []),
     { id: "notes", label: `Notes ${annotations.length}` },
     { id: "plan", label: `Plan ${agenda.length}` },
     ...(readings > 0 ? [{ id: "reading" as const, label: `Reading ${readings}` }] : []),
@@ -184,7 +193,13 @@ function LessonReview(props: { review: Review; reload: () => void }) {
   const [current, setCurrent] = createSignal(() => linked());
   const [composer, setComposer] = createSignal<Composer | null>(null);
   const [span, setSpan] = createSignal<Span | null>(null);
-  const [tab, setTab] = createSignal<Tab>("notes");
+  // A lesson held around questions opens on them; a link to one line opens on the notes.
+  const opensOn = createMemo((): Tab =>
+    props.review.turns.length > 0 && !new URLSearchParams(location.search).has("line")
+      ? "questions"
+      : "notes",
+  );
+  const [tab, setTab] = createSignal<Tab>(() => opensOn());
   const [renaming, setRenaming] = createSignal(false);
   const [follow, setFollow] = createSignal(true);
 
@@ -328,6 +343,9 @@ function LessonReview(props: { review: Review; reload: () => void }) {
             </For>
           </div>
           <Switch>
+            <Match when={tab() === "questions"}>
+              <TurnsPanel review={props.review} onJump={jump} reload={props.reload} />
+            </Match>
             <Match when={tab() === "notes"}>
               <NotesPanel review={props.review} onJump={jump} reload={props.reload} />
             </Match>

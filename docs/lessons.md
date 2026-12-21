@@ -67,11 +67,14 @@ the lesson at that line with `?line=<id>`.
 ## The review screen
 
 The transcript fills the main pane, grouped by speaker. The title above it is
-editable. The side pane holds these tabs: **Notes**, **Plan** (the agenda),
+editable. The side pane holds these tabs: **Questions** when the pair worked
+through questions in the room ([Session board](rooms.md#session-board)), with
+each turn and the notes on its lines, **Notes**, **Plan** (the agenda),
 **Reading** when the agenda has a reading ([Reading review](#reading-review)),
 **Interview** ([interview.md](interview.md)) and, once the lesson has been
 analysed, **Suggestions** ([scoring.md](scoring.md)). Each tab label carries its
-count.
+count. The pane opens on Questions when there are any, and on Notes otherwise or
+when the page was opened at a line with `?line=`.
 
 | Action                          | Result                                              |
 | ------------------------------- | --------------------------------------------------- |
