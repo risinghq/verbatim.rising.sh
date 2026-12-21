@@ -138,13 +138,27 @@ The page shows a REC mark while the lesson records.
 The notice belongs to the person, not the pair, so leaving a partner keeps it. A
 person who no longer wants to be recorded stops entering the room.
 
+A guest has no account to store the time on, so the guest page shows the notice
+before every join, and joining is the agreement.
+
+## Guest pass
+
+A guest of a [lesson room](rooms.md#guests) has no session. Joining returns a
+pass, `<guest id>.<signature>`, signed with `SESSION_SECRET`. The browser keeps
+it in `sessionStorage`. It opens three things and no others: joining the same
+lesson again as the same guest, reading the current question, and posting live
+audio while the room is open. The link's secret is `lessons.guest_code`, which
+only the lesson's tutor can read.
+
 ## Who can read and write what
 
 Anyone can call a server function or an endpoint directly, so each one finds the
 caller with a helper from [`context.ts`](../apps/web/src/server/context.ts) and
 validates its arguments with zod. Each one that touches a lesson then checks the
 user against it with a helper from
-[`access.ts`](../apps/web/src/server/access.ts).
+[`access.ts`](../apps/web/src/server/access.ts). The guest functions are the
+exception: they find the caller by the link's code or the
+[guest pass](#guest-pass).
 
 | Helper         | Rule                                                      | Refusal                     |
 | -------------- | --------------------------------------------------------- | --------------------------- |

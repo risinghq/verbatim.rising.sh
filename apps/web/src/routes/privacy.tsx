@@ -20,7 +20,7 @@ export default function PrivacyPage() {
       <main>
         <article class="document">
           <h1>Privacy policy</h1>
-          <p class="muted">Updated 17 December 2026</p>
+          <p class="muted">Updated 21 December 2026</p>
 
           <p>
             Verbatim, at verbatim.rising.sh, records English lessons held in its lesson room so a tutor and a
@@ -38,19 +38,23 @@ export default function PrivacyPage() {
               photo. You can change the name in Settings. It keeps no Google token.
             </li>
             <li>A signed cookie keeps you signed in for 30 days, or until you sign out.</li>
+            <li>
+              A guest who opens a tutor's link needs no account. Verbatim keeps the name they type and the
+              time they joined. Their browser tab keeps a pass to the lesson until the tab is closed.
+            </li>
           </ul>
 
           <h2>What a lesson keeps</h2>
           <p>
             A tutor and a student pair up with an invite code. Every lesson room is recorded. The first time
-            you open the room, Verbatim says so before you enter, and entering is your agreement. The room
-            shows a REC mark while you are in it. To stop being recorded, leave the room and do not enter it
-            again.
+            you open the room, Verbatim says so before you enter, and entering is your agreement. A guest sees
+            this every time, before joining. The room shows a REC mark while you are in it. To stop being
+            recorded, leave the room and do not enter it again.
           </p>
           <ul>
             <li>
-              The audio of the lesson room, one file for each person. Video is shown to your partner and never
-              kept.
+              The audio of the lesson room, one file for each person. Video is shown to the people in the room
+              and never kept.
             </li>
             <li>The transcript of that audio, each line with the name of the person who said it.</li>
             <li>The notes the tutor writes on the lesson, and the interview questions and scores.</li>
@@ -65,14 +69,18 @@ export default function PrivacyPage() {
               of reading takes.
             </li>
           </ul>
-          <p>Only the tutor and the student of a pair can open its lessons, recordings and notes.</p>
+          <p>
+            Only the tutor and the student of a pair can open its lessons, recordings and notes. A guest sees
+            only the call and the question being answered.
+          </p>
 
           <h2>Services that handle your data</h2>
           <ul>
             <li>Cloudflare hosts Verbatim and stores its database and recordings.</li>
             <li>
-              Cloudflare RealtimeKit runs the lesson room. It carries your camera and microphone to your
-              partner, and records the audio while the lesson runs. It gets the name Verbatim shows for you.
+              Cloudflare RealtimeKit runs the lesson room. It carries your camera and microphone to the others
+              in the room, and records the audio while the lesson runs. It gets the name Verbatim shows for
+              you.
             </li>
             <li>Cloudflare Workers AI transcribes each person's audio with Whisper.</li>
             <li>
@@ -107,6 +115,10 @@ export default function PrivacyPage() {
               photo, cards, practice takes and retries. A lesson you shared stays with your partner, with its
               transcript, notes and recording, and shows you as “Former tutor” or “Former student”. When both
               people of a lesson have deleted their accounts, the lesson is deleted.
+            </li>
+            <li>
+              A guest's name, words and recording stay with the lesson and are deleted with it. A guest who
+              wants them removed sooner can write to <Mail />.
             </li>
             <li>
               Write to <Mail /> with any other request about your data.

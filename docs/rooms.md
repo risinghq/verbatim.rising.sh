@@ -13,7 +13,8 @@ pair's open lesson is in Meet, both people land on its board instead.
 `/room` is the same address for every lesson, so the tutor can send it once.
 "Copy room link" copies it. A signed-out student who opens it signs in with
 Google and comes back to it ([auth.md](auth.md#sign-in)). It opens the reader's
-own room, so it is no use to anyone outside the pair.
+own room, so it is no use to anyone outside the pair. Someone outside the pair
+joins through a guest link (see [Guests](#guests)).
 
 `me` returns `roomOpen`, which is true while the pair has an open call. The
 start screen and the lessons page read it again every 10 seconds, and their
@@ -116,13 +117,14 @@ piece at a pause after 3 seconds, or at 20 seconds, and drops a piece with under
 200 ms of voice. When the browser blocks the audio meter until a tap, it sends a
 piece every 8 seconds instead. It posts each piece to `/api/lessons/:id/live`
 with `agoMs`, the time since the piece began. The server times the piece from
-its own clock, so the browser's clock does not matter.
+its own clock, so the browser's clock does not matter. A guest's browser posts
+to `/api/guest/live` instead, with its pass in the `X-Guest-Pass` header.
 
 [`live.ts`](../apps/web/src/server/live.ts) sends the piece to Whisper and saves
 its lines with ids that start with `live-`. The sender is the speaker, and the
 times count from `lessons.started_at`. A piece is refused with 409 once the room
 is closed, which stops that browser's capture, and with 503 when Whisper is
-down.
+down. A piece with a bad guest pass is refused with 401.
 
 The board shows the lines said during the open turn, else during the last turn,
 else the last six lines. Whisper costs about $0.0005 per minute of speech.
@@ -192,10 +194,30 @@ bot to leave. When the call empties or someone removes the bot, the bot posts
 
 ## Speakers
 
-A track carries the RealtimeKit participant's custom id, which is the Verbatim
-user id. A track whose id matches neither member of the pair gets no speaker.
-Only the tutor and the student are added to a meeting, so a third person cannot
-join a room.
+A track carries the RealtimeKit participant's custom id. For the tutor and the
+student it is the Verbatim user id, and for a guest it is the id of their
+`guests` row. A track whose id matches none of them gets no speaker.
+
+## Guests
+
+A person without an account joins a room through a guest link,
+`/guest/<guest_code>`. The tutor copies it with "Copy guest link" while the room
+is open. The code is made on the first copy and stays the same for that lesson.
+A Meet lesson has no guest link, since Meet admits its own guests.
+
+The guest reads the room notice, types a name and joins. `joinAsGuest` in
+[`guests.ts`](../apps/web/src/server/guests.ts) stores the name in `guests`,
+adds the person to the meeting and returns a signed pass
+([auth.md](auth.md#guest-pass)). The tab keeps the pass, so a guest who reloads
+gives a name again and stays the same speaker. A lesson takes 8 guests.
+
+A guest sees the call and the question on now. The transcript, the notes and the
+question list stay with the pair, and a question that comes from a review card
+is not shown. The page follows the current question the way the session board
+follows its changes.
+
+Guests are recorded and transcribed like the pair, under the name they typed.
+The link stops working when the lesson ends. There is no other way to revoke it.
 
 ## Configuration
 
