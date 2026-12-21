@@ -1,8 +1,9 @@
 import { useNavigate } from "@solidjs/router";
 import { createEffect, createSignal, refresh, Show } from "solid-js";
 import { endRoom, enterRoom, openMeetCall, sendBot, startRoomRecording } from "../data/rooms";
+import { CopyRoomLink, ROOM_POLL_MS } from "../components/RoomLink";
 import { useAccount } from "../lib/account";
-import { createRead, createTask } from "../lib/data";
+import { createPoll, createRead, createTask } from "../lib/data";
 import { Board, type BoardChannel } from "../room/Board";
 import { type Meeting, startLiveLines } from "../room/liveLines";
 import { ErrorText, PageHeader, Ready } from "../ui";
@@ -23,7 +24,7 @@ export default function RoomPage() {
       <Show
         when={entry()}
         fallback={
-          <Show when={call()} fallback={<StartScreen onEntered={setEntry} onSent={() => refresh(call)} />}>
+          <Show when={call()} fallback={<StartScreen onEntered={setEntry} checkMeet={() => refresh(call)} />}>
             {(meet) => <MeetRoom call={meet()} />}
           </Show>
         }
@@ -39,20 +40,28 @@ function roomTitle(partner: { name: string } | null | undefined) {
 }
 
 /** The two ways into a lesson, with the recording notice for someone who has not agreed yet. */
-function StartScreen(props: { onEntered: (entry: Entry) => void; onSent: () => void }) {
+function StartScreen(props: { onEntered: (entry: Entry) => void; checkMeet: () => void }) {
   const { me, reload } = useAccount();
   const entering = createTask();
   const sending = createTask();
   const busy = () => entering.busy() || sending.busy();
   // Either way in records the lesson, so either one counts as agreeing to the notice.
   const agrees = () => !me().seenRoomNotice;
+  // The partner may open the room, or send the bot to Meet, while this screen waits.
+  createPoll(
+    () => {
+      reload();
+      props.checkMeet();
+    },
+    () => (busy() ? null : ROOM_POLL_MS),
+  );
 
   const enter = () => {
     const accepts = agrees();
     void entering.run(
       () => enterRoom(accepts),
       (joined) => {
-        if (accepts) reload();
+        reload();
         props.onEntered(joined);
       },
     );
@@ -64,16 +73,21 @@ function StartScreen(props: { onEntered: (entry: Entry) => void; onSent: () => v
     void sending.run(
       () => sendBot(url, accepts),
       () => {
-        if (accepts) reload();
-        props.onSent();
+        reload();
+        props.checkMeet();
       },
     );
   };
 
   return (
     <>
-      <PageHeader title={roomTitle(me().partner)} />
+      <PageHeader title={roomTitle(me().partner)}>
+        <CopyRoomLink />
+      </PageHeader>
       <section class="panel stack">
+        <Show when={me().roomOpen}>
+          <p>Your lesson is open in the room.</p>
+        </Show>
         <Show when={agrees()}>
           <h2>This lesson is recorded</h2>
           <p>
@@ -81,38 +95,40 @@ function StartScreen(props: { onEntered: (entry: Entry) => void; onSent: () => v
             and your partner both keep the recording.
           </p>
           <p>
-            Starting the lesson either way means you agree to be recorded. You see this once.{" "}
-            <a href="/privacy">How recordings are kept</a>
+            {me().roomOpen ? "Joining" : "Starting the lesson either way"} means you agree to be recorded. You
+            see this once. <a href="/privacy">How recordings are kept</a>
           </p>
         </Show>
         <div class="row">
           <button type="button" class="button primary" disabled={busy()} onClick={enter}>
-            Enter the room
+            {me().roomOpen ? "Join the lesson" : "Enter the room"}
           </button>
         </div>
         <ErrorText>{entering.error()}</ErrorText>
       </section>
-      <form class="panel stack" onSubmit={send}>
-        <label class="field">
-          Or hold the lesson in Google Meet
-          <input
-            class="input"
-            type="url"
-            name="meet"
-            required
-            autocomplete="off"
-            enterkeyhint="go"
-            placeholder="https://meet.google.com/abc-defg-hij"
-          />
-        </label>
-        <p class="muted">A notes bot named “Verbatim notes” asks to join the call. Let it in from Meet.</p>
-        <div class="row">
-          <button type="submit" class="button" disabled={busy()}>
-            Send the notes bot
-          </button>
-        </div>
-        <ErrorText>{sending.error()}</ErrorText>
-      </form>
+      <Show when={!me().roomOpen}>
+        <form class="panel stack" onSubmit={send}>
+          <label class="field">
+            Or hold the lesson in Google Meet
+            <input
+              class="input"
+              type="url"
+              name="meet"
+              required
+              autocomplete="off"
+              enterkeyhint="go"
+              placeholder="https://meet.google.com/abc-defg-hij"
+            />
+          </label>
+          <p class="muted">A notes bot named “Verbatim notes” asks to join the call. Let it in from Meet.</p>
+          <div class="row">
+            <button type="submit" class="button" disabled={busy()}>
+              Send the notes bot
+            </button>
+          </div>
+          <ErrorText>{sending.error()}</ErrorText>
+        </form>
+      </Show>
     </>
   );
 }
@@ -123,8 +139,12 @@ function StartScreen(props: { onEntered: (entry: Entry) => void; onSent: () => v
  */
 function createEnd(lessonId: () => string, announce?: () => void) {
   const navigate = useNavigate();
+  const { reload } = useAccount();
   const ending = createTask();
-  const follow = (lesson: string) => navigate(`/lessons/${lesson}`);
+  const follow = (lesson: string) => {
+    reload();
+    navigate(`/lessons/${lesson}`);
+  };
   const end = () => {
     const lesson = lessonId();
     void ending.run(
@@ -221,6 +241,7 @@ function VideoRoom(props: { entry: Entry }) {
         <span class="rec-mark" title="This room is being recorded">
           REC
         </span>
+        <CopyRoomLink />
         <EndButton busy={ending.busy()} onEnd={end} />
       </PageHeader>
       <ErrorText>{ending.error() ?? mountError()}</ErrorText>

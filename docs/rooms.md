@@ -10,6 +10,17 @@ can also hold the lesson in Google Meet and send a notes bot to it (see
 link with "Send the notes bot". A pair has one open call at a time. When the
 pair's open lesson is in Meet, both people land on its board instead.
 
+`/room` is the same address for every lesson, so the tutor can send it once.
+"Copy room link" copies it. A signed-out student who opens it signs in with
+Google and comes back to it ([auth.md](auth.md#sign-in)). It opens the reader's
+own room, so it is no use to anyone outside the pair.
+
+`me` returns `roomOpen`, which is true while the pair has an open call. The
+start screen and the lessons page read it again every 10 seconds, and their
+button changes from opening the room to "Join the lesson". Nobody enters without
+that click: it is the person's agreement to be recorded, and browsers play sound
+only after one.
+
 ## How it works
 
 1. **Entering.** `enterRoom` in [`rooms.ts`](../apps/web/src/server/rooms.ts)
@@ -68,7 +79,8 @@ The room page shows the call small and the lesson's questions large
 agenda items. Either person adds a question. The tutor can also pull one from
 their question bank with `addBankQuestion`, which copies the prompt into a topic
 item and keeps the bank id in `agenda_items.question_id`. Removing the bank
-question clears that id and keeps the item.
+question clears that id and keeps the item. The same picker is on a planned
+lesson ([lessons.md](lessons.md#planning-a-lesson)).
 
 The tutor can add one of the student's due review cards the same way, with
 `addCard`. The item's text is the line the note was made on, and

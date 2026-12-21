@@ -4,8 +4,8 @@ const KEY = "verbatim:invite";
 const JOIN_PATH = /^\/join\/([A-Za-z0-9]{6})\/?$/;
 
 /**
- * Sign-in always lands on `/`, so the code from an invite link is kept in
- * session storage across the Google round trip.
+ * The code from an invite link is kept in session storage, so it outlives the
+ * setup pages, which have addresses of their own.
  */
 function storedInvite(): string | null {
   const fromPath = JOIN_PATH.exec(location.pathname)?.[1]?.toUpperCase();

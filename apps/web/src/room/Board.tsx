@@ -9,6 +9,7 @@ import {
   type SessionBoard,
   type TurnView,
 } from "@verbatim/contract";
+import { AddFrom, bankChoices } from "../components/AddFrom";
 import { addAgendaItem } from "../data/lessons";
 import { addBankQuestion, addCard, endTurn, sessionBoard, startTurn } from "../data/rooms";
 import { createPoll, createRead, createTask } from "../lib/data";
@@ -342,12 +343,7 @@ function Agenda(props: PartProps) {
   const open = createMemo(() => openTurn(props.board)?.agendaItemId);
   const timesAsked = (itemId: string) =>
     props.board.turns.filter((turn) => turn.agendaItemId === itemId).length;
-  const bank = createMemo(() => {
-    const onAgenda = new Set(props.board.agenda.map((entry) => entry.questionId));
-    return props.board.bank
-      .filter((question) => !onAgenda.has(question.id))
-      .map((question) => ({ id: question.id, text: question.prompt }));
-  });
+  const bank = createMemo(() => bankChoices(props.board.bank, props.board.agenda));
 
   return (
     <section class="stack-sm">
@@ -448,51 +444,5 @@ function AddQuestion(props: { lessonId: string; changed: () => void }) {
       </button>
       <ErrorText>{adding.error()}</ErrorText>
     </form>
-  );
-}
-
-type AddFromProps = {
-  label: string;
-  choices: { id: string; text: string }[];
-  add: (id: string) => Promise<unknown>;
-  changed: () => void;
-};
-
-/** Adds something the tutor already has to the agenda. Hidden when there is nothing to add. */
-function AddFrom(props: AddFromProps) {
-  const [chosen, setChosen] = createSignal("");
-  const adding = createTask();
-  const add = (event: SubmitEvent) => {
-    event.preventDefault();
-    const id = chosen();
-    if (!id) return;
-    void adding.run(
-      () => props.add(id),
-      () => {
-        setChosen("");
-        props.changed();
-      },
-    );
-  };
-  return (
-    <Show when={props.choices.length > 0}>
-      <form class="row board-add" onSubmit={add}>
-        <select
-          class="input"
-          aria-label={props.label}
-          value={chosen()}
-          onChange={(event) => setChosen(event.currentTarget.value)}
-        >
-          <option value="">{props.label}…</option>
-          <For each={props.choices} keyed={(choice) => choice.id}>
-            {(choice) => <option value={choice().id}>{choice().text}</option>}
-          </For>
-        </select>
-        <button type="submit" class="button small" disabled={adding.busy() || chosen() === ""}>
-          Add
-        </button>
-        <ErrorText>{adding.error()}</ErrorText>
-      </form>
-    </Show>
   );
 }

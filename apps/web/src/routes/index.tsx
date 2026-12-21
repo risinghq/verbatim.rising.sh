@@ -2,6 +2,7 @@ import { createSignal, For, onCleanup, refresh, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import type { LessonSummary } from "@verbatim/contract";
 import { NextStep } from "../components/NextStep";
+import { ROOM_POLL_MS, RoomLink } from "../components/RoomLink";
 import { lessons as loadLessons, planLesson, search } from "../data/lessons";
 import { useAccount } from "../lib/account";
 import { createPoll, createRead, createTask, type Read, type Task } from "../lib/data";
@@ -13,10 +14,11 @@ const SEARCH_DELAY_MS = 250;
 const MIN_QUERY_LENGTH = 2;
 
 export default function LessonsPage() {
-  const { me } = useAccount();
+  const { me, reload } = useAccount();
   const navigate = useNavigate();
   const lessons = createRead(loadLessons);
   const planning = createTask();
+  createPoll(reload, () => (me().partner ? ROOM_POLL_MS : null));
   const plan = () =>
     void planning.run(
       () => planLesson(null),
@@ -33,9 +35,7 @@ export default function LessonsPage() {
             </button>
           </Show>
           <Show when={me().partner}>
-            <a href="/room" class="button primary">
-              Open the lesson room
-            </a>
+            <RoomLink />
           </Show>
         </WhenLoaded>
       </PageHeader>

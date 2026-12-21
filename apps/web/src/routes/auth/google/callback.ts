@@ -6,6 +6,7 @@ import { connect } from "../../../server/db/client";
 import { identify } from "../../../server/google";
 import { HANDSHAKE_COOKIE, handshakeCookie } from "../../../server/handshake-cookie";
 import { redirect } from "../../../server/http";
+import { failedPath, returnPath } from "../../../server/return-path";
 import { startedSession } from "../../../server/session";
 import { findOrCreateUser } from "../../../server/users";
 
@@ -13,16 +14,18 @@ import { findOrCreateUser } from "../../../server/users";
 export const GET: APIHandler = async ({ request }) => {
   const url = new URL(request.url);
   const cookies = parseCookieHeader(request.headers.get("Cookie"));
-  const [state = "", verifier = ""] = (cookies[HANDSHAKE_COOKIE] ?? "").split(".");
+  // The page to come back to is last, because a path can hold dots.
+  const [state = "", verifier = "", ...page] = (cookies[HANDSHAKE_COOKIE] ?? "").split(".");
+  const next = returnPath(page.join("."));
   const spent = handshakeCookie("", 0);
 
   const code = url.searchParams.get("code");
   if (!code || !state || !safeEqualText(state, url.searchParams.get("state") ?? "")) {
-    return redirect("/?login=failed", 303, [spent]);
+    return redirect(failedPath(next), 303, [spent]);
   }
   const identity = await identify(env, url.origin, code, verifier);
-  if (!identity) return redirect("/?login=failed", 303, [spent]);
+  if (!identity) return redirect(failedPath(next), 303, [spent]);
 
   const user = await findOrCreateUser(connect(env), identity);
-  return redirect("/", 303, [spent, await startedSession(env, user)]);
+  return redirect(next, 303, [spent, await startedSession(env, user)]);
 };

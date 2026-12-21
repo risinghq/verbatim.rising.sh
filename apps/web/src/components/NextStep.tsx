@@ -2,6 +2,7 @@ import { Match, Switch } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useAccount } from "../lib/account";
 import { firstName, SETUP } from "../setup/shared";
+import { RoomLink } from "./RoomLink";
 
 type Props = {
   hasPlan: boolean;
@@ -50,16 +51,17 @@ export function NextStep(props: Props) {
 }
 
 function RecordStep(props: { partner: string }) {
+  const { me } = useAccount();
   return (
     <Panel title="Record your first lesson">
       <p class="muted">
-        Open the lesson room and ask {props.partner} to open it too. The room records each of you on your own
-        track.
+        {me().roomOpen
+          ? "Your lesson is open in the room."
+          : `Open the lesson room and ask ${props.partner} to open it too.`}{" "}
+        The room records each of you on your own track.
       </p>
       <div>
-        <a href="/room" class="button primary">
-          Open the lesson room
-        </a>
+        <RoomLink />
       </div>
     </Panel>
   );

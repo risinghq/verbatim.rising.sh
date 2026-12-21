@@ -167,6 +167,8 @@ export type Me = {
   hasLessons: boolean;
   /** Review cards due now for a student; 0 for a tutor. */
   dueCards: number;
+  /** Whether the pair's lesson room or Meet call is open now; false without a partner. */
+  roomOpen: boolean;
 };
 
 export const MAX_NAME_LENGTH = 80;
