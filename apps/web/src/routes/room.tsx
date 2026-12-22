@@ -1,6 +1,7 @@
 import { useNavigate } from "@solidjs/router";
 import { createMemo, createSignal, refresh, Show } from "solid-js";
 import { endRoom, enterRoom, openLinkedCall, startCall, startRoomRecording } from "../data/rooms";
+import { NoPartner } from "../components/NextStep";
 import { CopyRoomLink, GuestLink, ROOM_POLL_MS } from "../components/RoomLink";
 import { useAccount } from "../lib/account";
 import { saveLivePiece } from "../lib/api";
@@ -21,6 +22,23 @@ type LinkedCall = { lessonId: string; url: string; app: CallApp };
  * all three.
  */
 export default function RoomPage() {
+  const { me } = useAccount();
+  return (
+    <Show
+      when={me().partner}
+      fallback={
+        <>
+          <PageHeader title={roomTitle(null)} />
+          <NoPartner />
+        </>
+      }
+    >
+      <PairRoom />
+    </Show>
+  );
+}
+
+function PairRoom() {
   const call = createRead(() => openLinkedCall());
   const [entry, setEntry] = createSignal<Entry | null>(null);
   return (

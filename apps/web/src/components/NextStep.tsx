@@ -26,16 +26,7 @@ export function NextStep(props: Props) {
   return (
     <Switch>
       <Match when={!me().partner}>
-        <Panel title="You have no partner">
-          <p class="muted">
-            Your past lessons stay below to read. Pair with someone to plan and record new ones.
-          </p>
-          <div>
-            <a href={SETUP.start} class="button primary">
-              Find a partner
-            </a>
-          </div>
-        </Panel>
+        <NoPartner />
       </Match>
       <Match when={!props.hasRecording && !props.hasPlan}>
         <Panel title="Plan your first lesson">
@@ -47,6 +38,21 @@ export function NextStep(props: Props) {
         <RecordStep partner={partner()} />
       </Match>
     </Switch>
+  );
+}
+
+export function NoPartner() {
+  return (
+    <Panel title="You have no partner">
+      <p class="muted">
+        You can still read your past lessons. Pair with someone to plan and record new ones.
+      </p>
+      <div>
+        <a href={SETUP.start} class="button primary">
+          Find a partner
+        </a>
+      </div>
+    </Panel>
   );
 }
 
