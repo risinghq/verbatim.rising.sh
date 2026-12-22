@@ -15,7 +15,7 @@ export const isMember = (lesson: Lesson, userId: string) =>
  */
 export async function ownLesson(db: Db, user: User, lessonId: string): Promise<Lesson> {
   const lesson = await db.select().from(lessons).where(eq(lessons.id, lessonId)).get();
-  if (!lesson) throw notFound("Lesson session not found");
+  if (!lesson) throw notFound("This lesson was not found.");
   if (!isMember(lesson, user.id)) throw forbidden("That lesson session belongs to someone else");
   return lesson;
 }

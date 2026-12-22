@@ -93,7 +93,7 @@ function Recurring(props: { terms: RecurringTerm[] }) {
       <h2>Comes up again</h2>
       <Show
         when={props.terms.length > 0}
-        fallback={<p class="muted">No word has been noted in more than one lesson yet.</p>}
+        fallback={<p class="muted">No word has been noted more than once yet.</p>}
       >
         <ul class="list">
           <For each={props.terms}>{(term) => <Term term={term} />}</For>
@@ -118,7 +118,9 @@ function Term(props: { term: RecurringTerm }) {
           <For each={props.term.occurrences}>
             {(occurrence) => (
               <li>
-                <a href={`/lessons/${occurrence.lessonId}`}>{formatDate(occurrence.lessonStartedAt)}</a>
+                <a class="line-link" href={`/lessons/${occurrence.lessonId}`}>
+                  {formatDate(occurrence.lessonStartedAt)}
+                </a>
                 <Show when={occurrence.lineText}>
                   <q class="muted"> {occurrence.lineText}</q>
                 </Show>

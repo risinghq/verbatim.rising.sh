@@ -300,6 +300,14 @@ describe("trends", () => {
     ]);
   });
 
+  it("leaves out a term noted only once", async () => {
+    const { tutor, student } = await pair();
+    const { lessonId, lineIds } = await recordedLesson(tutor, student);
+    const once = { lineId: lineIds[1]!, type: "pronunciation" as const, note: "Three syllables." };
+    await tutor.run(addNote, lessonId, { ...once, charStart: 14, charEnd: 21 });
+    expect((await tutor.run(trends))!.recurring).toEqual([]);
+  });
+
   it("tags each line's language and counts the student's share of English words", async () => {
     const { tutor, student } = await pair();
     const { lessonId } = await seedLesson(tutor, student, {

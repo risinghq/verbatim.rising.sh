@@ -126,7 +126,7 @@
   /* Text. Three neutral tones and the accent. */
   --text: var(--neutral-12);
   --text-muted: var(--neutral-11);
-  --text-subtle: var(--neutral-9);
+  --text-subtle: var(--neutral-10);
   --text-accent: var(--accent-11);
   --text-danger: var(--danger-11);
   --text-on-solid: oklch(0.985 0 0);
@@ -169,11 +169,11 @@
 
   /* Label colours: a pastel fill and the coloured text on it, per theme. */
   --label-green-bg: light-dark(color(srgb 0.913 0.964 0.925), color(srgb 0.09 0.2 0.13));
-  --label-green-text: light-dark(color(srgb 0.19 0.5 0.32), color(srgb 0.55 0.86 0.64));
+  --label-green-text: light-dark(color(srgb 0.17 0.46 0.29), color(srgb 0.55 0.86 0.64));
   --label-yellow-bg: light-dark(color(srgb 0.997 0.982 0.749), color(srgb 0.24 0.2 0.04));
-  --label-yellow-text: light-dark(color(srgb 0.6 0.44 0), color(srgb 0.95 0.84 0.4));
+  --label-yellow-text: light-dark(color(srgb 0.54 0.39 0), color(srgb 0.95 0.84 0.4));
   --label-orange-bg: light-dark(color(srgb 0.989 0.938 0.85), color(srgb 0.27 0.16 0.05));
-  --label-orange-text: light-dark(color(srgb 0.76 0.34 0), color(srgb 1 0.72 0.45));
+  --label-orange-text: light-dark(color(srgb 0.71 0.31 0), color(srgb 1 0.72 0.45));
   --label-red-bg: light-dark(color(srgb 0.985 0.925 0.925), color(srgb 0.28 0.1 0.1));
   --label-red-text: light-dark(color(srgb 0.744 0.234 0.222), color(srgb 1 0.62 0.6));
   --label-purple-bg: light-dark(color(srgb 0.963 0.931 0.989), color(srgb 0.2 0.12 0.28));

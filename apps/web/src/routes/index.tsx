@@ -7,7 +7,7 @@ import { lessons as loadLessons, planLesson, search } from "../data/lessons";
 import { useAccount } from "../lib/account";
 import { createPoll, createRead, createTask, type Read, type Task } from "../lib/data";
 import { count, formatDate, formatLength, formatTime } from "../lib/format";
-import { LESSON_STATUS, SEARCH_KIND } from "../lib/labels";
+import { isUnderway, LESSON_STATUS, SEARCH_KIND } from "../lib/labels";
 import { Badge, Empty, ErrorText, PageHeader, Ready, WhenLoaded } from "../ui";
 const PROCESSING_POLL_MS = 10_000;
 const SEARCH_DELAY_MS = 250;
@@ -61,10 +61,7 @@ function LessonsBody(props: { lessons: Read<LessonSummary[]>; planning: Task; on
   const past = () => props.lessons().filter(isPast);
   createPoll(
     () => refresh(props.lessons),
-    () =>
-      props.lessons().some((lesson) => lesson.status === "processing" || lesson.status === "recording")
-        ? PROCESSING_POLL_MS
-        : null,
+    () => (props.lessons().some((lesson) => isUnderway(lesson.status)) ? PROCESSING_POLL_MS : null),
   );
 
   return (

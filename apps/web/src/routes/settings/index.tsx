@@ -13,7 +13,9 @@ export default function SettingsPage() {
         <Profile />
         <Partner />
         <p>
-          <a href="/settings/data">Download your data or delete your account</a>
+          <a class="line-link" href="/settings/data">
+            Download your data or delete your account
+          </a>
         </p>
       </div>
     </>

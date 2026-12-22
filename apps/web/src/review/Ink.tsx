@@ -138,26 +138,26 @@ export function Ink(props: {
           <button type="button" class="button small" onClick={() => setMode("off")}>
             Done
           </button>
-          <Show when={own().length > 0}>
-            <button
-              type="button"
-              class="chip"
-              aria-pressed={mode() === "erase" ? "true" : "false"}
-              onClick={() => setMode((current) => (current === "erase" ? "draw" : "erase"))}
-            >
-              Erase
-            </button>
-            <button
-              type="button"
-              class="chip"
-              onClick={() => {
-                const last = own().at(-1);
-                if (last) void erase(last.id);
-              }}
-            >
-              Undo
-            </button>
-          </Show>
+          <button
+            type="button"
+            class="chip"
+            disabled={own().length === 0 && mode() !== "erase"}
+            aria-pressed={mode() === "erase" ? "true" : "false"}
+            onClick={() => setMode((current) => (current === "erase" ? "draw" : "erase"))}
+          >
+            Erase
+          </button>
+          <button
+            type="button"
+            class="chip"
+            disabled={own().length === 0}
+            onClick={() => {
+              const last = own().at(-1);
+              if (last) void erase(last.id);
+            }}
+          >
+            Undo
+          </button>
           <div class="row wrap" role="radiogroup" aria-label="Ink colour">
             <For each={ANNOTATION_TYPES}>
               {(option) => (

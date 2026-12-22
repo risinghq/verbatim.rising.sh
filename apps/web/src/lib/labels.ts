@@ -43,6 +43,9 @@ export const LESSON_STATUS: Record<LessonStatus, Label> = {
   incomplete: { label: "Incomplete", tone: "neutral" },
 };
 
+/** The server is still taking the lesson in, so its page will change by itself. */
+export const isUnderway = (status: LessonStatus) => status === "recording" || status === "processing";
+
 export const SEARCH_KIND: Record<SearchKind, Label> = {
   title: { label: "Title", tone: "neutral" },
   agenda: { label: "Plan", tone: "blue" },

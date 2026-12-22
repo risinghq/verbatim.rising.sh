@@ -12,6 +12,10 @@ export const SIGNED_OUT_EVENT = "verbatim:signed-out";
 export const OUTDATED_EVENT = "verbatim:outdated";
 
 const NO_CONNECTION = "Could not reach Verbatim. Check your connection and try again.";
+const UNEXPECTED = "Something went wrong. Try again.";
+
+/** Errors the browser raises itself. Their words are for a developer. */
+const CODE_ERRORS = [TypeError, ReferenceError, RangeError, SyntaxError];
 
 export async function send(address: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const response = await fetch(address, init).catch((cause: unknown) => {
@@ -103,7 +107,8 @@ export const EXPORT_URL = "/api/me/export";
 
 /**
  * Turns a thrown value into a sentence for the screen. A server function that
- * refuses a call throws a plain `{ message, status }`, not an Error. A tab
+ * refuses a call throws a plain `{ message, status }`, not an Error. A page
+ * whose code did not arrive throws a TypeError that names the module. A tab
  * opened before a deploy or a secret change calls functions the new version
  * does not know, and Solid marks that error `unknownFunction`. The app does not
  * reload on its own, since a reload drops a take being recorded.
@@ -112,6 +117,8 @@ export function errorMessage(cause: unknown): string {
   if (typeof cause === "object" && cause !== null && "unknownFunction" in cause) {
     return "Verbatim was updated. Reload the page and try again.";
   }
+  if (cause instanceof TypeError && /module|import/i.test(cause.message)) return NO_CONNECTION;
+  if (CODE_ERRORS.some((kind) => cause instanceof kind)) return UNEXPECTED;
   if (
     typeof cause === "object" &&
     cause !== null &&
@@ -120,5 +127,5 @@ export function errorMessage(cause: unknown): string {
   ) {
     return cause.message;
   }
-  return "Something went wrong";
+  return UNEXPECTED;
 }
