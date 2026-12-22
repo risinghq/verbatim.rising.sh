@@ -33,7 +33,9 @@ export function NotesPanel(props: { review: Review; onJump: (lineId: string) => 
       when={notes().length > 0}
       fallback={
         <Empty title="No notes yet">
-          <p class="muted">Select words in the transcript, or press n on a line, to note what to practise.</p>
+          <Show when={!props.review.lesson.readOnly}>
+            <p class="muted">Select words in the transcript to note what to practise.</p>
+          </Show>
         </Empty>
       }
     >
@@ -76,7 +78,7 @@ function LessonAnkiExport(props: { lessonId: string; title: string | null }) {
       <div class="row wrap">
         <button
           type="button"
-          class="button small"
+          class="button quiet small"
           disabled={task.busy()}
           onClick={() =>
             void task.run(
@@ -85,7 +87,7 @@ function LessonAnkiExport(props: { lessonId: string; title: string | null }) {
             )
           }
         >
-          {task.busy() ? "Building .apkg…" : "Export lesson to Anki (.apkg)"}
+          {task.busy() ? "Building .apkg…" : "Export to Anki"}
         </button>
       </div>
       <ErrorText>{task.error()}</ErrorText>
@@ -100,12 +102,7 @@ export function NoteRow(props: {
   reload: () => void;
 }) {
   const [editing, setEditing] = createSignal(false);
-  const removing = createTask();
   const label = () => NOTE_TYPES[props.note.type];
-  const remove = () => {
-    if (window.confirm("Delete this note? Its review card goes with it."))
-      void removing.run(() => removeNote(props.note.id), props.reload);
-  };
   const saved = () => {
     setEditing(false);
     props.reload();
@@ -163,19 +160,8 @@ export function NoteRow(props: {
                     Edit
                   </button>
                 }
-                remove={
-                  <button
-                    type="button"
-                    class="button quiet small danger"
-                    disabled={removing.busy()}
-                    onClick={remove}
-                  >
-                    Delete
-                  </button>
-                }
               />
             </Show>
-            <ErrorText>{removing.error()}</ErrorText>
           </>
         }
       >
@@ -199,6 +185,12 @@ function NoteForm(props: {
     props.note.syllables ? formatSyllables(parseSyllables(props.note.syllables), "-") : "",
   );
   const saving = createTask();
+  const removing = createTask();
+  const busy = () => saving.busy() || removing.busy();
+  const remove = () => {
+    if (window.confirm("Delete this note? Its review card goes with it."))
+      void removing.run(() => removeNote(props.note.id), props.onSaved);
+  };
   const save = () =>
     saving.run(
       () =>
@@ -236,15 +228,18 @@ function NoteForm(props: {
           <CorrectionField noted={noted()} value={wording()} onInput={setWording} />
         </Show>
         <div class="row">
-          <button type="button" class="button primary" disabled={saving.busy()} onClick={() => void save()}>
+          <button type="button" class="button primary" disabled={busy()} onClick={() => void save()}>
             Save
           </button>
           <button type="button" class="button quiet" onClick={() => props.onCancel()}>
             Cancel
           </button>
+          <button type="button" class="button quiet danger form-delete" disabled={busy()} onClick={remove}>
+            Delete
+          </button>
         </div>
       </div>
-      <ErrorText>{saving.error()}</ErrorText>
+      <ErrorText>{saving.error() ?? removing.error()}</ErrorText>
     </>
   );
 }

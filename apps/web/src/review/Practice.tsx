@@ -5,22 +5,22 @@ import { createRead } from "../lib/data";
 import { formatDuration } from "../lib/format";
 import { DIFFICULTY, TOPIC } from "../lib/labels";
 import { createRecorder } from "../lib/recorder";
-import { Badge, ErrorText, Ready } from "../ui";
+import { ErrorText, PageHeader, Ready } from "../ui";
 import { STARTER_QUESTIONS, type PracticeQuestion } from "./starters";
 
-/** Interview questions to answer aloud. The tutor's own questions come first. */
+/** The student's page of interview questions to answer aloud. The tutor's own come first. */
 export function Practice() {
   const bank = createRead(() => questions());
   return (
-    <section class="practice stack-sm">
-      <h2>Practice questions</h2>
+    <>
+      <PageHeader title="Questions" />
       <p class="muted">
         Answer aloud, then listen back. Your recording stays in this browser and is not saved.
       </p>
       <Ready>
         <QuestionList questions={[...(bank() ?? []), ...STARTER_QUESTIONS]} />
       </Ready>
-    </section>
+    </>
   );
 }
 
@@ -32,31 +32,15 @@ function QuestionList(props: { questions: PracticeQuestion[] }) {
 
   return (
     <>
-      <div class="row wrap" role="radiogroup" aria-label="Filter practice questions">
-        <button
-          type="button"
-          role="radio"
-          class="chip"
-          aria-checked={topic() === "all" ? "true" : "false"}
-          onClick={() => setTopic("all")}
-        >
-          All
-        </button>
-        <For each={topics()}>
-          {(option) => (
-            <button
-              type="button"
-              role="radio"
-              class="chip"
-              data-tone={TOPIC[option].tone}
-              aria-checked={topic() === option ? "true" : "false"}
-              onClick={() => setTopic(option)}
-            >
-              {TOPIC[option].label}
-            </button>
-          )}
-        </For>
-      </div>
+      <select
+        class="input topic-filter"
+        aria-label="Filter by topic"
+        value={topic()}
+        onChange={(event) => setTopic(event.currentTarget.value as Topic | "all")}
+      >
+        <option value="all">All topics</option>
+        <For each={topics()}>{(option) => <option value={option}>{TOPIC[option].label}</option>}</For>
+      </select>
       <ul class="list">
         <For each={shown()} keyed={(question) => question.id}>
           {(question) => (
@@ -77,12 +61,9 @@ function QuestionRow(props: { question: PracticeQuestion; open: boolean; onToggl
     <li class="list-row align-start">
       <div class="list-main practice-question">
         <p class="practice-prompt">{props.question.prompt}</p>
-        <div class="row wrap">
-          <Badge tone={TOPIC[props.question.topic].tone}>{TOPIC[props.question.topic].label}</Badge>
-          <Badge tone={DIFFICULTY[props.question.difficulty].tone}>
-            {DIFFICULTY[props.question.difficulty].label}
-          </Badge>
-        </div>
+        <p class="muted">
+          {TOPIC[props.question.topic].label} · {DIFFICULTY[props.question.difficulty].label}
+        </p>
         <Show when={props.open}>
           <AnswerRecorder />
         </Show>

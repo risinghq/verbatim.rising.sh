@@ -28,9 +28,8 @@ export function ModelPlayer(props: { note: Pick<AnnotationView, "model" | "autho
 export function ModelTakeActions(props: {
   note: AnnotationView;
   reload: () => void;
-  /** The note's own Edit and Delete buttons, which frame the recording buttons. */
+  /** The note's own Edit button, which leads the row. */
   edit: JSX.Element;
-  remove: JSX.Element;
 }) {
   const recorder = createRecorder(() => MAX_MODEL_TAKE_MS);
   const task = createTask();
@@ -71,7 +70,6 @@ export function ModelTakeActions(props: {
                 Remove audio
               </button>
             </Show>
-            {props.remove}
           </div>
         }
       >

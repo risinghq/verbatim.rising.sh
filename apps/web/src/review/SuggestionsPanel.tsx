@@ -2,104 +2,96 @@ import { createMemo, For, Show } from "solid-js";
 import type { Review, SuggestionView } from "@verbatim/contract";
 import { cancelRun, confirmSuggestion, dismissSuggestion, startRun } from "../data/scoring";
 import { createTask } from "../lib/data";
+import { count } from "../lib/format";
 import { RUN_STATUS, isRunActive } from "../lib/labels";
-import { Empty, ErrorText, MarkedLine } from "../ui";
+import { ErrorText, MarkedLine } from "../ui";
 
 type Analysis = NonNullable<Review["analysis"]>;
+type Run = Analysis["run"];
 
-/** The tutor's view of WhisperX runs. The student never sees a suggestion until the tutor confirms it. */
-export function SuggestionsPanel(props: {
+/**
+ * What WhisperX flagged, above the tutor's own notes while there is something to
+ * decide. The student never sees a suggestion until the tutor confirms it.
+ */
+export function SuggestedNotes(props: {
   review: Review;
   analysis: Analysis;
   onJump: (lineId: string) => void;
   reload: () => void;
 }) {
-  const task = createTask();
-  const run = () => props.analysis.run;
+  const cancelling = createTask();
   const activeRun = () => {
-    const latest = run();
-    return latest && isRunActive(latest.status) ? latest : null;
+    const { run } = props.analysis;
+    return run && isRunActive(run.status) ? run : null;
   };
   const lineText = createMemo(() => new Map(props.review.lines.map((line) => [line.id, line.text])));
 
   return (
-    <div class="stack">
-      <div class="panel stack-sm">
-        <Show
-          when={run()}
-          fallback={
-            <p>WhisperX listens to the recording and flags words the student may have mispronounced.</p>
-          }
-        >
-          {(latest) => (
-            <>
-              <p>
-                {RUN_STATUS[latest().status]}
-                {latest().status === "complete" &&
-                  ` Read ${latest().wordsRead ?? 0} words and flagged ${latest().suggestionsCreated ?? 0}.`}
-              </p>
-              <Show when={latest().status === "failed"}>
-                <ErrorText>{latest().error}</ErrorText>
-              </Show>
-            </>
-          )}
-        </Show>
-        <Show when={props.analysis.confirmedCount > 0 || props.analysis.dismissedCount > 0}>
-          <p class="muted">
-            {props.analysis.confirmedCount} confirmed, {props.analysis.dismissedCount} dismissed.
-          </p>
-        </Show>
-        <div class="row">
-          <Show
-            when={activeRun()}
-            fallback={
+    <>
+      <Show when={activeRun()}>
+        {(active) => (
+          <div class="notice stack-sm">
+            <div class="row">
+              <span class="grow">{RUN_STATUS[active().status]}</span>
               <button
                 type="button"
-                class="button primary"
-                disabled={task.busy() || props.review.audio === null}
-                onClick={() => void task.run(() => startRun(props.review.lesson.id), props.reload)}
-              >
-                {run() === null ? "Find likely slips" : "Run again"}
-              </button>
-            }
-          >
-            {(active) => (
-              <button
-                type="button"
-                class="button"
-                disabled={task.busy()}
-                onClick={() => void task.run(() => cancelRun(active().id), props.reload)}
+                class="button quiet small"
+                disabled={cancelling.busy()}
+                onClick={() => void cancelling.run(() => cancelRun(active().id), props.reload)}
               >
                 Cancel
               </button>
-            )}
-          </Show>
-          <Show when={props.review.audio === null}>
-            <span class="muted">This lesson has no recording.</span>
-          </Show>
-        </div>
-        <ErrorText>{task.error()}</ErrorText>
-      </div>
-      <Show when={props.analysis.suggestions.length === 0 && run()?.status === "complete"}>
-        <Empty title="Nothing left to review">
-          <p class="muted">Every flagged word has been confirmed or dismissed.</p>
-        </Empty>
+            </div>
+            <ErrorText>{cancelling.error()}</ErrorText>
+          </div>
+        )}
       </Show>
       <Show when={props.analysis.suggestions.length > 0}>
-        <ul class="list">
-          <For each={props.analysis.suggestions} keyed={(suggestion) => suggestion.id}>
-            {(suggestion) => (
-              <SuggestionRow
-                suggestion={suggestion()}
-                text={lineText().get(suggestion().lineId) ?? ""}
-                onJump={props.onJump}
-                reload={props.reload}
-              />
-            )}
-          </For>
-        </ul>
+        <section class="stack-sm" aria-labelledby="suggested-notes">
+          <h2 id="suggested-notes">Suggested notes</h2>
+          <ul class="list">
+            <For each={props.analysis.suggestions} keyed={(suggestion) => suggestion.id}>
+              {(suggestion) => (
+                <SuggestionRow
+                  suggestion={suggestion()}
+                  text={lineText().get(suggestion().lineId) ?? ""}
+                  onJump={props.onJump}
+                  reload={props.reload}
+                />
+              )}
+            </For>
+          </ul>
+        </section>
       </Show>
-    </div>
+    </>
+  );
+}
+
+/** Starts a run over the recording, and says how the last one ended. */
+export function FindSlips(props: { lessonId: string; run: Run; reload: () => void }) {
+  const starting = createTask();
+  const outcome = () => {
+    if (props.run?.status !== "complete") return null;
+    return `Listened to ${count(props.run.wordsRead ?? 0, "word")} and flagged ${props.run.suggestionsCreated ?? 0}.`;
+  };
+  return (
+    <Show when={!props.run || !isRunActive(props.run.status)}>
+      <div class="stack-sm">
+        <div class="row wrap">
+          <button
+            type="button"
+            class="button quiet small"
+            title="WhisperX listens to the recording and flags words that may be mispronounced"
+            disabled={starting.busy()}
+            onClick={() => void starting.run(() => startRun(props.lessonId), props.reload)}
+          >
+            {props.run ? "Find likely slips again" : "Find likely slips"}
+          </button>
+          <Show when={outcome()}>{(text) => <span class="muted">{text()}</span>}</Show>
+        </div>
+        <ErrorText>{starting.error() ?? (props.run?.status === "failed" ? props.run.error : null)}</ErrorText>
+      </div>
+    </Show>
   );
 }
 

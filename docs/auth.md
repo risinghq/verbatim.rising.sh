@@ -74,7 +74,9 @@ lesson is open there, and to `/` when it is not.
 | `leavePartner()`         | Ends the pairing for both people.         |
 | `deleteAccount(confirm)` | Deletes the account and ends the session. |
 
-`GET /api/me/export` downloads the user's data as a JSON attachment.
+The name and the partner are on `/settings`. The download and the deletion are
+on `/settings/data`. `GET /api/me/export` downloads the user's data as a JSON
+attachment.
 
 A name is trimmed, cannot be empty and holds at most 80 characters
 ([`users.ts`](../apps/web/src/server/users.ts)). It is the name the partner sees
@@ -127,8 +129,8 @@ page and its past lessons; it offers `/setup` to find a new one.
 ## Room notice
 
 Every lesson records, so starting one is the person's agreement. Until a person
-has seen the notice, the `/room` start screen says that Verbatim records and
-transcribes the lesson and that both people keep the recording. Entering the
+has seen the notice, `/room` and `/room/link` say that Verbatim transcribes each
+lesson and which lessons it also records for both people to keep. Entering the
 room and sending the notes bot both pass `acceptsNotice`. `agreeToRecording`
 ([`users.ts`](../apps/web/src/server/users.ts)) refuses with 409 a person whose
 `room_notice_at` is null unless that flag is set, and on the first start stores

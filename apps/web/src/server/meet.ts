@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { LessonStatus } from "@verbatim/contract";
 import type { Lesson } from "./access";
-import { callApp } from "./callLink";
+import { callApp } from "../lib/callLink";
 import { safeEqualText } from "./crypto";
 import type { Db } from "./db/client";
 import { lessons } from "./db/schema";

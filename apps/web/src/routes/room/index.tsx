@@ -1,16 +1,17 @@
 import { useNavigate } from "@solidjs/router";
 import { createMemo, createSignal, refresh, Show } from "solid-js";
-import { endRoom, enterRoom, openLinkedCall, startCall, startRoomRecording } from "../data/rooms";
-import { NoPartner } from "../components/NextStep";
-import { CopyRoomLink, GuestLink, ROOM_POLL_MS } from "../components/RoomLink";
-import { useAccount } from "../lib/account";
-import { saveLivePiece } from "../lib/api";
-import { createPoll, createRead, createTask } from "../lib/data";
-import { Board } from "../room/Board";
-import { type Call, createCall } from "../room/call";
-import { canShare, createCapture, NO_SHARING } from "../room/capture";
-import type { CallApp } from "../server/callLink";
-import { ErrorText, PageHeader, Ready } from "../ui";
+import { endRoom, enterRoom, openLinkedCall, startRoomRecording } from "../../data/rooms";
+import { NoPartner } from "../../components/NextStep";
+import { RecordingNotice } from "../../components/RecordingNotice";
+import { CopyRoomLink, GuestLink, ROOM_POLL_MS } from "../../components/RoomLink";
+import { useAccount } from "../../lib/account";
+import { saveLivePiece } from "../../lib/api";
+import type { CallApp } from "../../lib/callLink";
+import { createPoll, createRead, createTask } from "../../lib/data";
+import { Board } from "../../room/Board";
+import { type Call, createCall } from "../../room/call";
+import { canShare, createCapture, NO_SHARING } from "../../room/capture";
+import { ErrorText, PageHeader, Ready } from "../../ui";
 
 type Entry = { lessonId: string; authToken: string };
 type LinkedCall = { lessonId: string; url: string; app: CallApp };
@@ -65,42 +66,26 @@ function roomTitle(partner: { name: string } | null | undefined) {
   return partner ? `Lesson with ${partner.name}` : "Lesson room";
 }
 
-/** The ways into a lesson, with the recording notice for someone who has not agreed yet. */
+/** The way into the room, with the recording notice for someone who has not agreed yet. */
 function StartScreen(props: { onEntered: (entry: Entry) => void; checkCall: () => void }) {
   const { me, reload } = useAccount();
   const entering = createTask();
-  const starting = createTask();
-  const busy = () => entering.busy() || starting.busy();
-  // Every way in records the lesson, so any of them counts as agreeing to the notice.
-  const agrees = () => !me().seenRoomNotice;
   // The partner may open the room, or start a call elsewhere, while this screen waits.
   createPoll(
     () => {
       reload();
       props.checkCall();
     },
-    () => (busy() ? null : ROOM_POLL_MS),
+    () => (entering.busy() ? null : ROOM_POLL_MS),
   );
 
   const enter = () => {
-    const accepts = agrees();
+    const accepts = !me().seenRoomNotice;
     void entering.run(
       () => enterRoom(accepts),
       (joined) => {
         reload();
         props.onEntered(joined);
-      },
-    );
-  };
-  const start = (event: SubmitEvent) => {
-    event.preventDefault();
-    const url = String(new FormData(event.currentTarget as HTMLFormElement).get("call") ?? "");
-    const accepts = agrees();
-    void starting.run(
-      () => startCall(url, accepts),
-      () => {
-        reload();
-        props.checkCall();
       },
     );
   };
@@ -114,54 +99,18 @@ function StartScreen(props: { onEntered: (entry: Entry) => void; checkCall: () =
         <Show when={me().roomOpen}>
           <p>Your lesson is open in the room.</p>
         </Show>
-        <Show when={agrees()}>
-          <h2>This lesson is recorded</h2>
-          <p>
-            Verbatim transcribes the lesson, so you can see who said each line. In this room it also records
-            the lesson, and you and your partner both keep the recording. From Google Meet and Zoom it keeps
-            only the words.
-          </p>
-          <p>
-            {me().roomOpen ? "Joining" : "Starting the lesson either way"} means you agree to be recorded. You
-            see this once. <a href="/privacy">How recordings are kept</a>
-          </p>
-        </Show>
+        <RecordingNotice action={me().roomOpen ? "Joining" : "Entering"} />
         <div class="row">
-          <button type="button" class="button primary" disabled={busy()} onClick={enter}>
+          <button type="button" class="button primary" disabled={entering.busy()} onClick={enter}>
             {me().roomOpen ? "Join the lesson" : "Enter the room"}
           </button>
         </div>
         <ErrorText>{entering.error()}</ErrorText>
       </section>
       <Show when={!me().roomOpen}>
-        <form class="panel stack" onSubmit={start}>
-          <label class="field">
-            Or hold the lesson in Google Meet or Zoom
-            <input
-              class="input"
-              type="url"
-              name="call"
-              required
-              autocomplete="off"
-              enterkeyhint="go"
-              placeholder="Paste the link of the call"
-            />
-          </label>
-          <p class="muted">
-            In Meet, a notes bot named “Verbatim notes” asks to join. Let it in. In Zoom there is no bot: the
-            tutor shares the call's audio from this page, in Chrome or Edge on a computer.
-          </p>
-          <p class="muted">
-            To read along while you talk, turn on the captions of Meet or Zoom. Each person turns on their
-            own.
-          </p>
-          <div class="row">
-            <button type="submit" class="button" disabled={busy()}>
-              Start with this link
-            </button>
-          </div>
-          <ErrorText>{starting.error()}</ErrorText>
-        </form>
+        <p>
+          <a href="/room/link">Use Google Meet or Zoom instead</a>
+        </p>
       </Show>
     </>
   );

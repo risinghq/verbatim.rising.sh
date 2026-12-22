@@ -7,9 +7,10 @@ can also hold the lesson in Google Meet, where a notes bot listens, or in Zoom,
 where the tutor's browser does (see
 [Lessons in Google Meet or Zoom](#lessons-in-google-meet-or-zoom)).
 
-`/room` opens on a start screen with both ways in: "Enter the room" and a field
-for a Meet or Zoom link. A pair has one open call at a time. When the pair's
-open lesson is in Meet or Zoom, both people land on its board instead.
+`/room` opens on a start screen with one button, "Enter the room". A link under
+it leads to `/room/link`, which takes a Meet or Zoom link. A pair has one open
+call at a time. When the pair's open lesson is in Meet or Zoom, both people land
+on its board instead.
 
 `/room` is the same address for every lesson, so the tutor can send it once.
 "Copy room link" copies it. A signed-out student who opens it signs in with
@@ -175,9 +176,9 @@ live lines when the room ends and moves the segment with them.
 ## Lessons in Google Meet or Zoom
 
 `startCall` in [`meet.ts`](../apps/web/src/server/meet.ts) takes a link that
-[`callLink.ts`](../apps/web/src/server/callLink.ts) knows: a Meet link of the
-form `https://meet.google.com/abc-defg-hij`, or a Zoom meeting or personal link.
-It refuses with 409 while a video room is open. Otherwise it starts a lesson, or
+[`callLink.ts`](../apps/web/src/lib/callLink.ts) knows: a Meet link of the form
+`https://meet.google.com/abc-defg-hij`, or a Zoom meeting or personal link. It
+refuses with 409 while a video room is open. Otherwise it starts a lesson, or
 reuses the pair's lesson already open in a call so starting again is safe, and
 stores the link in `lessons.meet_url`. The live lines are the whole transcript
 of such a lesson, so `endLinkedLesson` marks it `ready` at once.

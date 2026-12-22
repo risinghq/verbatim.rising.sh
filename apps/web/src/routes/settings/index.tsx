@@ -1,10 +1,9 @@
 import { createSignal, Show } from "solid-js";
 import { MAX_NAME_LENGTH } from "@verbatim/contract";
-import { deleteAccount, leavePartner, rename } from "../data/account";
-import { useAccount } from "../lib/account";
-import { EXPORT_URL } from "../lib/api";
-import { createTask } from "../lib/data";
-import { Avatar, ErrorText, PageHeader } from "../ui";
+import { leavePartner, rename } from "../../data/account";
+import { useAccount } from "../../lib/account";
+import { createTask } from "../../lib/data";
+import { Avatar, ErrorText, PageHeader } from "../../ui";
 
 export default function SettingsPage() {
   return (
@@ -13,8 +12,9 @@ export default function SettingsPage() {
       <div class="stack-lg">
         <Profile />
         <Partner />
-        <YourData />
-        <DeleteAccount />
+        <p>
+          <a href="/settings/data">Download your data or delete your account</a>
+        </p>
       </div>
     </>
   );
@@ -136,70 +136,6 @@ function Partner() {
           </>
         )}
       </Show>
-    </section>
-  );
-}
-
-function YourData() {
-  return (
-    <section class="panel stack-sm">
-      <h2>Your data</h2>
-      <p class="muted">
-        One JSON file with your lessons, their agendas, transcripts and notes, your review cards and your
-        takes. Recordings stay on the site to play.
-      </p>
-      <div>
-        <a href={EXPORT_URL} class="button" download>
-          Download your data
-        </a>
-      </div>
-    </section>
-  );
-}
-
-function DeleteAccount() {
-  const { me } = useAccount();
-  const [typed, setTyped] = createSignal("");
-  const deleting = createTask();
-  const matches = () => typed().trim().toLowerCase() === me().email;
-
-  const submit = (event: SubmitEvent) => {
-    event.preventDefault();
-    void deleting.run(
-      () => deleteAccount(typed()),
-      () => location.assign("/"),
-    );
-  };
-
-  return (
-    <section class="panel stack-sm danger-zone">
-      <h2>Delete account</h2>
-      <p class="muted">
-        This deletes your account now and cannot be undone. Your review cards, retries, practice takes and
-        model recordings go with it.
-        {me().partner || me().hasLessons
-          ? ` Lessons you had with a partner stay with them, with your name shown as “Former ${me().role ?? "member"}”. Download your data first if you want a copy.`
-          : ""}
-      </p>
-      <form class="stack-sm" onSubmit={submit}>
-        <label class="field">
-          <span>Type {me().email} to confirm</span>
-          <input
-            class="input"
-            type="email"
-            value={typed()}
-            autocomplete="off"
-            spellcheck="false"
-            onInput={(event) => setTyped(event.currentTarget.value)}
-          />
-        </label>
-        <ErrorText>{deleting.error()}</ErrorText>
-        <div class="row">
-          <button type="submit" class="button danger" disabled={deleting.busy() || !matches()}>
-            Delete my account
-          </button>
-        </div>
-      </form>
     </section>
   );
 }

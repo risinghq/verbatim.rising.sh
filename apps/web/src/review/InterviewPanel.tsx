@@ -18,7 +18,7 @@ import {
 } from "../data/interview";
 import { createRead, createTask } from "../lib/data";
 import { DIMENSION, RATING, TOPIC } from "../lib/labels";
-import { Badge, Empty, ErrorText, Ready } from "../ui";
+import { Badge, ErrorText, Ready } from "../ui";
 
 /** A stretch of lines the tutor selected, waiting for a question. */
 export type Span = { startLineId: string; endLineId: string };
@@ -66,15 +66,6 @@ function Answers(props: PanelProps & { questions: Question[] }) {
             reload={props.reload}
           />
         )}
-      </Show>
-      <Show when={segments().length === 0 && !props.span}>
-        <Empty title="No answers tagged">
-          <p class="muted">
-            {props.isTutor
-              ? "Select across two or more lines in the transcript to tag an answer with its interview question."
-              : "Your tutor has not tagged any interview answers in this lesson."}
-          </p>
-        </Empty>
       </Show>
       <For each={segments()} keyed={(segment) => segment.id}>
         {(segment) => (

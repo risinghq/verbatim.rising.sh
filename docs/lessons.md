@@ -3,10 +3,11 @@
 `/` lists the pair's lessons
 ([`routes/index.tsx`](../apps/web/src/routes/index.tsx)). Planned lessons come
 first under **Up next**, oldest first, then past lessons, newest first. Each row
-shows the title or the date, the start time, the recording's length or "no
-audio", the agenda's topics and reading titles, how many notes it carries, and a
-status badge. Opening a lesson goes to `/lessons/<id>`
-([`routes/lessons/[id].tsx`](../apps/web/src/routes/lessons/[id].tsx)).
+shows the title or the date, the start time, the recording's length, how many
+notes it carries and, on one line, the agenda's topics and reading titles. A
+past lesson that is not `ready` carries a status badge. Opening a lesson goes to
+`/lessons/<id>`
+([`routes/lessons/[id]/index.tsx`](../apps/web/src/routes/lessons/[id]/index.tsx)).
 
 Lesson status is one of `planned`, `recording`, `processing`, `ready` and
 `incomplete`. See [rooms.md](rooms.md) for how a lesson reaches each.
@@ -20,7 +21,10 @@ The server functions named below are in
 **Plan a lesson** on `/` calls `planLesson` and opens the new plan. A plan holds
 a title and an agenda, and no recording. The next room the pair opens records
 into their oldest plan, so the transcript lands next to its agenda
-([rooms.md](rooms.md#how-it-works)).
+([rooms.md](rooms.md#how-it-works)). Once the lesson is held, its plan is at
+`/lessons/<id>/plan`
+([`plan.tsx`](../apps/web/src/routes/lessons/[id]/plan.tsx)), linked from the
+lesson's header.
 
 - **Title.** Either person renames a lesson, planned or past, with
   `renameLesson`. A title is at most 120 characters. A blank title clears it,
@@ -35,7 +39,8 @@ into their oldest plan, so the transcript lands next to its agenda
   The tutor can also add a question from their bank with `addBankQuestion`. The
   picker ([`AddFrom.tsx`](../apps/web/src/components/AddFrom.tsx)) leaves out
   the questions already on the agenda.
-- **Practice takes.** Either person records takes on an item at home
+- **Practice takes.** The student records takes on an item at home, and both
+  people can play them. The latest take shows and the earlier ones are folded
   ([`practice.ts`](../apps/web/src/server/practice.ts),
   [`Takes.tsx`](../apps/web/src/review/Takes.tsx)). A topic take is free speech
   and is not scored. A reading is split by `readingParts` in
@@ -70,21 +75,25 @@ the lesson at that line with `?line=<id>`.
 ## The review screen
 
 The transcript fills the main pane, grouped by speaker. The title above it is
-editable. The side pane holds these tabs: **Questions** when the pair worked
-through questions in the room ([Session board](rooms.md#session-board)), with
-each turn and the notes on its lines, **Notes**, **Plan** (the agenda),
-**Reading** when the agenda has a reading ([Reading review](#reading-review)),
-**Interview** ([interview.md](interview.md)) and, once the lesson has been
-analysed, **Suggestions** ([scoring.md](scoring.md)). A tab label carries its
-count when there is something to count. The pane opens on Questions when there
-are any, and on Notes otherwise or when the page was opened at a line with
-`?line=`.
+editable. The side pane has at most three tabs, and a tab label carries its
+count:
+
+- **Notes**, always. The tutor also finds the drafts of an analysis here, under
+  **Suggested notes** ([scoring.md](scoring.md#reviewing-drafts)).
+- **Answers**, when the lesson has any: each question the pair worked through in
+  the room ([Session board](rooms.md#session-board)) with the notes on its
+  lines, and each tagged answer ([interview.md](interview.md)).
+- **Reading**, when the agenda has a reading
+  ([Reading review](#reading-review)).
+
+The pane opens on Answers when the pair worked through questions, and on Notes
+otherwise or when the page was opened at a line with `?line=`.
 
 A screen up to 64rem wide shows one pane at a time. **Transcript** is then the
 first tab, and the page opens on it where a wide screen would open on Notes. The
-tabs stay at the top while the page scrolls. Going to a line from a note or a
-question shows the transcript at that line, and the Transcript tab returns to
-where the reader left it.
+tabs and the player stay at the top while the page scrolls. Going to a line from
+a note or a question shows the transcript at that line, and the Transcript tab
+returns to where the reader left it.
 
 | Action                          | Result                                              |
 | ------------------------------- | --------------------------------------------------- |
@@ -158,8 +167,8 @@ A note has one of six types, each with its own highlight colour:
   `PUT /api/annotations/:id/model?durationMs=` takes the audio as the body, at
   most 3 MB, and `GET` on the same path plays it. `removeModelTake` deletes it.
 - Both people see both people's notes. Only a note's author can edit or delete
-  it. Deleting a note deletes its card, retries, model recording and their
-  audio.
+  it, and **Delete** is in the edit form. Deleting a note deletes its card,
+  retries, model recording and their audio.
 - Every note creates one review card for the student. See
   [study-loop.md](study-loop.md).
 - A note's `source` is `tutor` for typed notes and `auto` for a suggestion the
@@ -184,8 +193,9 @@ colours, so a red circle means the same thing as a red note.
   stroke's author can remove it.
 - Both people see both people's strokes. The other person sees a new stroke the
   next time their review loads.
-- In Draw mode the page does not scroll under the pen. Turn Draw off to scroll
-  or select words for a note.
+- The colours, **Erase** and **Undo** show only while drawing. The page does not
+  scroll under the pen then. **Done** returns to scrolling and to selecting
+  words for a note.
 
 ## Playback
 
@@ -208,9 +218,9 @@ requests.
   the file, with a 3 second timeout.
 - **Whole recording.** The bar above the transcript
   ([`PlayerBar.tsx`](../apps/web/src/review/PlayerBar.tsx)) plays the recording
-  on without stopping, from the playhead or from the current line. It seeks,
-  plays at 0.75×, 1× or 1.25×, and with **Follow** checked moves the current
-  line to the one being spoken. The speed applies to clips as well.
+  on without stopping. It seeks, plays at 0.75×, 1× or 1.25×, and moves the
+  current line to the one being spoken. Moving to another line stops that, and a
+  **Follow** button then brings it back. The speed applies to clips as well.
 - **Lines outside the recording.** If audio started late, the time button of an
   earlier line is disabled and reads "No audio for this line" on hover, instead
   of playing whatever is at second zero.

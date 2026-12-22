@@ -74,62 +74,62 @@ export function AnkiPanel(props: { deck: CardDeck }) {
       }
     >
       <section class="panel stack-sm">
-        <h2>Export to Anki</h2>
-        <p class="muted">
-          Download {count(cards().length, "flashcard")} as an Anki package (<code>.apkg</code>). Each card
-          keeps a stable ID, so re-importing updates existing cards in Anki without duplicating them.
+        <p>
+          Download {count(cards().length, "card")} as a file for Anki. Importing a newer file later updates
+          the same cards.
         </p>
-
-        <label class="field">
-          <span>Deck name</span>
-          <input
-            class="input anki-input"
-            value={typedName()}
-            maxlength={120}
-            placeholder={DEFAULT_ANKI_DECK}
-            onInput={(event) => {
-              setTypedName(event.currentTarget.value);
-              saveDeckName(event.currentTarget.value);
-            }}
-          />
-        </label>
-
-        <div class="stack-sm">
-          <label class="check">
-            <input
-              type="checkbox"
-              checked={groupByLesson()}
-              onChange={(event) => setGroupByLesson(event.currentTarget.checked)}
-            />
-            <span>Group into subdecks by lesson (e.g. {deckName()}::2026-12-15)</span>
-          </label>
-          <label class="check">
-            <input
-              type="checkbox"
-              checked={includeAudio()}
-              onChange={(event) => setIncludeAudio(event.currentTarget.checked)}
-            />
-            <span>Include tutor model audio ({count(modelAudioCount(), "recording")} available)</span>
-          </label>
-          <label class="check">
-            <input
-              type="checkbox"
-              checked={preserveSchedule()}
-              onChange={(event) => setPreserveSchedule(event.currentTarget.checked)}
-            />
-            <span>Carry over current SM-2 intervals and ease factors</span>
-          </label>
-          <Show when={preserveSchedule()}>
-            <p class="muted small-print">
-              Tick “Import any learning progress” when you import the file. Intervals carry over only the
-              first time a card is imported. After that, Anki keeps its own schedule.
-            </p>
-          </Show>
-        </div>
+        <details>
+          <summary>Options</summary>
+          <div class="stack-sm anki-options">
+            <label class="field">
+              <span>Deck name</span>
+              <input
+                class="input anki-input"
+                value={typedName()}
+                maxlength={120}
+                placeholder={DEFAULT_ANKI_DECK}
+                onInput={(event) => {
+                  setTypedName(event.currentTarget.value);
+                  saveDeckName(event.currentTarget.value);
+                }}
+              />
+            </label>
+            <label class="check">
+              <input
+                type="checkbox"
+                checked={groupByLesson()}
+                onChange={(event) => setGroupByLesson(event.currentTarget.checked)}
+              />
+              <span>One subdeck for each lesson</span>
+            </label>
+            <label class="check">
+              <input
+                type="checkbox"
+                checked={includeAudio()}
+                onChange={(event) => setIncludeAudio(event.currentTarget.checked)}
+              />
+              <span>Include the tutor's recordings ({modelAudioCount()})</span>
+            </label>
+            <label class="check">
+              <input
+                type="checkbox"
+                checked={preserveSchedule()}
+                onChange={(event) => setPreserveSchedule(event.currentTarget.checked)}
+              />
+              <span>Keep each card's schedule</span>
+            </label>
+            <Show when={preserveSchedule()}>
+              <p class="muted small-print">
+                In Anki, tick “Import any learning progress” when you import the file. A card brings its
+                schedule only the first time. After that, Anki keeps its own.
+              </p>
+            </Show>
+          </div>
+        </details>
 
         <div class="row wrap">
           <button type="button" class="button primary" disabled={busy()} onClick={() => void downloadApkg()}>
-            {busy() ? "Building .apkg…" : "Download .apkg"}
+            {busy() ? "Preparing…" : "Download for Anki"}
           </button>
         </div>
         <Show when={status()}>{(text) => <p class="muted small-print">{text()}</p>}</Show>

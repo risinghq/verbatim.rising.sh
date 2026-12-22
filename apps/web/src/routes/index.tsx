@@ -93,7 +93,9 @@ function LessonsBody(props: { lessons: Read<LessonSummary[]>; planning: Task; on
               <Show when={planned().length > 0}>
                 <section class="stack-sm">
                   <h2>Up next</h2>
-                  <p class="muted">The next lesson room records into the first plan.</p>
+                  <Show when={planned().length > 1}>
+                    <p class="muted">Your next lesson records into the first plan.</p>
+                  </Show>
                   <LessonList lessons={planned()} />
                 </section>
               </Show>
@@ -137,22 +139,28 @@ function LessonRow(props: { lesson: LessonSummary }) {
   const planned = () => props.lesson.status === "planned";
   const date = () => formatDate(props.lesson.startedAt);
   const details = () => {
-    const { title, startedAt, audioDurationMs, hasAudio, annotationCount } = props.lesson;
+    const { title, startedAt, audioDurationMs, annotationCount } = props.lesson;
     const when = planned() ? `Planned ${date()}` : `${title ? `${date()} · ` : ""}${formatTime(startedAt)}`;
     const length = formatLength(audioDurationMs);
     const notes = annotationCount > 0 && count(annotationCount, "note");
-    return [when, length, !planned() && !hasAudio && "no audio", notes].filter(Boolean).join(" · ");
+    return [when, length, notes].filter(Boolean).join(" · ");
   };
+  // The headings already tell plans from past lessons, so only an unfinished lesson says how it stands.
+  const unfinished = () => !planned() && props.lesson.status !== "ready";
   return (
     <a href={`/lessons/${props.lesson.id}`} class="list-row">
       <span class="list-main">
         <strong>{props.lesson.title ?? (planned() ? "Next lesson" : date())}</strong>
         <span class="muted">{details()}</span>
         <Show when={props.lesson.agenda.length > 0}>
-          <span class="muted">{props.lesson.agenda.join(" · ")}</span>
+          <span class="muted one-line">{props.lesson.agenda.join(" · ")}</span>
         </Show>
       </span>
-      <Badge tone={LESSON_STATUS[props.lesson.status].tone}>{LESSON_STATUS[props.lesson.status].label}</Badge>
+      <Show when={unfinished()}>
+        <Badge tone={LESSON_STATUS[props.lesson.status].tone}>
+          {LESSON_STATUS[props.lesson.status].label}
+        </Badge>
+      </Show>
     </a>
   );
 }

@@ -33,6 +33,8 @@ export function Ink(props: {
   ink: InkStrokeView[];
   editable: boolean;
   reload: () => void;
+  /** Shares the row of the Draw button until drawing starts. */
+  aside?: JSX.Element;
   children: JSX.Element;
 }) {
   const [mode, setMode] = createSignal<Mode>("off");
@@ -119,58 +121,66 @@ export function Ink(props: {
 
   return (
     <div class="stack-sm">
-      <Show when={editable()}>
+      <Show
+        when={mode() !== "off"}
+        fallback={
+          <div class="row align-start">
+            <div class="grow stack-sm">{props.aside}</div>
+            <Show when={editable()}>
+              <button type="button" class="chip" onClick={() => setMode("draw")}>
+                Draw
+              </button>
+            </Show>
+          </div>
+        }
+      >
         <div class="ink-tools row wrap" role="toolbar" aria-label="Draw on the transcript">
-          <button
-            type="button"
-            class="chip"
-            aria-pressed={mode() === "draw" ? "true" : "false"}
-            onClick={() => setMode((current) => (current === "draw" ? "off" : "draw"))}
-          >
-            Draw
+          <button type="button" class="button small" onClick={() => setMode("off")}>
+            Done
           </button>
-          <button
-            type="button"
-            class="chip"
-            aria-pressed={mode() === "erase" ? "true" : "false"}
-            disabled={own().length === 0}
-            onClick={() => setMode((current) => (current === "erase" ? "off" : "erase"))}
-          >
-            Erase
-          </button>
-          <button
-            type="button"
-            class="chip"
-            disabled={own().length === 0}
-            onClick={() => {
-              const last = own().at(-1);
-              if (last) void erase(last.id);
-            }}
-          >
-            Undo
-          </button>
-          <Show when={mode() === "draw"}>
-            <div class="row wrap" role="radiogroup" aria-label="Ink colour">
-              <For each={ANNOTATION_TYPES}>
-                {(option) => (
-                  <button
-                    type="button"
-                    role="radio"
-                    class="chip"
-                    data-tone={NOTE_TYPES[option].tone}
-                    aria-checked={type() === option ? "true" : "false"}
-                    title={NOTE_TYPES[option].hint}
-                    onClick={() => setType(option)}
-                  >
-                    {NOTE_TYPES[option].label}
-                  </button>
-                )}
-              </For>
-            </div>
+          <Show when={own().length > 0}>
+            <button
+              type="button"
+              class="chip"
+              aria-pressed={mode() === "erase" ? "true" : "false"}
+              onClick={() => setMode((current) => (current === "erase" ? "draw" : "erase"))}
+            >
+              Erase
+            </button>
+            <button
+              type="button"
+              class="chip"
+              onClick={() => {
+                const last = own().at(-1);
+                if (last) void erase(last.id);
+              }}
+            >
+              Undo
+            </button>
           </Show>
+          <div class="row wrap" role="radiogroup" aria-label="Ink colour">
+            <For each={ANNOTATION_TYPES}>
+              {(option) => (
+                <button
+                  type="button"
+                  role="radio"
+                  class="chip"
+                  data-tone={NOTE_TYPES[option].tone}
+                  aria-checked={mode() === "draw" && type() === option ? "true" : "false"}
+                  title={NOTE_TYPES[option].hint}
+                  onClick={() => {
+                    setType(option);
+                    setMode("draw");
+                  }}
+                >
+                  {NOTE_TYPES[option].label}
+                </button>
+              )}
+            </For>
+          </div>
         </div>
-        <ErrorText>{error()}</ErrorText>
       </Show>
+      <ErrorText>{error()}</ErrorText>
       <div class="ink-surface" ref={setSurface} data-ink={mode()}>
         {props.children}
         <svg

@@ -215,7 +215,6 @@ export type LessonSummary = {
   startedAt: number;
   endedAt: number | null;
   status: LessonStatus;
-  hasAudio: boolean;
   audioDurationMs: number | null;
   annotationCount: number;
   partnerName: string | null;
@@ -527,17 +526,11 @@ export type CardDeck = {
 export type LessonTrend = {
   id: string;
   startedAt: number;
-  status: LessonStatus;
-  spanMs: number;
-  lineCount: number;
-  totalWords: number;
   studentWords: number;
   /** The share of the student's words in English lines, 0 to 1. Null with no telling line. */
   studentEnglishShare: number | null;
   wordsPerMinute: number | null;
   annotationCount: number;
-  annotationsByType: Partial<Record<AnnotationType, number>>;
-  fillerCount: number;
   fillerPer100Words: number | null;
 };
 
@@ -562,17 +555,8 @@ export type RecurringTerm = {
 };
 
 export type Trends = {
-  student: { id: string; name: string } | null;
-  viewerRole: Role | null;
   lessons: LessonTrend[];
   recurring: RecurringTerm[];
-  totals: {
-    lessonCount: number;
-    lessonsWithTranscript: number;
-    annotationCount: number;
-    totalWords: number;
-    fillerCount: number;
-  };
 };
 
 export const SEARCH_KINDS = ["title", "agenda", "line", "note"] as const;

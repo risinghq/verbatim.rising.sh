@@ -1,6 +1,5 @@
 import type {
   AnnotationType,
-  CardStage,
   Difficulty,
   LessonStatus,
   RubricDimension,
@@ -99,12 +98,6 @@ export const RUN_STATUS: Record<RunStatus, string> = {
 
 export const isRunActive = (status: RunStatus) =>
   status === "queued" || status === "transcribing" || status === "scoring";
-
-export const CARD_STAGE: Record<CardStage, Label> = {
-  new: { label: "New", tone: "blue" },
-  learning: { label: "Learning", tone: "yellow" },
-  mature: { label: "Mature", tone: "green" },
-};
 
 export const CARD_PROMPTS: Record<AnnotationType, string> = {
   pronunciation: "Say the highlighted words cleanly.",
