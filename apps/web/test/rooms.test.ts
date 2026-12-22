@@ -18,6 +18,7 @@ import {
 } from "../src/data/rooms";
 import type { Job } from "../src/server/jobs";
 import {
+  CLUSTER_MS,
   callWith,
   type Client,
   heard,
@@ -40,14 +41,18 @@ const RECORDED_MS = 9000;
  * RealtimeKit's REST API and its recording storage for one meeting, in the
  * shapes the live API returns. The tutor is in the room before the recording
  * starts; the student joins studentJoinsAfterMs later, and guests after 5
- * seconds. Every track plays for 5 seconds, and the recording stops stopsAfterMs
- * in.
+ * seconds. The recording stops stopsAfterMs in. The tutor's track covers all of
+ * it unless tutorPlaysMs is shorter; every other track plays for 5 seconds.
  */
 function fakeRealtimeKit(
   tutor: Client,
   student: Client,
   studentJoinsAfterMs: number,
-  { guests = [], stopsAfterMs = 8000 }: { guests?: { id: string }[]; stopsAfterMs?: number } = {},
+  {
+    guests = [],
+    stopsAfterMs = 8000,
+    tutorPlaysMs = stopsAfterMs,
+  }: { guests?: { id: string }[]; stopsAfterMs?: number; tutorPlaysMs?: number } = {},
 ) {
   const recordedAt = Date.parse("2026-12-01T15:00:00Z") + RECORDED_MS;
   const at = (ms: number) => new Date(recordedAt + ms).toISOString();
@@ -101,6 +106,9 @@ function fakeRealtimeKit(
   };
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input);
+    if (url === FILES + fileOf("peer-1")) {
+      return new Response(webm(Math.ceil(tutorPlaysMs / CLUSTER_MS) + 1));
+    }
     if (url.startsWith(FILES)) return new Response(webm(2));
     const path = url.replace(/^.*\/realtime\/kit\/[^/]+\//, "");
     const data = routes[`${init?.method ?? "GET"} ${path}`];
@@ -233,6 +241,19 @@ describe("lesson rooms", () => {
     // Five seconds of track that ended 12 seconds in began 7 seconds in.
     expect(pieces).toMatchObject([
       { speakerId: tutor.id, offsetMs: 9000 },
+      { speakerId: student.id, offsetMs: 16_000 },
+    ]);
+  });
+
+  it("times a track that begins late from its end, even for someone already in the room", async () => {
+    const { tutor, student } = await pair();
+    fakeRealtimeKit(tutor, student, 3000, { stopsAfterMs: 12_000, tutorPlaysMs: 10_000 });
+    const { lessonId } = await tutor.run(enterRoom, true);
+    await tutor.run(startRoomRecording, lessonId);
+
+    const pieces = await endAndCollect(tutor, lessonId);
+    expect(pieces).toMatchObject([
+      { speakerId: tutor.id, offsetMs: 11_000 },
       { speakerId: student.id, offsetMs: 16_000 },
     ]);
   });
@@ -723,7 +744,7 @@ describe("guests by link", () => {
     expect(lines.map((line) => [line.text, line.speakerLabel, line.startMs])).toEqual([
       ["Hello.", "Gala Guest", 9000],
       ["Tutor.", "Tina Tutor", 9500],
-      ["Student.", "Sam Student", 9500],
+      ["Student.", "Sam Student", 12_500],
       ["Guest.", "Gala Guest", 14_500],
     ]);
   });

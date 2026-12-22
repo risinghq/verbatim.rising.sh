@@ -48,11 +48,11 @@ only after one.
    `collectTracks` retries until the recording is `UPLOADED`. It copies each
    audio track to R2 at `lessons/{id}/tracks/{file}` and writes a
    `lesson_tracks` row with the speaker and the track's offset, counted from
-   `lessons.started_at`. The track of someone already in the room starts with
-   the recording. The track of someone who joins later starts some seconds after
-   they do, and RealtimeKit does not say when. It ends when they leave or the
-   recording stops, so its start is that moment less the track's length
-   ([`webm.ts`](../apps/web/src/server/webm.ts)).
+   `lessons.started_at`. A track can start seconds after the recording does and
+   after its speaker joins, and RealtimeKit does not say when. It ends when they
+   leave or the recording stops, so its start is that moment less the track's
+   length ([`webm.ts`](../apps/web/src/server/webm.ts)), and never before the
+   recording's start or the join.
 5. **Transcribing.** `queuePieces` in
    [`transcribe.ts`](../apps/web/src/server/transcribe.ts) cuts each track at
    WebM clusters and queues one `transcribe-piece` job per piece. Neighbouring

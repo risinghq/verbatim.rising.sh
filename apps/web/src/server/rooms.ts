@@ -158,20 +158,21 @@ export async function collectMix(
 }
 
 /**
- * How long after the recording's start a track begins. Someone already in the
- * room is recorded from the start. The track of someone who joins later begins
- * some seconds after they do, and nothing reports when. It ends when they leave
- * or the recording stops, so its length gives its start.
+ * How long after the recording's start a track begins. It can begin seconds
+ * after both that start and the person's join, even for someone already in the
+ * room, and nothing reports when. It ends when they leave or the recording
+ * stops, so its length gives its start.
  */
 function trackStartMs(
   recording: { startedAt: number; stoppedAt: number },
   peer: rtk.PeerTimes | undefined,
   lengthMs: number | null,
 ): number {
-  if (!peer || !(peer.joinedAt > recording.startedAt)) return 0;
+  if (!peer) return 0;
+  const earliest = Math.max(recording.startedAt, peer.joinedAt);
   const endedAt = Math.min(recording.stoppedAt, peer.leftAt ?? Infinity);
-  const startedAt = lengthMs === null || Number.isNaN(endedAt) ? peer.joinedAt : endedAt - lengthMs;
-  return Math.max(peer.joinedAt, startedAt) - recording.startedAt;
+  const startedAt = lengthMs === null || Number.isNaN(endedAt) ? earliest : endedAt - lengthMs;
+  return Math.max(earliest, startedAt) - recording.startedAt;
 }
 
 /**
