@@ -78,6 +78,7 @@ export async function getTrends(db: Db, user: User): Promise<Trends | null> {
         lessonId: lines.lessonId,
         text: lines.text,
         speakerId: lines.speakerId,
+        startMs: lines.startMs,
         endMs: lines.endMs,
       })
       .from(lines)
@@ -126,37 +127,32 @@ export async function getTrends(db: Db, user: User): Promise<Trends | null> {
   }
 
   const lessonTrends = lessonRows.map((lesson): LessonTrend => {
-    const own = lineRows.filter((line) => line.lessonId === lesson.id);
+    const spoken = lineRows.filter(
+      (line) => line.lessonId === lesson.id && line.speakerId === lesson.studentId,
+    );
+    const spokenIds = new Set(spoken.map((line) => line.id));
     const notes = annotationRows.filter((annotation) => annotation.lessonId === lesson.id);
-    let totalWords = 0;
-    let studentWords = 0;
-    let studentTold = 0;
-    let studentEnglish = 0;
-    let lastEndMs = 0;
-    for (const line of own) {
+    const fillers = notes.filter((note) => note.type === "filler" && spokenIds.has(note.lineId)).length;
+    let words = 0;
+    let speakingMs = 0;
+    let wordsWithLanguage = 0;
+    let englishWords = 0;
+    for (const line of spoken) {
       const count = wordCount(line.text);
-      totalWords += count;
-      if (line.speakerId === lesson.studentId) {
-        studentWords += count;
-        const language = lineLanguage(line.text);
-        if (language !== null) studentTold += count;
-        if (language === "en") studentEnglish += count;
-      }
-      lastEndMs = Math.max(lastEndMs, line.endMs);
+      const language = lineLanguage(line.text);
+      words += count;
+      speakingMs += line.endMs - line.startMs;
+      if (language !== null) wordsWithLanguage += count;
+      if (language === "en") englishWords += count;
     }
-    // The span runs to the last line, so dead air after the talk does not drag the pace down.
-    const spanMs =
-      lastEndMs > 0 ? lastEndMs : lesson.endedAt === null ? 0 : lesson.endedAt - lesson.startedAt;
-    const fillerCount = notes.filter((note) => note.type === "filler").length;
     return {
       id: lesson.id,
       startedAt: lesson.startedAt,
-      studentWords,
-      studentEnglishShare: studentTold > 0 ? studentEnglish / studentTold : null,
-      wordsPerMinute: spanMs > 0 && totalWords > 0 ? (totalWords / spanMs) * 60_000 : null,
+      studentWords: words,
+      studentEnglishShare: wordsWithLanguage > 0 ? englishWords / wordsWithLanguage : null,
+      studentWordsPerMinute: speakingMs > 0 ? (words / speakingMs) * 60_000 : null,
       annotationCount: notes.length,
-      // Per 100 words: a slow lesson should not make the habit look better.
-      fillerPer100Words: totalWords > 0 ? (fillerCount / totalWords) * 100 : null,
+      studentFillersPer100Words: words > 0 ? (fillers / words) * 100 : null,
     };
   });
 

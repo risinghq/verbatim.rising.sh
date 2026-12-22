@@ -71,10 +71,12 @@ function LessonTable(props: { lessons: LessonTrend[] }) {
                       : `${Math.round(lesson.studentEnglishShare * 100)}%`}
                   </td>
                   <td class="num">
-                    {lesson.wordsPerMinute === null ? "–" : Math.round(lesson.wordsPerMinute)}
+                    {lesson.studentWordsPerMinute === null ? "–" : Math.round(lesson.studentWordsPerMinute)}
                   </td>
                   <td class="num">
-                    {lesson.fillerPer100Words === null ? "–" : lesson.fillerPer100Words.toFixed(1)}
+                    {lesson.studentFillersPer100Words === null
+                      ? "–"
+                      : lesson.studentFillersPer100Words.toFixed(1)}
                   </td>
                   <td class="num">{lesson.annotationCount}</td>
                 </tr>

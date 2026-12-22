@@ -529,9 +529,10 @@ export type LessonTrend = {
   studentWords: number;
   /** The share of the student's words in English lines, 0 to 1. Null with no telling line. */
   studentEnglishShare: number | null;
-  wordsPerMinute: number | null;
+  /** The student's pace over the time they speak, so the tutor's turns do not slow it. */
+  studentWordsPerMinute: number | null;
   annotationCount: number;
-  fillerPer100Words: number | null;
+  studentFillersPer100Words: number | null;
 };
 
 export type TermOccurrence = {
