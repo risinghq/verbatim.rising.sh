@@ -125,6 +125,8 @@ function CardView(props: { card: DueCard; reload: () => void; onGraded: () => vo
   const type = () => NOTE_TYPES[note().type];
   const canPlay = () => player.status() === "ready" && player.available(props.card.line);
   const nextInterval = (value: Grade) => formatInterval(applyReview(props.card, value, now).interval);
+  /** A new card comes back tomorrow whatever the grade, so its intervals would say nothing. */
+  const intervalsDiffer = () => new Set(GRADES.map((option) => nextInterval(option.grade))).size > 1;
 
   const playOriginal = () => {
     if (player.playing()) player.stop();
@@ -157,9 +159,8 @@ function CardView(props: { card: DueCard; reload: () => void; onGraded: () => vo
           {type().label}
         </Badge>
         <span class="muted">
-          From{" "}
           <a class="line-link" href={`/lessons/${props.card.lesson.id}`}>
-            {props.card.lesson.title || formatDate(props.card.lesson.startedAt)}
+            From {props.card.lesson.title || formatDate(props.card.lesson.startedAt)}
           </a>
         </span>
       </header>
@@ -238,7 +239,9 @@ function CardView(props: { card: DueCard; reload: () => void; onGraded: () => vo
                     <span>
                       {option.label} <kbd>{option.key}</kbd>
                     </span>
-                    <span class="grade-interval">{nextInterval(option.grade)}</span>
+                    <Show when={intervalsDiffer()}>
+                      <span class="grade-interval">{nextInterval(option.grade)}</span>
+                    </Show>
                   </button>
                 )}
               </For>

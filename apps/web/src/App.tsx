@@ -17,7 +17,7 @@ import { clearInvite, isJoinPath, pendingInvite } from "./lib/invite";
 import { Router } from "./router";
 import { Setup } from "./setup/Setup";
 import { SETUP } from "./setup/shared";
-import { ErrorText } from "./ui";
+import { ErrorText, PageHeader, Reload } from "./ui";
 
 /** The privacy page is for anyone, and a guest joins a lesson by its link alone. */
 const needsAccount = (path: string) => path !== "/privacy" && !path.startsWith("/guest/");
@@ -100,8 +100,22 @@ function SignedIn(props: { children: JSX.Element }) {
 function Notice(props: { children: JSX.Element }) {
   return (
     <main class="center">
-      <ErrorText>{props.children}</ErrorText>
+      <div class="stack">
+        <ErrorText>{props.children}</ErrorText>
+        <Reload />
+      </div>
     </main>
+  );
+}
+
+/** Stands in for one page, so the menu still leads to the others. */
+function PageFailed(props: { cause: unknown }) {
+  return (
+    <div class="stack">
+      <PageHeader title="This page did not open" />
+      <ErrorText>{errorMessage(props.cause)}</ErrorText>
+      <Reload />
+    </div>
   );
 }
 
@@ -145,10 +159,15 @@ function Shell(props: { children: JSX.Element }) {
     if (isJoinPath(location.pathname)) navigate(me().roomOpen ? "/room" : "/", { replace: true });
   });
   // A page under a section belongs to it, and the lessons section holds each lesson and the room.
-  const isCurrent = (href: string) => {
+  const isWithin = (href: string) => {
     const path = `${location.pathname}/`;
-    if (href === "/") return path === "//" || path.startsWith("/lessons/") || path.startsWith("/room/");
+    if (href === "/") return path.startsWith("/lessons/") || path.startsWith("/room/");
     return path.startsWith(`${href}/`);
+  };
+  /** The router removes a "page" it wrote when the address changes, so a page further in needs its own value. */
+  const current = (href: string) => {
+    if (location.pathname === href) return "page";
+    return isWithin(href) ? "true" : undefined;
   };
 
   return (
@@ -163,7 +182,7 @@ function Shell(props: { children: JSX.Element }) {
         <nav class="nav" aria-label="Main">
           <For each={SECTIONS}>
             {(section) => (
-              <a href={section.href} aria-current={isCurrent(section.href) ? "page" : undefined}>
+              <a href={section.href} preload="eager" aria-current={current(section.href)}>
                 <section.icon class="nav-icon" data-tone={section.tone} size={16} aria-hidden="true" />
                 <span class="nav-label">{section.label}</span>
                 <Show when={section.href === REVIEW && me().dueCards > 0}>
@@ -177,7 +196,9 @@ function Shell(props: { children: JSX.Element }) {
         </nav>
         <ProfileMenu />
       </aside>
-      <main class="page">{props.children}</main>
+      <main class="page">
+        <Errored fallback={(cause) => <PageFailed cause={cause()} />}>{props.children}</Errored>
+      </main>
     </div>
   );
 }

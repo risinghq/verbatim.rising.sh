@@ -1,7 +1,7 @@
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import type { Language, LineView, Review } from "@verbatim/contract";
 import { formatClock } from "../lib/format";
-import { NOTE_TYPES } from "../lib/labels";
+import { isUnderway, NOTE_TYPES } from "../lib/labels";
 import type { Player } from "../lib/player";
 import type { Picked } from "../lib/textRange";
 import { Badge } from "../ui";
@@ -50,7 +50,14 @@ export function Transcript(props: TranscriptProps) {
   });
 
   return (
-    <Show when={props.review.lines.length > 0} fallback={<p class="muted">No lines yet.</p>}>
+    <Show
+      when={props.review.lines.length > 0}
+      fallback={
+        <p class="muted">
+          {isUnderway(props.review.lesson.status) ? "No lines yet." : "This lesson has no transcript."}
+        </p>
+      }
+    >
       <Ink
         lessonId={props.review.lesson.id}
         ink={props.review.ink}

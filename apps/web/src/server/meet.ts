@@ -69,7 +69,7 @@ export async function botLesson(env: Env, db: Db, request: Request, lessonId: st
   const sent = request.headers.get("authorization") ?? "";
   if (!secret || !safeEqualText(sent, `Bearer ${secret}`)) throw new Refused("Not the notes bot", 401);
   const lesson = await db.select().from(lessons).where(eq(lessons.id, lessonId)).get();
-  if (!lesson) throw notFound("Lesson session not found");
+  if (!lesson) throw notFound("This lesson was not found.");
   if (lesson.status !== "recording" || !lesson.meetUrl || callApp(lesson.meetUrl) !== "meet") {
     throw conflict("The lesson's call has ended");
   }

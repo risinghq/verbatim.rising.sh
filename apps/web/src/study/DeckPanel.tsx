@@ -151,11 +151,11 @@ function DeckRow(props: { card: DeckCard; now: number; resetting: boolean; onRes
         <div class="row wrap">
           <Badge tone={type().tone}>{type().label}</Badge>
           <span class="muted small-print">
-            <a class="line-link" href={`/lessons/${props.card.lesson.id}`}>
-              {props.card.lesson.title || formatDate(props.card.lesson.startedAt)}
-            </a>
-            {` · ${props.card.dueAt <= props.now ? "Due now" : `Due ${formatDueIn(props.card.dueAt, props.now)}`}`}
+            {props.card.dueAt <= props.now ? "Due now" : `Due ${formatDueIn(props.card.dueAt, props.now)}`}
           </span>
+          <a class="line-link small-print" href={`/lessons/${props.card.lesson.id}`}>
+            {props.card.lesson.title || formatDate(props.card.lesson.startedAt)}
+          </a>
         </div>
         <p class="deck-line">
           <MarkedLine text={props.card.line.text} start={note().charStart} end={note().charEnd} />

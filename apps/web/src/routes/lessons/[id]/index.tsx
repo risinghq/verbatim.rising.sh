@@ -5,7 +5,7 @@ import { removePlan } from "../../../data/lessons";
 import { createTask } from "../../../lib/data";
 import { formatDateTime, formatLength } from "../../../lib/format";
 import { createKeys } from "../../../lib/keys";
-import { LESSON_STATUS } from "../../../lib/labels";
+import { isUnderway, LESSON_STATUS } from "../../../lib/labels";
 import { createMedia } from "../../../lib/media";
 import { createPlayer, RECORDING_KEY } from "../../../lib/player";
 import { AgendaPanel } from "../../../review/AgendaPanel";
@@ -234,7 +234,7 @@ function LessonReview(props: LessonViewProps) {
         reload={props.reload}
         detail={[formatDateTime(lesson().startedAt), length()].filter(Boolean).join(" · ")}
       >
-        <Show when={lesson().status !== "ready"}>
+        <Show when={lesson().status !== "ready" && !isUnderway(lesson().status)}>
           <Badge tone={LESSON_STATUS[lesson().status].tone}>{LESSON_STATUS[lesson().status].label}</Badge>
         </Show>
         <Show when={editable() || props.review.agenda.length > 0}>

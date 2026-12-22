@@ -161,6 +161,7 @@ export async function getTrends(db: Db, user: User): Promise<Trends | null> {
   });
 
   const recurring = [...terms.entries()]
+    .filter(([, entry]) => entry.count > 1)
     .map(([term, entry]): RecurringTerm => ({
       term,
       count: entry.count,

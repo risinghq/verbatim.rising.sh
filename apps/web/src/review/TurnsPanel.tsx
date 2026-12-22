@@ -58,7 +58,7 @@ export function TurnsPanel(props: { review: Review; onJump: (lineId: string) => 
         <For each={answers()} keyed={(answer) => answer.turn.id}>
           {(answer) => (
             <li class="note stack-sm">
-              <h3>{answer().question}</h3>
+              <h2>{answer().question}</h2>
               <div class="row wrap">
                 <span class="muted tabular">
                   {formatClock(answer().turn.startedAt - props.review.lesson.startedAt)}

@@ -6,7 +6,7 @@ import { MAX_TITLE_LENGTH, type Review } from "@verbatim/contract";
 import { renameLesson, review as loadReview } from "../data/lessons";
 import { errorMessage } from "../lib/api";
 import { createPoll, createRead, createTask } from "../lib/data";
-import { isRunActive } from "../lib/labels";
+import { isRunActive, isUnderway } from "../lib/labels";
 import { ErrorText, PageHeader } from "../ui";
 import { isScoring } from "./Takes";
 
@@ -33,7 +33,9 @@ function Lesson(props: { id: string; view: Component<LessonViewProps> }) {
           <PageHeader title="Lesson" />
           <ErrorText>{errorMessage(cause())}</ErrorText>
           <p>
-            <a href="/">Go to your lessons</a>
+            <a class="line-link" href="/">
+              Go to your lessons
+            </a>
           </p>
         </>
       )}
@@ -55,8 +57,7 @@ function Lesson(props: { id: string; view: Component<LessonViewProps> }) {
 /** Whether the server is still working on something a lesson's pages show. */
 function isWaiting({ lesson, analysis, agenda }: Review): boolean {
   return (
-    lesson.status === "recording" ||
-    lesson.status === "processing" ||
+    isUnderway(lesson.status) ||
     (analysis?.run != null && isRunActive(analysis.run.status)) ||
     agenda.some((item) => isScoring(item.takes))
   );

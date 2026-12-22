@@ -60,10 +60,28 @@ export function ErrorText(props: { children: JSX.Element }) {
   );
 }
 
+/** Loads the page again. A deploy may have replaced the files it needs, so a retry in place is not enough. */
+export function Reload() {
+  return (
+    <div>
+      <button type="button" class="button" onClick={() => window.location.reload()}>
+        Try again
+      </button>
+    </div>
+  );
+}
+
 /** Shows its children once the data they read has loaded, or why it did not load. */
 export function Ready(props: { children: JSX.Element }) {
   return (
-    <Errored fallback={(cause) => <ErrorText>{errorMessage(cause())}</ErrorText>}>
+    <Errored
+      fallback={(cause) => (
+        <div class="stack-sm">
+          <ErrorText>{errorMessage(cause())}</ErrorText>
+          <Reload />
+        </div>
+      )}
+    >
       <Loading fallback={<p class="muted">Loading…</p>}>{props.children}</Loading>
     </Errored>
   );

@@ -109,7 +109,9 @@ function StartScreen(props: { onEntered: (entry: Entry) => void; checkCall: () =
       </section>
       <Show when={!me().roomOpen}>
         <p>
-          <a href="/room/link">Use Google Meet or Zoom instead</a>
+          <a class="line-link" href="/room/link">
+            Use Google Meet or Zoom instead
+          </a>
         </p>
       </Show>
     </>
