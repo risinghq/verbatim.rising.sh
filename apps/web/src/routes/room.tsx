@@ -99,8 +99,9 @@ function StartScreen(props: { onEntered: (entry: Entry) => void; checkCall: () =
         <Show when={agrees()}>
           <h2>This lesson is recorded</h2>
           <p>
-            Verbatim records the lesson and transcribes it, so your transcript shows who said each line. You
-            and your partner both keep the recording.
+            Verbatim transcribes the lesson, so you can see who said each line. In this room it also records
+            the lesson, and you and your partner both keep the recording. From Google Meet and Zoom it keeps
+            only the words.
           </p>
           <p>
             {me().roomOpen ? "Joining" : "Starting the lesson either way"} means you agree to be recorded. You

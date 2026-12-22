@@ -286,7 +286,11 @@ function LessonReview(props: { review: Review; reload: () => void }) {
         <section class="transcript-pane stack-sm" aria-label="Transcript">
           <p class="muted keys">
             <span class="key-hints">
-              <kbd>j</kbd> <kbd>k</kbd> move · <kbd>space</kbd> play the line · <kbd>p</kbd> play on
+              <kbd>j</kbd> <kbd>k</kbd> move
+              <Show when={props.review.audio !== null}>
+                {" "}
+                · <kbd>space</kbd> play the line · <kbd>p</kbd> play on
+              </Show>
               <Show when={editable()}>
                 {" "}
                 · <kbd>n</kbd> note the line
