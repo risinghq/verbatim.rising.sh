@@ -7,7 +7,7 @@ import { conflict, Unavailable } from "./errors";
 import { lessonGuests } from "./guests";
 import type { Job } from "./jobs";
 import { openCall, pairOf, startLesson } from "./lessons";
-import { endMeetLesson } from "./meet";
+import { endLinkedLesson } from "./meet";
 import * as rtk from "./realtime";
 import { endRun, queuePieces, type Track } from "./transcribe";
 import { closeOpenTurn } from "./turns";
@@ -28,7 +28,7 @@ export async function enterRoom(
   const { tutor } = await pairOf(db, user);
   await agreeToRecording(db, user, acceptsNotice);
   let lesson = await openCall(db, user);
-  if (lesson?.meetUrl) throw conflict("This lesson is on Google Meet. End it there first.");
+  if (lesson?.meetUrl) throw conflict("This lesson is open in another call. End it first.");
   if (!lesson) {
     const { id } = await startLesson(db, user);
     const meetingId = await rtk.createMeeting(env, `Lesson ${id}`);
@@ -86,7 +86,7 @@ async function keepFirst(
 export async function endRoom(env: Env, db: Db, user: User, lessonId: string): Promise<LessonStatus> {
   const lesson = await liveLesson(db, user, lessonId);
   requireTutor(user);
-  if (lesson.status === "recording" && lesson.meetUrl) return endMeetLesson(env, db, lesson);
+  if (lesson.status === "recording" && lesson.meetUrl) return endLinkedLesson(env, db, lesson);
   if (lesson.status !== "recording" || !lesson.meetingId) return lesson.status;
   const status: LessonStatus = lesson.recordingId ? "processing" : "incomplete";
   const ended = await db

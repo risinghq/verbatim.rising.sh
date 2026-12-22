@@ -1,32 +1,39 @@
 import { useNavigate } from "@solidjs/router";
 import { createMemo, createSignal, refresh, Show } from "solid-js";
-import { endRoom, enterRoom, openMeetCall, sendBot, startRoomRecording } from "../data/rooms";
+import { endRoom, enterRoom, openLinkedCall, startCall, startRoomRecording } from "../data/rooms";
 import { CopyRoomLink, GuestLink, ROOM_POLL_MS } from "../components/RoomLink";
 import { useAccount } from "../lib/account";
 import { saveLivePiece } from "../lib/api";
 import { createPoll, createRead, createTask } from "../lib/data";
 import { Board } from "../room/Board";
 import { type Call, createCall } from "../room/call";
+import { createCapture } from "../room/capture";
+import type { CallApp } from "../server/callLink";
 import { ErrorText, PageHeader, Ready } from "../ui";
 
 type Entry = { lessonId: string; authToken: string };
-type MeetCall = { lessonId: string; meetUrl: string };
+type LinkedCall = { lessonId: string; url: string; app: CallApp };
 
 /**
- * The pair's lesson room. The lesson runs either here, where the room records
- * each person's audio on its own track, or in Google Meet, where a notes bot
- * records the call. Either way the board holds the page.
+ * The pair's lesson room. The lesson runs here, where the room records each
+ * person's audio on its own track; in Google Meet, where a notes bot hears the
+ * call; or in Zoom, where the tutor's browser does. The board holds the page in
+ * all three.
  */
 export default function RoomPage() {
-  const call = createRead(() => openMeetCall());
+  const call = createRead(() => openLinkedCall());
   const [entry, setEntry] = createSignal<Entry | null>(null);
   return (
     <Ready>
       <Show
         when={entry()}
         fallback={
-          <Show when={call()} fallback={<StartScreen onEntered={setEntry} checkMeet={() => refresh(call)} />}>
-            {(meet) => <MeetRoom call={meet()} />}
+          <Show when={call()} fallback={<StartScreen onEntered={setEntry} checkCall={() => refresh(call)} />}>
+            {(linked) => (
+              <Show when={linked().app === "zoom"} fallback={<MeetRoom call={linked()} />}>
+                <ZoomRoom call={linked()} />
+              </Show>
+            )}
           </Show>
         }
       >
@@ -40,19 +47,19 @@ function roomTitle(partner: { name: string } | null | undefined) {
   return partner ? `Lesson with ${partner.name}` : "Lesson room";
 }
 
-/** The two ways into a lesson, with the recording notice for someone who has not agreed yet. */
-function StartScreen(props: { onEntered: (entry: Entry) => void; checkMeet: () => void }) {
+/** The ways into a lesson, with the recording notice for someone who has not agreed yet. */
+function StartScreen(props: { onEntered: (entry: Entry) => void; checkCall: () => void }) {
   const { me, reload } = useAccount();
   const entering = createTask();
-  const sending = createTask();
-  const busy = () => entering.busy() || sending.busy();
-  // Either way in records the lesson, so either one counts as agreeing to the notice.
+  const starting = createTask();
+  const busy = () => entering.busy() || starting.busy();
+  // Every way in records the lesson, so any of them counts as agreeing to the notice.
   const agrees = () => !me().seenRoomNotice;
-  // The partner may open the room, or send the bot to Meet, while this screen waits.
+  // The partner may open the room, or start a call elsewhere, while this screen waits.
   createPoll(
     () => {
       reload();
-      props.checkMeet();
+      props.checkCall();
     },
     () => (busy() ? null : ROOM_POLL_MS),
   );
@@ -67,15 +74,15 @@ function StartScreen(props: { onEntered: (entry: Entry) => void; checkMeet: () =
       },
     );
   };
-  const send = (event: SubmitEvent) => {
+  const start = (event: SubmitEvent) => {
     event.preventDefault();
-    const url = String(new FormData(event.currentTarget as HTMLFormElement).get("meet") ?? "");
+    const url = String(new FormData(event.currentTarget as HTMLFormElement).get("call") ?? "");
     const accepts = agrees();
-    void sending.run(
-      () => sendBot(url, accepts),
+    void starting.run(
+      () => startCall(url, accepts),
       () => {
         reload();
-        props.checkMeet();
+        props.checkCall();
       },
     );
   };
@@ -108,26 +115,29 @@ function StartScreen(props: { onEntered: (entry: Entry) => void; checkMeet: () =
         <ErrorText>{entering.error()}</ErrorText>
       </section>
       <Show when={!me().roomOpen}>
-        <form class="panel stack" onSubmit={send}>
+        <form class="panel stack" onSubmit={start}>
           <label class="field">
-            Or hold the lesson in Google Meet
+            Or hold the lesson in Google Meet or Zoom
             <input
               class="input"
               type="url"
-              name="meet"
+              name="call"
               required
               autocomplete="off"
               enterkeyhint="go"
-              placeholder="https://meet.google.com/abc-defg-hij"
+              placeholder="Paste the link of the call"
             />
           </label>
-          <p class="muted">A notes bot named “Verbatim notes” asks to join the call. Let it in from Meet.</p>
+          <p class="muted">
+            In Meet, a notes bot named “Verbatim notes” asks to join. Let it in. In Zoom there is no bot: the
+            tutor shares the call's audio from this page, in Chrome or Edge on a computer.
+          </p>
           <div class="row">
             <button type="submit" class="button" disabled={busy()}>
-              Send the notes bot
+              Start with this link
             </button>
           </div>
-          <ErrorText>{sending.error()}</ErrorText>
+          <ErrorText>{starting.error()}</ErrorText>
         </form>
       </Show>
     </>
@@ -137,8 +147,12 @@ function StartScreen(props: { onEntered: (entry: Entry) => void; checkMeet: () =
 /**
  * Leaving a lesson for its page: `end` ends it first and tells the other
  * browser; `follow` leaves a lesson that someone else, or the bot, ended.
+ * `before` sends what must reach the lesson while it is still open.
  */
-function createEnd(lessonId: () => string, announce?: () => void) {
+function createEnd(
+  lessonId: () => string,
+  { before, announce }: { before?: () => Promise<void>; announce?: () => void } = {},
+) {
   const navigate = useNavigate();
   const { reload } = useAccount();
   const ending = createTask();
@@ -149,7 +163,10 @@ function createEnd(lessonId: () => string, announce?: () => void) {
   const end = () => {
     const lesson = lessonId();
     void ending.run(
-      () => endRoom(lesson),
+      async () => {
+        await before?.();
+        return endRoom(lesson);
+      },
       () => {
         announce?.();
         follow(lesson);
@@ -175,7 +192,7 @@ function EndButton(props: { busy: boolean; onEnd: () => void }) {
  * A lesson in Google Meet. The bot records the call, so this page holds only the
  * board, which polls: no call here carries the other browser's announcements.
  */
-function MeetRoom(props: { call: MeetCall }) {
+function MeetRoom(props: { call: LinkedCall }) {
   const { me } = useAccount();
   const { ending, end, follow } = createEnd(() => props.call.lessonId);
   return (
@@ -184,12 +201,89 @@ function MeetRoom(props: { call: MeetCall }) {
         <span class="rec-mark" title="The notes bot records this call">
           REC
         </span>
-        <a class="button" href={props.call.meetUrl} target="_blank" rel="noopener">
+        <a class="button" href={props.call.url} target="_blank" rel="noopener">
           Open Meet
         </a>
         <EndButton busy={ending.busy()} onEnd={end} />
       </PageHeader>
       <ErrorText>{ending.error()}</ErrorText>
+      <Board lessonId={props.call.lessonId} channel={undefined} onEnded={follow} />
+    </>
+  );
+}
+
+/**
+ * A lesson in Zoom, which keeps notes bots out. The tutor's browser hears the
+ * call instead: their microphone, and the call's audio they share with this page.
+ */
+function ZoomRoom(props: { call: LinkedCall }) {
+  const { me } = useAccount();
+  const capture = createCapture({
+    own: (piece, agoMs) => saveLivePiece(props.call.lessonId, piece, agoMs),
+    partner: (piece, agoMs) => saveLivePiece(props.call.lessonId, piece, agoMs, "partner"),
+  });
+  const { ending, end, follow } = createEnd(() => props.call.lessonId, { before: capture.finish });
+  const partner = () => me().partner?.name ?? "your student";
+  return (
+    <>
+      <PageHeader title={roomTitle(me().partner)}>
+        <Show when={capture.state() === "on"}>
+          <span class="rec-mark" title="This page hears the call">
+            REC
+          </span>
+        </Show>
+        <a class="button" href={props.call.url} target="_blank" rel="noopener">
+          Open Zoom
+        </a>
+        <EndButton busy={ending.busy()} onEnd={end} />
+      </PageHeader>
+      <ErrorText>{ending.error()}</ErrorText>
+      <Show when={me().role === "tutor"}>
+        <section class="panel stack">
+          <Show
+            when={capture.state() === "on"}
+            fallback={
+              <>
+                <h2>Share the call's audio</h2>
+                <ol class="steps">
+                  <li>
+                    <p>Open Zoom and join from your browser, not from the Zoom app.</p>
+                  </li>
+                  <li>
+                    <p>Tell {partner()} that the lesson is transcribed. Zoom shows no sign of it.</p>
+                  </li>
+                  <li>
+                    <p>
+                      Come back here, press the button and choose the Zoom tab. Leave its audio switch on.
+                    </p>
+                  </li>
+                </ol>
+                <div class="row">
+                  <button
+                    type="button"
+                    class="button primary"
+                    disabled={capture.state() === "starting"}
+                    onClick={capture.start}
+                  >
+                    Share the call's audio
+                  </button>
+                </div>
+              </>
+            }
+          >
+            <p>
+              Hearing you and {partner()}. Keep this page open. Muting yourself in Zoom does not mute you
+              here.
+            </p>
+            <div class="row">
+              <button type="button" class="button" onClick={() => void capture.finish()}>
+                Stop sharing
+              </button>
+            </div>
+          </Show>
+          <ErrorText>{capture.error()}</ErrorText>
+        </section>
+      </Show>
       <Board lessonId={props.call.lessonId} channel={undefined} onEnded={follow} />
     </>
   );
@@ -208,10 +302,9 @@ function VideoRoom(props: { entry: Entry }) {
       };
     }),
   );
-  const { ending, end, follow } = createEnd(
-    () => props.entry.lessonId,
-    () => call.channel()?.announce(),
-  );
+  const { ending, end, follow } = createEnd(() => props.entry.lessonId, {
+    announce: () => call.channel()?.announce(),
+  });
 
   return (
     <>

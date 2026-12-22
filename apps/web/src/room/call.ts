@@ -34,7 +34,10 @@ export function createCall(call: Accessor<Call | null>) {
           if (left) void leave();
           else setChannel(board);
         },
-        (cause: unknown) => setError(cause instanceof Error ? cause.message : "The room did not load."),
+        (cause: unknown) => {
+          console.error("The call did not connect", cause);
+          setError("The call could not connect. Check your connection, then reload the page.");
+        },
       );
       return () => {
         left = true;

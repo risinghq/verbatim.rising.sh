@@ -39,10 +39,12 @@ function upload<T>(
   method: "POST" | "PUT",
   path: string,
   take: Blob,
-  query: Record<string, number>,
+  query: Record<string, number | string>,
   headers: Record<string, string> = {},
 ): Promise<T> {
-  const search = Object.entries(query).map(([key, value]) => `${key}=${Math.round(value)}`);
+  const search = Object.entries(query).map(
+    ([key, value]) => `${key}=${typeof value === "number" ? Math.round(value) : value}`,
+  );
   return request<T>(`${path}?${search.join("&")}`, {
     method,
     body: take,
@@ -64,9 +66,16 @@ export const savePractice = (itemId: string, take: Blob, durationMs: number, par
     part === undefined ? { durationMs } : { durationMs, part },
   );
 
-/** agoMs is how long before this call the piece started. */
-export const saveLivePiece = (lessonId: string, piece: Blob, agoMs: number) =>
-  upload<{ lines: number }>("POST", `/api/lessons/${lessonId}/live`, piece, { agoMs });
+/**
+ * agoMs is how long before this call the piece started. The tutor also sends
+ * their partner's voice in a Zoom lesson.
+ */
+export const saveLivePiece = (
+  lessonId: string,
+  piece: Blob,
+  agoMs: number,
+  voice: "own" | "partner" = "own",
+) => upload<{ lines: number }>("POST", `/api/lessons/${lessonId}/live`, piece, { agoMs, voice });
 
 /** The same for a guest, who has a pass and no session. */
 export const saveGuestPiece = (pass: string, piece: Blob, agoMs: number) =>
