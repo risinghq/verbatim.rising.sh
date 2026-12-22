@@ -30,11 +30,14 @@ export type Job =
       count: number;
       /** The recording's bytes before its first cluster. */
       headerBytes: number;
-      /** The piece's byte range, from one cluster to the next cut or the end. */
+      /** The piece's byte range, which starts at a cluster and overlaps the next piece's. */
       from: number;
       to: number;
       /** The recording time of its first cluster. */
       startMs: number;
+      /** The recording times of the seams with its neighbours. It keeps the words between them. */
+      keepFromMs?: number;
+      keepToMs?: number;
     };
 
 /** Matches the queue trigger's maxRetries in cloudflare.config.ts. */

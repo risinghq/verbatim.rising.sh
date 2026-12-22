@@ -71,7 +71,8 @@ describe("recording transcription", () => {
   it("transcribes each track in pieces, in both languages, under its speaker", async () => {
     const { tutor, student } = await pair();
     const { lessonId, pieces } = await bilingualLesson(tutor, student);
-    // The tutor's 3 MB track is cut at the cluster two megabytes in: cluster 100, at 500 seconds.
+    // The tutor's 3 MB track is cut two megabytes in. Both pieces hold clusters 100 and 101, and
+    // the seam between them is at 505 seconds.
     expect(pieces).toMatchObject([
       {
         kind: "transcribe-piece",
@@ -80,6 +81,7 @@ describe("recording transcription", () => {
         count: 3,
         headerBytes: HEADER_BYTES,
         from: HEADER_BYTES,
+        to: HEADER_BYTES + 102 * CLUSTER_BYTES,
         startMs: 0,
       },
       {
@@ -93,11 +95,25 @@ describe("recording transcription", () => {
     ]);
 
     const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
-    run.mockResolvedValueOnce(greeting());
-    // The piece ends in words Whisper made up, with a low log probability.
+    // Both pieces hear the question across the seam, and each garbles the word at its own edge.
     run.mockResolvedValueOnce(
       heard(
-        segment(-0.4, ["What", 1.0, 1.3], ["did", 1.3, 1.5], ["you", 1.5, 1.7], ["read?", 1.7, 2.2]),
+        segment(-0.2, ["Hola,", 0.1, 0.5], ["Sam.", 0.6, 1.0]),
+        segment(-0.4, ["What", 504, 504.4], ["did", 504.4, 504.8], ["you", 505, 505.3], ["reap", 509.8, 510]),
+      ),
+    );
+    // The piece ends in words Whisper made up: its own prompt, and one with a low log probability.
+    run.mockResolvedValueOnce(
+      heard(
+        segment(
+          -0.4,
+          ["at", 0, 0.2],
+          ["What", 4, 4.4],
+          ["did", 4.4, 4.8],
+          ["you", 5, 5.3],
+          ["read?", 5.3, 5.8],
+        ),
+        segment(-0.88, ["Clase", 200, 200.4], ["de", 200.4, 200.6], ["inglés.", 200.6, 201]),
         segment(-2.25, ["Gracias", 240, 241]),
       ),
     );
@@ -109,14 +125,14 @@ describe("recording transcription", () => {
 
     const sent = run.mock.calls[0]![1] as { audio: string; language: string };
     expect(sent.language).toBe("es");
-    expect(atob(sent.audio).length).toBe(HEADER_BYTES + 100 * CLUSTER_BYTES);
+    expect(atob(sent.audio).length).toBe(HEADER_BYTES + 102 * CLUSTER_BYTES);
 
     const { lesson, lines } = await student.run(review, lessonId);
     expect(lesson.status).toBe("ready");
     expect(lines.map((line) => [line.text, line.speakerLabel, line.startMs, line.endMs])).toEqual([
       ["Hola, Sam.", "Tina Tutor", 350, 1250],
       ["Yo fui to the library.", "Sam Student", 2100, 3600],
-      ["What did you read?", "Tina Tutor", 501_250, 502_450],
+      ["What did you read?", "Tina Tutor", 504_250, 506_050],
     ]);
     const leftover = await env.AUDIO.list({ prefix: `transcripts/${lessonId}/` });
     expect(leftover.objects).toEqual([]);
