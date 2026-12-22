@@ -25,9 +25,10 @@ const ORDER_TRIES = 5;
 /**
  * Transcribes a piece of one person's microphone during the room and adds its
  * lines. The piece started agoMs before the request, which keeps the browser's
- * clock out of it. Live lines count from the lesson's start. The transcript of
- * the room's recording replaces them when the room ends, and moves their notes.
- * A Zoom lesson has no recording, so there they are the transcript.
+ * clock out of it. Live lines count from the lesson's start. When the room
+ * ends, the transcript of its recording replaces them and moves their notes,
+ * except the lines said before the speaker's track begins. A Zoom lesson has no
+ * recording, so there they are the transcript.
  */
 export async function saveLivePiece(
   env: Env,

@@ -33,18 +33,23 @@ import {
 const FILES = "https://recordings.test/";
 const fileOf = (peer: string) => `default_rtk-user_${peer}_peer_audio_1797539259161.0366.webm`;
 
+/** The recording starts this long after the lesson, which every test starts at 15:00:00. */
+const RECORDED_MS = 9000;
+
 /**
  * RealtimeKit's REST API and its recording storage for one meeting, in the
  * shapes the live API returns. The tutor is in the room before the recording
- * starts; the student joins studentJoinsAfterMs later, and guests after 5 seconds.
+ * starts; the student joins studentJoinsAfterMs later, and guests after 5
+ * seconds. Every track plays for 5 seconds, and the recording stops stopsAfterMs
+ * in.
  */
 function fakeRealtimeKit(
   tutor: Client,
   student: Client,
   studentJoinsAfterMs: number,
-  guests: { id: string }[] = [],
+  { guests = [], stopsAfterMs = 8000 }: { guests?: { id: string }[]; stopsAfterMs?: number } = {},
 ) {
-  const recordedAt = Date.parse("2026-12-17T20:25:44.280Z");
+  const recordedAt = Date.parse("2026-12-01T15:00:00Z") + RECORDED_MS;
   const at = (ms: number) => new Date(recordedAt + ms).toISOString();
   const people: { user: { id: string }; peer: string; joinedAt: string }[] = [
     { user: tutor, peer: "peer-1", joinedAt: at(-4000) },
@@ -72,6 +77,7 @@ function fakeRealtimeKit(
       status: "UPLOADED",
       session_id: "session-1",
       started_time: at(0),
+      stopped_time: at(stopsAfterMs),
       download_url: {
         links: [
           {
@@ -101,6 +107,16 @@ function fakeRealtimeKit(
     if (data === undefined) return new Response("not found", { status: 404 });
     return Response.json({ success: true, data });
   });
+}
+
+/** Ends the room and collects its tracks. Returns the jobs that transcribe them. */
+async function endAndCollect(tutor: Client, lessonId: string): Promise<Job[]> {
+  const send = vi.spyOn(env.JOBS, "send");
+  await tutor.run(endRoom, lessonId);
+  const collect = send.mock.calls.map(([body]) => body as Job).find((job) => job.kind === "collect-tracks");
+  const sendBatch = vi.spyOn(env.JOBS, "sendBatch");
+  expect(await runJob(collect!)).toMatchObject({ acked: true });
+  return sendBatch.mock.calls.flatMap(([messages]) => [...messages].map((m) => m.body as Job));
 }
 
 describe("lesson rooms", () => {
@@ -186,8 +202,8 @@ describe("lesson rooms", () => {
     expect(await runJob(collect!)).toMatchObject({ acked: true });
     const pieces = sendBatch.mock.calls.flatMap(([messages]) => [...messages].map((m) => m.body as Job));
     expect(pieces).toMatchObject([
-      { kind: "transcribe-piece", speakerId: tutor.id, offsetMs: 0 },
-      { kind: "transcribe-piece", speakerId: student.id, offsetMs: 3000 },
+      { kind: "transcribe-piece", speakerId: tutor.id, offsetMs: 9000 },
+      { kind: "transcribe-piece", speakerId: student.id, offsetMs: 12_000 },
     ]);
 
     // Each person talks over the other once: their own tracks keep them apart.
@@ -201,9 +217,23 @@ describe("lesson rooms", () => {
     const { lesson, lines } = await tutor.run(review, entered.lessonId);
     expect(lesson.status).toBe("ready");
     expect(lines.map((line) => [line.text, line.speakerLabel, line.startMs])).toEqual([
-      ["Hola Sam.", "Tina Tutor", 500],
-      ["I fui home.", "Sam Student", 3200],
-      ["Good!", "Tina Tutor", 3400],
+      ["Hola Sam.", "Tina Tutor", 9500],
+      ["I fui home.", "Sam Student", 12_200],
+      ["Good!", "Tina Tutor", 12_400],
+    ]);
+  });
+
+  it("times a late joiner's track from its end, since it begins some time after they join", async () => {
+    const { tutor, student } = await pair();
+    fakeRealtimeKit(tutor, student, 3000, { stopsAfterMs: 12_000 });
+    const { lessonId } = await tutor.run(enterRoom, true);
+    await tutor.run(startRoomRecording, lessonId);
+
+    const pieces = await endAndCollect(tutor, lessonId);
+    // Five seconds of track that ended 12 seconds in began 7 seconds in.
+    expect(pieces).toMatchObject([
+      { speakerId: tutor.id, offsetMs: 9000 },
+      { speakerId: student.id, offsetMs: 16_000 },
     ]);
   });
 
@@ -223,7 +253,7 @@ describe("lesson rooms", () => {
     expect((await tutor.run(review, lessonId)).audio).toEqual({
       url: `/api/lessons/${lessonId}/audio`,
       durationMs: 60_000,
-      offsetMs: 1200,
+      offsetMs: 10_200,
     });
     const audio = await student.send(`/api/lessons/${lessonId}/audio`);
     expect(audio.status).toBe(200);
@@ -384,14 +414,10 @@ describe("live lines", () => {
     fakeRealtimeKit(tutor, student, 0);
     const { lessonId } = await tutor.run(enterRoom, true);
     await tutor.run(startRoomRecording, lessonId);
+    later(10_000);
     await ok(say(tutor, lessonId, 0, ["Hola", 0.5, 0.8], ["Sam.", 0.8, 1.2]));
 
-    const send = vi.spyOn(env.JOBS, "send");
-    await tutor.run(endRoom, lessonId);
-    const collect = send.mock.calls.map(([body]) => body as Job).find((job) => job.kind === "collect-tracks");
-    const sendBatch = vi.spyOn(env.JOBS, "sendBatch");
-    await runJob(collect!);
-    const pieces = sendBatch.mock.calls.flatMap(([messages]) => [...messages].map((m) => m.body as Job));
+    const pieces = await endAndCollect(tutor, lessonId);
     const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
     run.mockResolvedValueOnce(heard(segment(-0.2, ["Hola", 0.5, 0.8], ["Sam.", 0.8, 1.2])));
     run.mockResolvedValueOnce(heard());
@@ -400,6 +426,39 @@ describe("live lines", () => {
     const { lesson, lines } = await tutor.run(review, lessonId);
     expect(lesson.status).toBe("ready");
     expect(lines.map((line) => [line.id.startsWith("live-"), line.text])).toEqual([[false, "Hola Sam."]]);
+  });
+
+  it("keeps what a late joiner said before their track began, with its note", async () => {
+    const { tutor, student } = await pair();
+    fakeRealtimeKit(tutor, student, 3000, { stopsAfterMs: 12_000 });
+    const { lessonId } = await tutor.run(enterRoom, true);
+    await tutor.run(startRoomRecording, lessonId);
+    later(14_000);
+    await ok(say(student, lessonId, 1000, ["Sorry", 0, 0.4], ["late.", 0.4, 0.8]));
+    const said = (await tutor.run(sessionBoard, lessonId)).lines[0]!;
+    await tutor.run(addNote, lessonId, {
+      lineId: said.id,
+      type: "grammar",
+      charStart: 6,
+      charEnd: 10,
+      note: "Say you are late",
+    });
+
+    const pieces = await endAndCollect(tutor, lessonId);
+    const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
+    // The tutor talks through all of the student's line.
+    run.mockResolvedValueOnce(heard(segment(-0.2, ["Hello", 0.5, 2.5], ["Sam.", 2.5, 6])));
+    run.mockResolvedValueOnce(heard(segment(-0.2, ["Ready.", 0.5, 1])));
+    for (const piece of pieces) await runJob(piece);
+
+    const { lesson, lines, annotations } = await tutor.run(review, lessonId);
+    expect(lesson.status).toBe("ready");
+    expect(lines.map((line) => [line.text, line.speakerLabel, line.startMs])).toEqual([
+      ["Hello Sam.", "Tina Tutor", 9500],
+      ["Sorry late.", "Sam Student", 13_000],
+      ["Ready.", "Sam Student", 16_500],
+    ]);
+    expect(annotations).toMatchObject([{ lineId: lines[1]!.id, charStart: 6, charEnd: 10 }]);
   });
 });
 
@@ -631,15 +690,8 @@ describe("guests by link", () => {
     const live = (await student.run(sessionBoard, lessonId)).lines;
     expect(live.map((line) => [line.text, line.speakerLabel])).toEqual([["Hello.", "Gala Guest"]]);
 
-    fakeRealtimeKit(tutor, student, 0, [{ id: live[0]!.speakerId! }]);
-    const queued = vi.spyOn(env.JOBS, "send");
-    await tutor.run(endRoom, lessonId);
-    const collect = queued.mock.calls
-      .map(([body]) => body as Job)
-      .find((job) => job.kind === "collect-tracks");
-    const batches = vi.spyOn(env.JOBS, "sendBatch");
-    await runJob(collect!);
-    const pieces = batches.mock.calls.flatMap(([messages]) => [...messages].map((m) => m.body as Job));
+    fakeRealtimeKit(tutor, student, 0, { guests: [{ id: live[0]!.speakerId! }] });
+    const pieces = await endAndCollect(tutor, lessonId);
     const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
     for (const word of ["Tutor.", "Student.", "Guest."]) {
       run.mockResolvedValueOnce(heard(segment(-0.2, [word, 0.5, 1])));
@@ -649,9 +701,10 @@ describe("guests by link", () => {
     const { lesson, lines } = await tutor.run(review, lessonId);
     expect(lesson.status).toBe("ready");
     expect(lines.map((line) => [line.text, line.speakerLabel, line.startMs])).toEqual([
-      ["Tutor.", "Tina Tutor", 500],
-      ["Student.", "Sam Student", 500],
-      ["Guest.", "Gala Guest", 5500],
+      ["Hello.", "Gala Guest", 9000],
+      ["Tutor.", "Tina Tutor", 9500],
+      ["Student.", "Sam Student", 9500],
+      ["Guest.", "Gala Guest", 14_500],
     ]);
   });
 

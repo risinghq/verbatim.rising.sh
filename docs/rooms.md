@@ -47,8 +47,12 @@ only after one.
 4. **Collecting.** RealtimeKit uploads the files some time after the stop, so
    `collectTracks` retries until the recording is `UPLOADED`. It copies each
    audio track to R2 at `lessons/{id}/tracks/{file}` and writes a
-   `lesson_tracks` row with the speaker and the track's offset. The offset is
-   the time from the start of the recording to when that person joined.
+   `lesson_tracks` row with the speaker and the track's offset, counted from
+   `lessons.started_at`. The track of someone already in the room starts with
+   the recording. The track of someone who joins later starts some seconds after
+   they do, and RealtimeKit does not say when. It ends when they leave or the
+   recording stops, so its start is that moment less the track's length
+   ([`webm.ts`](../apps/web/src/server/webm.ts)).
 5. **Transcribing.** `queuePieces` in
    [`transcribe.ts`](../apps/web/src/server/transcribe.ts) cuts each track at
    WebM clusters and queues one `transcribe-piece` job per piece. Neighbouring
@@ -57,9 +61,10 @@ only after one.
    (`@cf/openai/whisper-large-v3-turbo`) returns word times. A word's time in
    the lesson is the track offset plus the piece start plus the word time. The
    last piece to finish puts every word in time order, groups the words into
-   lines per speaker, and replaces the lesson's lines. Notes and segments move
-   to the new lines ([`reanchor.ts`](../apps/web/src/server/reanchor.ts)). The
-   lesson then becomes `ready`.
+   lines per speaker, and replaces the lesson's lines, except those said before
+   their speaker's track began. Notes and segments move to the new lines
+   ([`reanchor.ts`](../apps/web/src/server/reanchor.ts)). The lesson then
+   becomes `ready`.
 
 When the recording fails or never uploads, the lesson becomes `ready` with the
 lines it already had, which may be none.
@@ -70,7 +75,7 @@ The player, clips and pronunciation scoring all need one file, and a Worker
 cannot decode or mix Opus tracks. RealtimeKit's mixed recording is that file.
 `collectMix` retries until it is `UPLOADED`, copies the `.m4a` to R2 at
 `lessons/{id}/audio.m4a`, and sets `lessons.audio_key`. Line times count from
-the track recording's start, so `audio_offset_ms` is how long after it the mix
+`lessons.started_at`, and `audio_offset_ms` is how long after it the mix
 started. A mix that fails leaves the lesson with a transcript and no audio.
 
 The mix costs RealtimeKit's audio-only export rate per recorded minute, beyond
@@ -131,12 +136,14 @@ down. A piece with a bad guest pass is refused with 401.
 
 The board shows the lines said during the open turn, else during the last turn,
 else the last six lines. A line belongs to the turn that holds its middle, so an
-answer that starts just before the click stays whole. Whisper costs about $0.0005 per minute of speech.
+answer that starts just before the click stays whole. Whisper costs about
+$0.0005 per minute of speech.
 
 When the room ends, the transcript of the recorded tracks replaces the live
-lines and moves their notes, segments and ink. The live lines start a few
-seconds apart from the recorded ones, which the move tolerates. When every
-recorded track is silent, the live lines stay.
+lines and moves their notes, segments and ink. Live lines, recorded lines and
+turns all count from `lessons.started_at`, so a line stays with its turn. A live
+line said before its speaker's track began is in no recording, so it stays in
+the transcript. When every recorded track is silent, all the live lines stay.
 
 ## Reviewing an answer
 

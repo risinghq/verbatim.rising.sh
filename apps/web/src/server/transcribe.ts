@@ -1,6 +1,6 @@
 import { and, eq, inArray, notLike, sql } from "drizzle-orm";
 import { batch, type Db } from "./db/client";
-import { annotations, inkStrokes, lessons, lines, segments, users } from "./db/schema";
+import { annotations, inkStrokes, lessons, lessonTracks, lines, segments, users } from "./db/schema";
 import { reason, Unavailable } from "./errors";
 import { lessonGuests } from "./guests";
 import type { Job } from "./jobs";
@@ -311,10 +311,21 @@ function moves(old: Span[], next: Span[], marks: Marks, db: Db) {
   return updates;
 }
 
+/** Whether a track of the line's speaker was recording when the line was said, judged at its middle. */
+function wasRecorded(
+  line: { speakerId: string | null; startMs: number; endMs: number },
+  tracks: { speakerId: string | null; offsetMs: number }[],
+): boolean {
+  const middle = (line.startMs + line.endMs) / 2;
+  return tracks.some((track) => track.speakerId === line.speakerId && track.offsetMs <= middle);
+}
+
 /**
- * Replaces the lesson's lines with the transcript in one batch. Ids come from
- * the run, so two pieces that finish together write the same rows once. A
- * later run over the same lesson moves the notes off the earlier run's lines.
+ * Replaces the lesson's lines with the transcript in one batch. A line said
+ * before its speaker's track began is in no recording, so the transcript takes
+ * it in as it is. Ids come from the run, so two pieces that finish together
+ * write the same rows once. A later run over the same lesson moves the notes off
+ * the earlier run's lines.
  */
 async function assemble(
   env: Env,
@@ -334,11 +345,15 @@ async function assemble(
   if (parts.every((part) => part.words.length === 0)) return endRun(env, db, lessonId, runId);
   const prefix = `${runId}-`;
   const old = notLike(lines.id, `${prefix}%`);
-  const [earlier, notes, tags, strokes, members, guests] = await Promise.all([
+  const [earlier, tracks, notes, tags, strokes, members, guests] = await Promise.all([
     db
       .select()
       .from(lines)
       .where(and(eq(lines.lessonId, lessonId), old)),
+    db
+      .select({ speakerId: lessonTracks.speakerId, offsetMs: lessonTracks.offsetMs })
+      .from(lessonTracks)
+      .where(eq(lessonTracks.lessonId, lessonId)),
     db
       .select({
         id: annotations.id,
@@ -368,16 +383,27 @@ async function assemble(
     lessonGuests(db, lessonId),
   ]);
   const names = new Map([...members, ...guests].map((person) => [person.id, person.name]));
-  const rows = transcriptLines(parts).map((line, ord) => ({
-    id: `${prefix}${ord}`,
-    lessonId,
+  const transcript = transcriptLines(parts).map((line) => ({
     speakerId: line.speakerId,
     speakerLabel: line.speakerId ? (names.get(line.speakerId) ?? null) : null,
     text: line.words.map((word) => word.text).join(" "),
     startMs: line.words[0]!.startMs,
     endMs: line.words.at(-1)!.endMs,
-    ord,
   }));
+  // A lesson with no tracks on record has nothing to say what they missed.
+  const unrecorded = tracks.length > 0 ? earlier.filter((line) => !wasRecorded(line, tracks)) : [];
+  const rows = [
+    ...unrecorded.map(({ speakerId, speakerLabel, text, startMs, endMs }) => ({
+      speakerId,
+      speakerLabel,
+      text,
+      startMs,
+      endMs,
+    })),
+    ...transcript,
+  ]
+    .toSorted((a, b) => a.startMs - b.startMs)
+    .map((line, ord) => ({ ...line, id: `${prefix}${ord}`, lessonId, ord }));
   const inserts = [];
   for (let i = 0; i < rows.length; i += ROWS_PER_INSERT) {
     inserts.push(
