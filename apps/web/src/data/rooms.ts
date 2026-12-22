@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { callApp } from "../server/callLink";
+import { callApp } from "../lib/callLink";
 import { id, signedIn } from "../server/context";
 import { parse } from "../server/http";
 import * as meet from "../server/meet";

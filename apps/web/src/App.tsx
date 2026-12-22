@@ -144,9 +144,12 @@ function Shell(props: { children: JSX.Element }) {
     clearInvite();
     if (isJoinPath(location.pathname)) navigate(me().roomOpen ? "/room" : "/", { replace: true });
   });
-  // A lesson belongs to the lessons section, which the address alone does not say.
-  const isCurrent = (href: string) =>
-    location.pathname === href || (href === "/" && location.pathname.startsWith("/lessons/"));
+  // A page under a section belongs to it, and the lessons section holds each lesson and the room.
+  const isCurrent = (href: string) => {
+    const path = `${location.pathname}/`;
+    if (href === "/") return path === "//" || path.startsWith("/lessons/") || path.startsWith("/room/");
+    return path.startsWith(`${href}/`);
+  };
 
   return (
     <div class="shell">

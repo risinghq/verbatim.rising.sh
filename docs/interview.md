@@ -7,11 +7,11 @@ write structured feedback on that answer. None of it needs a microphone.
 ## The question bank
 
 `/questions` lists every question, newest first, with the number of tagged
-answers that cite it. A field filters the list by text, tag or topic. The tutor
-can create, edit and delete questions. The student sees the same list without
-the controls ([`routes/questions.tsx`](../apps/web/src/routes/questions.tsx)).
-Every question is also listed on `/review`
-[to practise aloud](study-loop.md#reviewing-a-card).
+answers that cite it
+([`routes/questions.tsx`](../apps/web/src/routes/questions.tsx)). A field
+filters a list longer than five by text, tag or topic. The tutor can create,
+edit and delete questions. The student gets the questions
+[to practise aloud](study-loop.md#practising-questions) instead.
 
 | Field        | Values                                                                |
 | ------------ | --------------------------------------------------------------------- |
@@ -31,11 +31,11 @@ and require `role === "tutor"`.
 
 1. Open a lesson as its tutor and select text across two or more lines: the
    question and the answer that follows. The side pane switches to the
-   **Interview** tab, which reads "Tag lines X to Y as an answer".
+   **Answers** tab, which reads "Tag lines X to Y as an answer".
 2. Pick the question in the select, then **Tag answer**. The button stays
    disabled until a question is picked. With an empty bank, the tab links to
    `/questions` instead.
-3. The tagged lines carry an accent rule on their left, and the **Interview**
+3. The tagged lines carry an accent rule on their left, and the **Answers**
    tab's count goes up
    ([`InterviewPanel.tsx`](../apps/web/src/review/InterviewPanel.tsx)).
 
@@ -52,7 +52,7 @@ segment, and a move needs both lines. `removeSegment` removes it.
 
 ## Rubric feedback
 
-Open the **Interview** tab. Each segment shows its topic, a "Lines a–b" button
+Open the **Answers** tab. Each segment shows its topic, a "Lines a–b" button
 that moves the transcript to its first line, its question and its rubric. The
 tutor rates four dimensions:
 

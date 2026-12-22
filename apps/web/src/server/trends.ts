@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, ne, or } from "drizzle-orm";
 import type { AnnotationType, LessonTrend, RecurringTerm, TermOccurrence, Trends } from "@verbatim/contract";
 import type { Db } from "./db/client";
-import { annotations, lessons, lines, users } from "./db/schema";
+import { annotations, lessons, lines } from "./db/schema";
 import { lineLanguage } from "./language";
 import type { User } from "./users";
 
@@ -70,7 +70,7 @@ export async function getTrends(db: Db, user: User): Promise<Trends | null> {
     ne(lessons.status, "planned"),
   );
   const myLessonIds = db.select({ id: lessons.id }).from(lessons).where(mine);
-  const [lessonRows, lineRows, annotationRows, partner] = await Promise.all([
+  const [lessonRows, lineRows, annotationRows] = await Promise.all([
     db.select().from(lessons).where(mine).orderBy(asc(lessons.startedAt)),
     db
       .select({
@@ -87,7 +87,6 @@ export async function getTrends(db: Db, user: User): Promise<Trends | null> {
       .from(annotations)
       .where(inArray(annotations.lessonId, myLessonIds))
       .orderBy(asc(annotations.createdAt)),
-    db.select({ id: users.id, name: users.name }).from(users).where(eq(users.id, user.partnerId)).get(),
   ]);
 
   const lineText = new Map(lineRows.map((line) => [line.id, line.text]));
@@ -148,22 +147,14 @@ export async function getTrends(db: Db, user: User): Promise<Trends | null> {
     // The span runs to the last line, so dead air after the talk does not drag the pace down.
     const spanMs =
       lastEndMs > 0 ? lastEndMs : lesson.endedAt === null ? 0 : lesson.endedAt - lesson.startedAt;
-    const byType: Partial<Record<AnnotationType, number>> = {};
-    for (const note of notes) byType[note.type] = (byType[note.type] ?? 0) + 1;
-    const fillerCount = byType.filler ?? 0;
+    const fillerCount = notes.filter((note) => note.type === "filler").length;
     return {
       id: lesson.id,
       startedAt: lesson.startedAt,
-      status: lesson.status,
-      spanMs,
-      lineCount: own.length,
-      totalWords,
       studentWords,
       studentEnglishShare: studentTold > 0 ? studentEnglish / studentTold : null,
       wordsPerMinute: spanMs > 0 && totalWords > 0 ? (totalWords / spanMs) * 60_000 : null,
       annotationCount: notes.length,
-      annotationsByType: byType,
-      fillerCount,
       // Per 100 words: a slow lesson should not make the habit look better.
       fillerPer100Words: totalWords > 0 ? (fillerCount / totalWords) * 100 : null,
     };
@@ -182,18 +173,5 @@ export async function getTrends(db: Db, user: User): Promise<Trends | null> {
     .toSorted((a, b) => b.count - a.count || b.lessonCount - a.lessonCount || b.lastSeenAt - a.lastSeenAt)
     .slice(0, MAX_TERMS);
 
-  const student = user.role === "student" ? { id: user.id, name: user.name } : (partner ?? null);
-  return {
-    student,
-    viewerRole: user.role,
-    lessons: lessonTrends,
-    recurring,
-    totals: {
-      lessonCount: lessonTrends.length,
-      lessonsWithTranscript: lessonTrends.filter((lesson) => lesson.totalWords > 0).length,
-      annotationCount: annotationRows.length,
-      totalWords: lessonTrends.reduce((sum, lesson) => sum + lesson.totalWords, 0),
-      fillerCount: lessonTrends.reduce((sum, lesson) => sum + lesson.fillerCount, 0),
-    },
-  };
+  return { lessons: lessonTrends, recurring };
 }

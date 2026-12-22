@@ -2,7 +2,7 @@ import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { BoardLine } from "@verbatim/contract";
 import { liveLesson, type Lesson } from "./access";
-import { callApp } from "./callLink";
+import { callApp } from "../lib/callLink";
 import type { Db } from "./db/client";
 import { lines } from "./db/schema";
 import { Refused, Unavailable } from "./errors";

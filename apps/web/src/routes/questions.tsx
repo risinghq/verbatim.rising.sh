@@ -5,21 +5,33 @@ import { useAccount } from "../lib/account";
 import { createRead, createTask } from "../lib/data";
 import { count } from "../lib/format";
 import { DIFFICULTY, TOPIC } from "../lib/labels";
-import { Badge, Empty, ErrorText, PageHeader, Ready } from "../ui";
+import { Practice } from "../review/Practice";
+import { Empty, ErrorText, PageHeader, Ready } from "../ui";
 
 const NEW = "new";
+
+/** Up to this many questions fit on a screen, so nobody needs to filter them. */
+const FILTER_ABOVE = 5;
 
 const matches = (question: Question, needle: string) =>
   question.prompt.toLowerCase().includes(needle) ||
   question.tags.some((tag) => tag.includes(needle)) ||
   TOPIC[question.topic].label.toLowerCase().includes(needle);
 
+/** The tutor writes the questions here, and the student practises them. */
 export default function QuestionsPage() {
   const { me } = useAccount();
+  return (
+    <Show when={me().role === "tutor"} fallback={<Practice />}>
+      <QuestionBank />
+    </Show>
+  );
+}
+
+function QuestionBank() {
   const questions = createRead(loadQuestions);
   const [filter, setFilter] = createSignal("");
   const [editing, setEditing] = createSignal<string | null>(null);
-  const isTutor = () => me().role === "tutor";
   const shown = () => {
     const needle = filter().trim().toLowerCase();
     return needle ? questions().filter((question) => matches(question, needle)) : questions();
@@ -32,17 +44,13 @@ export default function QuestionsPage() {
   return (
     <>
       <PageHeader title="Questions">
-        <Show when={isTutor() && editing() !== NEW}>
+        <Show when={editing() !== NEW}>
           <button type="button" class="button primary" onClick={() => setEditing(NEW)}>
             New question
           </button>
         </Show>
       </PageHeader>
-      <p class="muted">
-        {isTutor()
-          ? "The interview questions you ask. Tag a stretch of a lesson with one to grade the answer."
-          : "The interview questions your tutor asks in lessons."}
-      </p>
+      <p class="muted">Ask one on the lesson's board, or tag an answer with one afterwards.</p>
       <Show when={editing() === NEW}>
         <QuestionForm onSaved={saved} onCancel={() => setEditing(null)} />
       </Show>
@@ -51,20 +59,20 @@ export default function QuestionsPage() {
           when={questions().length > 0}
           fallback={
             <Empty title="No questions yet">
-              <Show when={isTutor()}>
-                <p class="muted">Write the first question you plan to ask.</p>
-              </Show>
+              <p class="muted">Write the first question you plan to ask.</p>
             </Empty>
           }
         >
-          <input
-            class="input"
-            type="search"
-            value={filter()}
-            onInput={(event) => setFilter(event.currentTarget.value)}
-            placeholder="Filter by text, tag or topic"
-            aria-label="Filter questions"
-          />
+          <Show when={questions().length > FILTER_ABOVE}>
+            <input
+              class="input"
+              type="search"
+              value={filter()}
+              onInput={(event) => setFilter(event.currentTarget.value)}
+              placeholder="Filter by text, tag or topic"
+              aria-label="Filter questions"
+            />
+          </Show>
           <Show when={shown().length === 0}>
             <p class="muted">No question matches “{filter()}”.</p>
           </Show>
@@ -73,14 +81,7 @@ export default function QuestionsPage() {
               {(question) => (
                 <Show
                   when={editing() === question().id}
-                  fallback={
-                    <QuestionRow
-                      question={question()}
-                      canEdit={isTutor()}
-                      onEdit={() => setEditing(question().id)}
-                      onRemoved={() => refresh(questions)}
-                    />
-                  }
+                  fallback={<QuestionRow question={question()} onEdit={() => setEditing(question().id)} />}
                 >
                   <li>
                     <QuestionForm question={question()} onSaved={saved} onCancel={() => setEditing(null)} />
@@ -95,47 +96,26 @@ export default function QuestionsPage() {
   );
 }
 
-function QuestionRow(props: {
-  question: Question;
-  canEdit: boolean;
-  onEdit: () => void;
-  onRemoved: () => void;
-}) {
-  const removing = createTask();
-  const remove = () => {
-    if (confirm("Delete this question?")) {
-      void removing.run(() => removeQuestion(props.question.id), props.onRemoved);
-    }
+function QuestionRow(props: { question: Question; onEdit: () => void }) {
+  const details = () => {
+    const { topic, difficulty, tags, usageCount } = props.question;
+    const used = usageCount > 0 && count(usageCount, "tagged answer");
+    return [TOPIC[topic].label, DIFFICULTY[difficulty].label, ...tags, used].filter(Boolean).join(" · ");
   };
-
   return (
-    <li class="list-row align-start question-row">
+    <li class="list-row align-start">
       <span class="list-main">
         <span>{props.question.prompt}</span>
-        <span class="row wrap">
-          <Badge tone={TOPIC[props.question.topic].tone}>{TOPIC[props.question.topic].label}</Badge>
-          <Badge tone={DIFFICULTY[props.question.difficulty].tone}>
-            {DIFFICULTY[props.question.difficulty].label}
-          </Badge>
-          <For each={props.question.tags}>{(tag) => <span class="tag">{tag}</span>}</For>
-          <span class="muted">
-            {props.question.usageCount === 0
-              ? "not asked yet"
-              : count(props.question.usageCount, "tagged answer")}
-          </span>
-        </span>
-        <ErrorText>{removing.error()}</ErrorText>
+        <span class="muted">{details()}</span>
       </span>
-      <Show when={props.canEdit}>
-        <span class="row">
-          <button type="button" class="button quiet" onClick={() => props.onEdit()}>
-            Edit
-          </button>
-          <button type="button" class="button quiet danger" disabled={removing.busy()} onClick={remove}>
-            Delete
-          </button>
-        </span>
-      </Show>
+      <button
+        type="button"
+        class="button quiet"
+        aria-label={`Edit: ${props.question.prompt}`}
+        onClick={() => props.onEdit()}
+      >
+        Edit
+      </button>
     </li>
   );
 }
@@ -165,6 +145,15 @@ function QuestionForm(props: { question?: Question; onSaved: () => void; onCance
     Object.assign(d, saved());
   }, draftOf());
   const saving = createTask();
+  const removing = createTask();
+  const busy = () => saving.busy() || removing.busy();
+  const remove = (id: string) => {
+    if (window.confirm("Delete this question?"))
+      void removing.run(
+        () => removeQuestion(id),
+        () => props.onSaved(),
+      );
+  };
   let prompt!: HTMLTextAreaElement;
   onSettled(() => prompt.focus());
 
@@ -247,14 +236,26 @@ function QuestionForm(props: { question?: Question; onSaved: () => void; onCance
           />
         </label>
       </div>
-      <ErrorText>{saving.error()}</ErrorText>
+      <ErrorText>{saving.error() ?? removing.error()}</ErrorText>
       <div class="row">
-        <button type="submit" class="button primary" disabled={saving.busy() || !draft.prompt.trim()}>
+        <button type="submit" class="button primary" disabled={busy() || !draft.prompt.trim()}>
           {props.question ? "Save" : "Add question"}
         </button>
         <button type="button" class="button quiet" onClick={() => props.onCancel()}>
           Cancel
         </button>
+        <Show when={props.question}>
+          {(question) => (
+            <button
+              type="button"
+              class="button quiet danger form-delete"
+              disabled={busy()}
+              onClick={() => remove(question().id)}
+            >
+              Delete
+            </button>
+          )}
+        </Show>
       </div>
     </form>
   );

@@ -1,22 +1,21 @@
 # The study loop
 
 Every note a tutor or student writes becomes a card in the student's review
-queue. `/review` shows one due card at a time. `/trends` aggregates the pair's
-lessons. Both people can open both pages. The cards on `/review` are the
-student's either way, so only the student studies them there. The server
-functions behind `/review` are in
-[`data/study.ts`](../apps/web/src/data/study.ts).
+queue. `/trends` aggregates the pair's lessons. The server functions behind
+`/review` are in [`data/study.ts`](../apps/web/src/data/study.ts).
+
+| Page           | Student                 | Tutor                           |
+| -------------- | ----------------------- | ------------------------------- |
+| `/review`      | One due card at a time. | The student's deck.             |
+| `/review/deck` | Their deck.             | The student's deck.             |
+| `/review/anki` | The Anki export.        | The Anki export.                |
+| `/questions`   | Questions to practise.  | The question bank, to write in. |
 
 ## Reviewing a card
 
-`/review` has three tabs for the student: **Study**, **Deck** and **Anki**. The
-tutor sees **Deck** and **Anki**.
-
-A card in **Study** shows the note's type, its stage (`New`, `Learning` or
-`Mature`), the lesson it came from and who wrote it, and the flagged line with
+A card shows the note's type, the lesson it came from, and the flagged line with
 the marked word range if the note had one
-([`routes/review.tsx`](../apps/web/src/routes/review.tsx)). When multiple note
-types are due, filter chips narrow the session to one type.
+([`routes/review/index.tsx`](../apps/web/src/routes/review/index.tsx)).
 
 1. **Play original** plays the clip from that card's lesson recording, with the
    same 250 ms padding as the transcript. `space` plays it again.
@@ -27,25 +26,26 @@ types are due, filter chips narrow the session to one type.
    **Discard**. Other cards show no recorder.
 3. Kept takes are listed under the recorder. Both people can play a take. Only
    the person who recorded it can delete it.
-4. In **Flashcard mode** (the default; toggleable from the header to **Show
-   all**), the correction, tutor note and model recording stay hidden until you
-   click **Show answer** or press `Enter` (or `f`). When the note's author
-   recorded how to say it ([lessons.md](lessons.md)), a player under it reads
-   "Hear it said by …".
+4. The correction, tutor note and model recording stay hidden until you click
+   **Show answer** or press `Enter` (or `f`). When the note's author recorded
+   how to say it ([lessons.md](lessons.md)), a player under it reads "Hear it
+   said by …".
 5. Under "How well can you say it now?", grade the card with **Again**,
    **Hard**, **Good** or **Easy**, or the keys `1` to `4`. Each button previews
    the next SM-2 interval (such as `1d`, `6d`, `16d`). The card leaves today's
    queue and returns when its next review is due. The header counts
    `n of m done today`.
 6. When the queue is empty the page says "All done for today", or "No cards due"
-   if nothing was graded, and when the next card is due.
+   if nothing was graded, when the next card is due, and links to the questions.
 
-Under the card, **Practice questions** lists interview questions to answer aloud
+## Practising questions
+
+For the student, `/questions` lists interview questions to answer aloud
 ([`Practice.tsx`](../apps/web/src/review/Practice.tsx)). The
 [question bank](interview.md#the-question-bank) comes first, then a fixed set in
 [`starters.ts`](../apps/web/src/review/starters.ts), so the list is never empty.
-**Practise** opens a recorder on that question. The recording stays in the
-browser and is never uploaded.
+A select narrows it to one topic. **Practise** opens a recorder on that
+question. The recording stays in the browser and is never uploaded.
 
 The tutor can also put a due card to the student during a lesson
 ([rooms.md](rooms.md#session-board)).
@@ -56,17 +56,17 @@ key is held, and for `space` or `Enter` on a focused button
 
 ## Deck browser
 
-The **Deck** tab (`deck`,
-[`DeckPanel.tsx`](../apps/web/src/study/DeckPanel.tsx)) lists every card in the
-student's queue—due and upcoming—with counts for due, new, learning and mature
-cards (21+ day interval). Cards can be searched and filtered by schedule or note
-type. Clicking **Reset** (`resetCard`) returns a reviewed card to its initial
-SM-2 state so it is due immediately.
+The deck ([`DeckPanel.tsx`](../apps/web/src/study/DeckPanel.tsx)) lists every
+card in the student's queue, due and upcoming. Cards can be searched and
+filtered by note type or by schedule. Each schedule option carries its count,
+and **Known well** means an interval of 21 days or more. Clicking **Reset**
+(`resetCard`) returns a reviewed card to its initial SM-2 state so it is due
+immediately.
 
 ## Anki export
 
-The **Anki** tab ([`AnkiPanel.tsx`](../apps/web/src/study/AnkiPanel.tsx))
-exports flashcards as a one-way `.apkg` package
+`/review/anki` ([`AnkiPanel.tsx`](../apps/web/src/study/AnkiPanel.tsx)) exports
+flashcards as a one-way `.apkg` package
 ([`apkg.ts`](../apps/web/src/anki/apkg.ts),
 [`package.ts`](../apps/web/src/anki/package.ts),
 [`format.ts`](../apps/web/src/anki/format.ts)):
@@ -176,5 +176,4 @@ reads every transcript line and note of the pair's lessons and writes nothing.
   underlined words. A line-level note contributes the spans it quotes (`'th'`,
   `"much faster"`), which must sit on word boundaries; with no quotes, its own
   text. Terms are lowercased, and edge punctuation is stripped.
-- **Per-lesson table.** Each lesson's note count by type, linked to its
-  transcript.
+- **Notes.** How many notes the lesson has. Each row links to its lesson.

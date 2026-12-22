@@ -29,20 +29,14 @@ export function AgendaPanel(props: { review: Review; reload: () => void }) {
         fallback={
           <Empty title="Nothing planned">
             <Show when={!props.review.lesson.readOnly}>
-              <p class="muted">
-                Add a topic to talk about, or a reading the student reads aloud. The student can practise each
-                one at home with a recording, and the Reading tab shows how the reading came out in the
-                lesson.
-              </p>
+              <p class="muted">Add a topic to talk about, or a reading the student reads aloud.</p>
             </Show>
           </Empty>
         }
       >
         <ul class="list">
           <For each={props.review.agenda} keyed={(item) => item.id}>
-            {(item) => (
-              <AgendaRow item={item()} viewerId={props.review.lesson.viewerId} reload={props.reload} />
-            )}
+            {(item) => <AgendaRow item={item()} lesson={props.review.lesson} reload={props.reload} />}
           </For>
         </ul>
       </Show>
@@ -75,7 +69,7 @@ function AddFromBank(props: { lessonId: string; agenda: AgendaItemView[]; reload
   );
 }
 
-type RowProps = { item: AgendaItemView; viewerId: string; reload: () => void };
+type RowProps = { item: AgendaItemView; lesson: Review["lesson"]; reload: () => void };
 
 function AgendaRow(props: RowProps) {
   const [editing, setEditing] = createSignal(false);
@@ -84,10 +78,19 @@ function AgendaRow(props: RowProps) {
   return (
     <li class="note stack-sm">
       <div class="row wrap">
-        <Badge tone={isReading() ? "purple" : "blue"}>{isReading() ? "Reading" : "Topic"}</Badge>
+        <Show when={isReading()}>
+          <Badge tone="purple">Reading</Badge>
+        </Show>
         <span class="muted">{props.item.authorName ?? ""}</span>
         <Show when={props.item.isOwn && !editing()}>
-          <OwnItemActions item={props.item} onEdit={() => setEditing(true)} reload={props.reload} />
+          <button
+            type="button"
+            class="button quiet small note-actions"
+            aria-label={`Edit: ${props.item.text}`}
+            onClick={() => setEditing(true)}
+          >
+            Edit
+          </button>
         </Show>
       </div>
       <Show
@@ -118,57 +121,51 @@ function AgendaRow(props: RowProps) {
   );
 }
 
-function OwnItemActions(props: { item: AgendaItemView; onEdit: () => void; reload: () => void }) {
-  const removing = createTask();
-  const remove = () => {
-    if (window.confirm(`Remove this ${props.item.kind}?`))
-      void removing.run(() => removeAgendaItem(props.item.id), props.reload);
-  };
-  return (
-    <>
-      <div class="row note-actions">
-        <button type="button" class="button quiet small" onClick={() => props.onEdit()}>
-          Edit
-        </button>
-        <button type="button" class="button quiet small danger" disabled={removing.busy()} onClick={remove}>
-          Remove
-        </button>
-      </div>
-      <ErrorText>{removing.error()}</ErrorText>
-    </>
-  );
-}
-
 function AgendaEdit(props: { item: AgendaItemView; onClose: () => void; reload: () => void }) {
   const [text, setText] = createSignal(() => props.item.text);
   const [body, setBody] = createSignal(() => props.item.body ?? "");
   const saving = createTask();
+  const removing = createTask();
+  const busy = () => saving.busy() || removing.busy();
+  const done = () => {
+    props.reload();
+    props.onClose();
+  };
+  const remove = () => {
+    if (window.confirm(`Remove this ${props.item.kind}?`))
+      void removing.run(() => removeAgendaItem(props.item.id), done);
+  };
   const save = () => {
     const patch =
       props.item.kind === "reading" ? { text: text().trim(), body: body().trim() } : { text: text().trim() };
-    void saving.run(
-      () => editAgendaItem(props.item.id, patch),
-      () => {
-        props.reload();
-        props.onClose();
-      },
-    );
+    void saving.run(() => editAgendaItem(props.item.id, patch), done);
   };
   return (
     <>
       <AgendaFields kind={props.item.kind} text={text()} body={body()} onText={setText} onBody={setBody} />
       <div class="row">
-        <button type="button" class="button primary small" disabled={saving.busy()} onClick={save}>
+        <button type="button" class="button primary small" disabled={busy()} onClick={save}>
           Save
         </button>
         <button type="button" class="button quiet small" onClick={() => props.onClose()}>
           Cancel
         </button>
+        <button
+          type="button"
+          class="button quiet small danger form-delete"
+          disabled={busy()}
+          onClick={remove}
+        >
+          Remove
+        </button>
       </div>
-      <ErrorText>{saving.error()}</ErrorText>
+      <ErrorText>{saving.error() ?? removing.error()}</ErrorText>
     </>
   );
 }
+
+/** Practice is the student's, so the tutor hears the takes and records none. */
+const canPractise = ({ viewerRole, readOnly }: Review["lesson"]) => viewerRole === "student" && !readOnly;
 
 const takeCount = (count: number) => (count === 1 ? "1 take" : `${count} takes`);
 
@@ -190,15 +187,17 @@ function ReadingPractice(props: RowProps) {
         {(part, index) => (
           <section class="stack-sm">
             <p class="reading-part">{part()}</p>
-            <TakeRecorder
-              label={parts().length === 1 ? "Record yourself reading it" : "Record this part"}
-              maxMs={MAX_PRACTICE_MS}
-              save={(blob, durationMs) => savePractice(props.item.id, blob, durationMs, index)}
-              onSaved={props.reload}
-            />
+            <Show when={canPractise(props.lesson)}>
+              <TakeRecorder
+                label={parts().length === 1 ? "Record yourself reading it" : "Record this part"}
+                maxMs={MAX_PRACTICE_MS}
+                save={(blob, durationMs) => savePractice(props.item.id, blob, durationMs, index)}
+                onSaved={props.reload}
+              />
+            </Show>
             <PracticeTakes
               takes={props.item.takes.filter((take) => take.expectedText === part())}
-              viewerId={props.viewerId}
+              viewerId={props.lesson.viewerId}
               reload={props.reload}
             />
           </section>
@@ -207,7 +206,7 @@ function ReadingPractice(props: RowProps) {
       <Show when={earlier().length > 0}>
         <section class="stack-sm">
           <h3 class="muted">Takes on an earlier version</h3>
-          <PracticeTakes takes={earlier()} viewerId={props.viewerId} reload={props.reload} />
+          <PracticeTakes takes={earlier()} viewerId={props.lesson.viewerId} reload={props.reload} />
         </section>
       </Show>
     </div>
@@ -218,18 +217,38 @@ function ReadingPractice(props: RowProps) {
 function TopicPractice(props: RowProps) {
   return (
     <div class="stack-sm takes">
-      <TakeRecorder
-        label="Record yourself talking about it"
-        maxMs={MAX_PRACTICE_MS}
-        save={(blob, durationMs) => savePractice(props.item.id, blob, durationMs)}
-        onSaved={props.reload}
-      />
-      <PracticeTakes takes={props.item.takes} viewerId={props.viewerId} reload={props.reload} />
+      <Show when={canPractise(props.lesson)}>
+        <TakeRecorder
+          label="Record yourself talking about it"
+          maxMs={MAX_PRACTICE_MS}
+          save={(blob, durationMs) => savePractice(props.item.id, blob, durationMs)}
+          onSaved={props.reload}
+        />
+      </Show>
+      <PracticeTakes takes={props.item.takes} viewerId={props.lesson.viewerId} reload={props.reload} />
     </div>
   );
 }
 
-function PracticeTakes(props: { takes: PracticeTakeView[]; viewerId: string; reload: () => void }) {
+type TakesProps = { takes: PracticeTakeView[]; viewerId: string; reload: () => void };
+
+/** The newest take, with the ones before it folded away. */
+function PracticeTakes(props: TakesProps) {
+  const before = () => props.takes.slice(0, -1).toReversed();
+  return (
+    <>
+      <TakeList {...props} takes={props.takes.slice(-1)} />
+      <Show when={before().length > 0}>
+        <details>
+          <summary class="muted">{takeCount(before().length)} before it</summary>
+          <TakeList {...props} takes={before()} />
+        </details>
+      </Show>
+    </>
+  );
+}
+
+function TakeList(props: TakesProps) {
   return (
     <Show when={props.takes.length > 0}>
       <ul class="list">

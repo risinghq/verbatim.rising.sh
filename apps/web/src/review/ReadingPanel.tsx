@@ -78,8 +78,7 @@ function Readings(props: PanelProps & { heard: readonly HeardWord[] | null }) {
           <p class="muted">
             Marks compare the passage with the transcript, not with the sound. A word marked misheard may be a
             transcription error, so listen before you note it.
-            {props.review.analysis &&
-              " Find likely slips on the Suggestions tab to mark it from the recording."}
+            {props.review.analysis && " Find likely slips on the Notes tab to mark it from the recording."}
           </p>
         </Show>
         <For each={readings()} keyed={(item) => item.id}>

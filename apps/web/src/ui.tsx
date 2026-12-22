@@ -1,5 +1,6 @@
 import { createSignal, Errored, For, Loading, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
+import { ChevronLeft } from "@lucide/solid";
 import { errorMessage } from "./lib/api";
 import type { Tone } from "./lib/labels";
 import { splitByRanges } from "./lib/textRange";
@@ -77,9 +78,26 @@ export function WhenLoaded(props: { children: JSX.Element }) {
   );
 }
 
-export function PageHeader(props: { title: string; children?: JSX.Element }) {
+/** A page's title bar. A page under another one names it in `back`. */
+export function PageHeader(props: {
+  title: string;
+  back?: { href: string; label: string };
+  children?: JSX.Element;
+}) {
   return (
     <header class="page-header">
+      <Show when={props.back}>
+        {(back) => (
+          <a
+            class="button quiet small"
+            href={back().href}
+            aria-label={`Back to ${back().label}`}
+            title={`Back to ${back().label}`}
+          >
+            <ChevronLeft size={16} aria-hidden="true" />
+          </a>
+        )}
+      </Show>
       <h1>{props.title}</h1>
       {props.children}
     </header>

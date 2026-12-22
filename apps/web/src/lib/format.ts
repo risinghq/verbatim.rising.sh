@@ -25,6 +25,11 @@ export function formatDate(ms: number): string {
   });
 }
 
+/** "21 Dec", for a column of dates. */
+export function formatDay(ms: number): string {
+  return new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
 export function formatDateTime(ms: number): string {
   return new Date(ms).toLocaleString(undefined, {
     day: "numeric",

@@ -285,7 +285,6 @@ describe("trends", () => {
       });
     }
     const pairTrends = (await tutor.run(trends))!;
-    expect(pairTrends.student).toEqual({ id: student.id, name: "Sam Student" });
     expect(pairTrends.lessons.map((lesson) => [lesson.studentWords, lesson.annotationCount])).toEqual([
       [6, 1],
       [6, 1],

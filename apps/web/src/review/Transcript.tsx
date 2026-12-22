@@ -56,6 +56,16 @@ export function Transcript(props: TranscriptProps) {
         ink={props.review.ink}
         editable={!props.review.lesson.readOnly}
         reload={props.reload}
+        aside={
+          <>
+            <Show when={!props.review.lesson.readOnly && props.review.annotations.length === 0}>
+              <p class="muted">
+                Select words to note them{props.isTutor && ", or select across lines to tag an answer"}.
+              </p>
+            </Show>
+            <Shortcuts {...props} />
+          </>
+        }
       >
         <Selectable label={label} onPick={pick}>
           <div class="transcript">
@@ -73,6 +83,26 @@ export function Transcript(props: TranscriptProps) {
         </Selectable>
       </Ink>
     </Show>
+  );
+}
+
+/** The keys, folded. A touch screen has none, so app.css hides them there. */
+function Shortcuts(props: TranscriptProps) {
+  return (
+    <details class="key-hints muted">
+      <summary>Shortcuts</summary>
+      <p class="keys">
+        <kbd>j</kbd> <kbd>k</kbd> move
+        <Show when={props.review.audio !== null}>
+          {" "}
+          · <kbd>space</kbd> play one line · <kbd>p</kbd> play on
+        </Show>
+        <Show when={!props.review.lesson.readOnly}>
+          {" "}
+          · <kbd>n</kbd> note the line
+        </Show>
+      </p>
+    </details>
   );
 }
 
@@ -128,7 +158,7 @@ function TranscriptLine(
           type="button"
           class="line-time"
           disabled={!playable()}
-          title={playable() ? "Play this line" : "No audio for this line"}
+          title={playable() ? "Play from here" : "No audio for this line"}
           onClick={() => props.onPlay(props.index)}
         >
           {formatClock(props.line.startMs)}

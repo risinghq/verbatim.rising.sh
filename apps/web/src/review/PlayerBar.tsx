@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, Show } from "solid-js";
 import type { LineView } from "@verbatim/contract";
 import { formatClock } from "../lib/format";
 import { RECORDING_KEY, type Player } from "../lib/player";
@@ -18,34 +18,37 @@ export function lineAt(lines: LineView[], lessonMs: number): number {
 /**
  * Plays the whole recording. It holds its place while the recording loads, so the
  * lines below do not move. While it plays and follow is on, the line being said
- * becomes the current line.
+ * becomes the current line. The way back to following shows only once it is off.
  */
 export function PlayerBar(props: {
   player: Player;
   lines: LineView[];
-  current: number;
   follow: boolean;
-  onFollow: (follow: boolean) => void;
+  onFollow: () => void;
+  onPlay: (recordingMs: number) => void;
   onLine: (index: number) => void;
 }) {
   const [positionMs, setPositionMs] = createSignal(0);
-  let reported = -1;
   const ready = () => props.player.status() === "ready";
   const listening = () => props.player.playing() && props.player.activeKey() === RECORDING_KEY;
   const lengthMs = () => {
     const lastLine = props.lines.at(-1);
     return props.player.lengthMs() ?? (lastLine ? lastLine.endMs - props.player.offsetMs() : 0);
   };
+  const nextRate = () => {
+    const index = RATES.findIndex((rate) => rate === props.player.rate());
+    return RATES[(index + 1) % RATES.length] ?? 1;
+  };
 
+  const report = () => {
+    const index = lineAt(props.lines, props.player.position() + props.player.offsetMs());
+    if (index >= 0) props.onLine(index);
+  };
   const update = (event: Event) => {
-    const ms = props.player.position();
-    setPositionMs(ms);
+    setPositionMs(props.player.position());
     // A line's clip starts in the padding before it, which is the previous line's time.
     if (!props.follow || !listening() || (event.currentTarget as HTMLAudioElement).paused) return;
-    const index = lineAt(props.lines, ms + props.player.offsetMs());
-    if (index < 0 || index === reported) return;
-    reported = index;
-    props.onLine(index);
+    report();
   };
   createEffect(
     () => (ready() ? props.player.element() : undefined),
@@ -59,9 +62,9 @@ export function PlayerBar(props: {
     },
   );
 
-  const fromLine = () => {
-    const line = props.lines[props.current];
-    if (line) props.player.playFrom(line.startMs - props.player.offsetMs());
+  const followAgain = () => {
+    props.onFollow();
+    report();
   };
 
   return (
@@ -71,18 +74,9 @@ export function PlayerBar(props: {
           type="button"
           class="button small"
           disabled={!ready()}
-          onClick={() => (listening() ? props.player.stop() : props.player.playFrom(props.player.position()))}
+          onClick={() => (listening() ? props.player.stop() : props.onPlay(props.player.position()))}
         >
           {listening() ? "Pause" : "Play"}
-        </button>
-        <button
-          type="button"
-          class="button quiet small"
-          disabled={!ready()}
-          onClick={fromLine}
-          title="Play from the selected line"
-        >
-          From line
         </button>
         <input
           class="grow"
@@ -102,29 +96,23 @@ export function PlayerBar(props: {
         <span class="muted player-time">
           {formatClock(positionMs())} / {formatClock(lengthMs())}
         </span>
-        <div class="row" role="radiogroup" aria-label="Speed">
-          <For each={RATES}>
-            {(rate) => (
-              <button
-                type="button"
-                role="radio"
-                class="chip"
-                aria-checked={props.player.rate() === rate ? "true" : "false"}
-                onClick={() => props.player.setRate(rate)}
-              >
-                {rate}×
-              </button>
-            )}
-          </For>
-        </div>
-        <label class="row player-follow">
-          <input
-            type="checkbox"
-            checked={props.follow}
-            onChange={(event) => props.onFollow(event.currentTarget.checked)}
-          />
-          Follow
-        </label>
+        <Show
+          when={listening() && !props.follow}
+          fallback={
+            <button
+              type="button"
+              class="button quiet small player-rate"
+              aria-label={`Speed ${props.player.rate()}×. Change to ${nextRate()}×`}
+              onClick={() => props.player.setRate(nextRate())}
+            >
+              {props.player.rate()}×
+            </button>
+          }
+        >
+          <button type="button" class="button small" onClick={followAgain}>
+            Follow
+          </button>
+        </Show>
       </div>
     </Show>
   );

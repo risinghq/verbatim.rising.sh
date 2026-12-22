@@ -168,7 +168,6 @@ export async function listLessons(db: Db, user: User): Promise<LessonSummary[]> 
       startedAt: lesson.startedAt,
       endedAt: lesson.endedAt,
       status: lesson.status,
-      hasAudio: lesson.audioKey !== null,
       audioDurationMs: lesson.audioDurationMs,
       annotationCount,
       partnerName: names.get(isTutor ? lesson.studentId : lesson.tutorId) ?? null,
