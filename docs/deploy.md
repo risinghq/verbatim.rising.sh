@@ -35,9 +35,9 @@ bunx cf workers secrets update RTK_API_TOKEN --worker verbatim --type secret_tex
 
 `RTK_API_TOKEN` is an API token scoped to RealtimeKit alone
 ([rooms](rooms.md#configuration)). The optional `BOT_URL` and `BOT_SECRET` point
-at the Meet notes bot ([rooms](rooms.md#lessons-in-google-meet)). Make
-`BOT_SECRET` with `openssl rand -hex 32` and set it on both the Worker and the
-bot. The optional scoring secrets are in [scoring](scoring.md#setup).
+at the Meet notes bot ([rooms](rooms.md#google-meet)). Make `BOT_SECRET` with
+`openssl rand -hex 32` and set it on both the Worker and the bot. The optional
+scoring secrets are in [scoring](scoring.md#setup).
 
 Changing `SESSION_SECRET` signs everyone out.
 

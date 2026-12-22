@@ -3,12 +3,13 @@
 A lesson is held in the pair's room at `/room`, a call that runs on Cloudflare
 RealtimeKit. The room records each person's audio as a separate track. Every
 transcript line therefore belongs to the person whose track it came from. A pair
-can also hold the lesson in Google Meet and send a notes bot to it (see
-[Lessons in Google Meet](#lessons-in-google-meet)).
+can also hold the lesson in Google Meet, where a notes bot listens, or in Zoom,
+where the tutor's browser does (see
+[Lessons in Google Meet or Zoom](#lessons-in-google-meet-or-zoom)).
 
-`/room` opens on a start screen with both ways in: "Enter the room" and a Meet
-link with "Send the notes bot". A pair has one open call at a time. When the
-pair's open lesson is in Meet, both people land on its board instead.
+`/room` opens on a start screen with both ways in: "Enter the room" and a field
+for a Meet or Zoom link. A pair has one open call at a time. When the pair's
+open lesson is in Meet or Zoom, both people land on its board instead.
 
 `/room` is the same address for every lesson, so the tutor can send it once.
 "Copy room link" copies it. A signed-out student who opens it signs in with
@@ -28,9 +29,9 @@ only after one.
    first refuses a person who has not read the room notice (see
    [auth.md](auth.md#room-notice)). It then looks for the pair's open call: a
    lesson with status `recording` and a `meeting_id` or a `meet_url`. An open
-   Meet lesson is refused with 409. When there is no open call, it starts a
-   lesson (`startLesson`) and creates a RealtimeKit meeting for it. The second
-   person to enter joins the same meeting. The tutor joins with the
+   Meet or Zoom lesson is refused with 409. When there is no open call, it
+   starts a lesson (`startLesson`) and creates a RealtimeKit meeting for it. The
+   second person to enter joins the same meeting. The tutor joins with the
    `group_call_host` preset and the student with `group_call_participant`.
 2. **Recording.** Once someone is in the meeting, the page calls
    `startRoomRecording`. It starts two recordings. The track recording writes
@@ -50,7 +51,9 @@ only after one.
    the time from the start of the recording to when that person joined.
 5. **Transcribing.** `queuePieces` in
    [`transcribe.ts`](../apps/web/src/server/transcribe.ts) cuts each track at
-   WebM clusters and queues one `transcribe-piece` job per piece. Whisper
+   WebM clusters and queues one `transcribe-piece` job per piece. Neighbouring
+   pieces overlap, and each keeps only the words on its side of the seam, so a
+   word at a cut is heard whole and kept once. Whisper
    (`@cf/openai/whisper-large-v3-turbo`) returns word times. A word's time in
    the lesson is the track offset plus the piece start plus the word time. The
    last piece to finish puts every word in time order, groups the words into
@@ -104,10 +107,10 @@ returns the agenda, the turns, the lines for the board, the last turn's card
 and, to the tutor only, the bank and the due cards. After a change the page
 sends a RealtimeKit broadcast of type `board` and the other person's page
 reloads the board. A page also reloads every 15 seconds, in case a broadcast is
-lost. With no broadcast channel, in a Meet lesson or while the call is still
-joining, it reloads every 3 seconds. The board also says whether the lesson has
-ended. A page whose board says so moves to the lesson page, which opens on the
-questions ([The review screen](lessons.md#the-review-screen)).
+lost. With no broadcast channel, in a Meet or Zoom lesson or while the call is
+still joining, it reloads every 3 seconds. The board also says whether the
+lesson has ended. A page whose board says so moves to the lesson page, which
+opens on the questions ([The review screen](lessons.md#the-review-screen)).
 
 ## Live lines
 
@@ -158,13 +161,20 @@ The tag covers the lines saved when the turn closes. A live piece that arrives
 after the close falls outside the segment. The recorded transcript replaces the
 live lines when the room ends and moves the segment with them.
 
-## Lessons in Google Meet
+## Lessons in Google Meet or Zoom
 
-`sendBot` in [`meet.ts`](../apps/web/src/server/meet.ts) takes a Meet link of
-the form `https://meet.google.com/abc-defg-hij`. It refuses with 409 while a
-video room is open. Otherwise it starts a lesson, or reuses the pair's open Meet
-lesson so sending the bot again is safe, and stores the link in
-`lessons.meet_url`. It then asks the bot service to join:
+`startCall` in [`meet.ts`](../apps/web/src/server/meet.ts) takes a link that
+[`callLink.ts`](../apps/web/src/server/callLink.ts) knows: a Meet link of the
+form `https://meet.google.com/abc-defg-hij`, or a Zoom meeting or personal link.
+It refuses with 409 while a video room is open. Otherwise it starts a lesson, or
+reuses the pair's lesson already open in a call so starting again is safe, and
+stores the link in `lessons.meet_url`. The live lines are the whole transcript
+of such a lesson, so `endLinkedLesson` marks it `ready` at once.
+
+### Google Meet
+
+`startCall` asks the bot service to join, and `endLinkedLesson` tells it to
+leave:
 
 | Call                       | Body                            | When                 |
 | -------------------------- | ------------------------------- | -------------------- |
@@ -187,10 +197,29 @@ name that fits nobody stays a label on the line. A piece or `left` for a lesson
 that is no longer recording is refused with 409.
 
 In a Meet lesson the page shows only the board, an "Open Meet" link and, to the
-tutor, "End lesson". `endRoom` sends a Meet lesson to `endMeetLesson`, which
-marks it `ready` at once, since its live lines are the transcript, and tells the
-bot to leave. When the call empties or someone removes the bot, the bot posts
-`left`, which ends the lesson the same way.
+tutor, "End lesson". When the call empties or someone removes the bot, the bot
+posts `left`, which ends the lesson too.
+
+### Zoom
+
+No bot joins a Zoom call. Zoom's web client does not admit one, its Meeting SDK
+[does not support bots](https://developers.zoom.us/docs/meeting-sdk/web/), and
+its realtime media streams are a paid product. The tutor's browser listens
+instead ([`capture.ts`](../apps/web/src/room/capture.ts)):
+
+- The tutor opens the call in a browser tab and shares that tab, with its audio,
+  with the lesson page. The shared audio is the student's voice, and the tutor's
+  microphone is the tutor's.
+- Each goes to `POST /api/lessons/:id/live` as in our room. `voice=partner`
+  marks the shared audio, and only the tutor may send it.
+- Browsers slow the timers of a page nobody looks at, so a worker keeps the time
+  ([`ticker.worker.ts`](../apps/web/src/room/ticker.worker.ts)).
+- "End lesson" sends what was said up to then before it ends the lesson.
+
+The page has to stay open, and a reload stops the sharing until the tutor shares
+again. Muting in Zoom does not mute the microphone here. With loudspeakers the
+microphone also hears the student, so the tutor should wear headphones. Everyone
+on the student's side of the call counts as the student.
 
 ## Speakers
 

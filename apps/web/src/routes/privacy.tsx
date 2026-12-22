@@ -20,11 +20,11 @@ export default function PrivacyPage() {
       <main>
         <article class="document">
           <h1>Privacy policy</h1>
-          <p class="muted">Updated 21 December 2026</p>
+          <p class="muted">Updated 22 December 2026</p>
 
           <p>
-            Verbatim, at verbatim.rising.sh, records English lessons held in its lesson room so a tutor and a
-            student can review them together. rising.sh runs it. Questions go to <Mail />.
+            Verbatim, at verbatim.rising.sh, records or transcribes English lessons so a tutor and a student
+            can review them together. rising.sh runs it. Questions go to <Mail />.
           </p>
 
           <h2>Signing in</h2>
@@ -50,6 +50,12 @@ export default function PrivacyPage() {
             you open the room, Verbatim says so before you enter, and entering is your agreement. A guest sees
             this every time, before joining. The room shows a REC mark while you are in it. To stop being
             recorded, leave the room and do not enter it again.
+          </p>
+          <p>
+            A lesson can also be held in Google Meet or Zoom. In Meet, a notes bot joins the call as a
+            participant and listens. In Zoom, the tutor's browser listens, and nothing in the call shows it,
+            so the tutor tells you. Verbatim turns what it hears into a transcript and does not keep the audio
+            or the video of these calls.
           </p>
           <ul>
             <li>
