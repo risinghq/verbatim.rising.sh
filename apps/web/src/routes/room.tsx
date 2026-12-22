@@ -310,9 +310,11 @@ function VideoRoom(props: { entry: Entry }) {
   return (
     <>
       <PageHeader title={roomTitle(me().partner)}>
-        <span class="rec-mark" title="This room is being recorded">
-          REC
-        </span>
+        <Show when={call.channel()}>
+          <span class="rec-mark" title="This room is being recorded">
+            REC
+          </span>
+        </Show>
         <CopyRoomLink />
         <GuestLink lessonId={props.entry.lessonId} />
         <EndButton busy={ending.busy()} onEnd={end} />
