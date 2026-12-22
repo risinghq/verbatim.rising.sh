@@ -494,6 +494,22 @@ describe("reviewing an answer", () => {
     expect([next.annotations, next.ink, next.answer]).toEqual([[], [], null]);
   });
 
+  it("keeps an answer that starts just before its turn, in that turn only", async () => {
+    const { student, lessonId, ask, itemId } = await bankRoom();
+    await student.run(startTurn, lessonId, itemId);
+    later(5000);
+    await student.run(startTurn, lessonId, await ask("What do you do on weekends?"));
+    later(500);
+    await ok(say(student, lessonId, 1000, ["Hiking.", 0, 2]));
+    const second = await student.run(sessionBoard, lessonId);
+    expect(second.lines.map((line) => line.text)).toEqual(["Hiking."]);
+
+    later(5000);
+    await student.run(startTurn, lessonId, itemId);
+    const again = await student.run(sessionBoard, lessonId);
+    expect(again.earlier.flatMap((take) => take.lines)).toEqual([]);
+  });
+
   it("keeps earlier takes and their notes beside a new one, newest first", async () => {
     const { tutor, student, lessonId, ask, itemId } = await bankRoom();
     const take = async (word: string) => {

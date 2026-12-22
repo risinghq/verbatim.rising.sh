@@ -130,7 +130,8 @@ is closed, which stops that browser's capture, and with 503 when Whisper is
 down. A piece with a bad guest pass is refused with 401.
 
 The board shows the lines said during the open turn, else during the last turn,
-else the last six lines. Whisper costs about $0.0005 per minute of speech.
+else the last six lines. A line belongs to the turn that holds its middle, so an
+answer that starts just before the click stays whole. Whisper costs about $0.0005 per minute of speech.
 
 When the room ends, the transcript of the recorded tracks replaces the live
 lines and moves their notes, segments and ink. The live lines start a few

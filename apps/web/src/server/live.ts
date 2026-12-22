@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt } from "drizzle-orm";
+import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { BoardLine } from "@verbatim/contract";
 import { liveLesson, type Lesson } from "./access";
@@ -138,9 +138,10 @@ async function insertLine(db: Db, lesson: Lesson, speaker: Speaker, line: Line):
 }
 
 /**
- * The lines the board shows: those said in the focus turn, from its start to
- * its end, or the last few when no turn has started. Turns hold clock times,
- * and lines count from the lesson's start.
+ * The lines the board shows: those said in the focus turn, or the last few when
+ * no turn has started. A line is in the turn that holds its middle, since people
+ * start to talk just before the click that starts a turn. Turns hold clock
+ * times, and lines count from the lesson's start.
  */
 export async function boardLines(
   db: Db,
@@ -164,8 +165,9 @@ export async function boardLines(
     return recent.toReversed();
   }
   const from = focus.startedAt - lesson.startedAt;
-  const window = [eq(lines.lessonId, lesson.id), gte(lines.startMs, from)];
-  if (focus.endedAt !== null) window.push(lt(lines.startMs, focus.endedAt - lesson.startedAt));
+  const middle = sql<number>`(${lines.startMs} + ${lines.endMs}) / 2`;
+  const window = [eq(lines.lessonId, lesson.id), gte(middle, from)];
+  if (focus.endedAt !== null) window.push(lt(middle, focus.endedAt - lesson.startedAt));
   return db
     .select(columns)
     .from(lines)
