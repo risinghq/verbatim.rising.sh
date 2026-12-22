@@ -75,6 +75,23 @@ export function selectedLineIds(container: HTMLElement): string[] {
   return ids;
 }
 
+/** What a selection covers: words of one line (null for all of it), or a run of lines. */
+export type Picked =
+  | { kind: "words"; lineId: string; range: TextRange | null }
+  | { kind: "lines"; startLineId: string; endLineId: string };
+
+export function pickedIn(container: HTMLElement): Picked | null {
+  const ids = selectedLineIds(container);
+  const first = ids[0];
+  const last = ids.at(-1);
+  if (!first || !last) return null;
+  if (first !== last) return { kind: "lines", startLineId: first, endLineId: last };
+  const element = container.querySelector<HTMLElement>(`[data-line="${CSS.escape(first)}"]`);
+  const range = element ? selectionWithin(element) : null;
+  if (!element || !range) return null;
+  return { kind: "words", lineId: first, range: trimRange(element.textContent ?? "", range) };
+}
+
 /** The character range of each word in `text`. */
 export function wordRanges(text: string): TextRange[] {
   return [...text.matchAll(/\S+/g)].map((match) => ({

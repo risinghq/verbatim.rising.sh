@@ -90,6 +90,11 @@ when the page was opened at a line with `?line=`.
 | Select across two or more lines | The tutor tags them as an interview answer.         |
 | **Note** button on a line       | Opens the note composer on the whole line.          |
 
+On a touch screen, selecting text shows a button at the bottom of the screen,
+**Note these words** or **Tag these lines as an answer**. The action waits for
+it because the person may still be moving the selection's handles
+([`Selectable.tsx`](../apps/web/src/review/Selectable.tsx)).
+
 In the composer, `Ctrl+Enter` saves and `Escape` closes. The shortcuts are
 ignored while typing in a field and when a modifier key is held
 ([`keys.ts`](../apps/web/src/lib/keys.ts)).

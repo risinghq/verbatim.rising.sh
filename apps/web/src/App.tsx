@@ -2,7 +2,7 @@ import "@fontsource-variable/inter/wght.css";
 import "./styles/tokens.css";
 import "./styles/global.css";
 import "./styles/app.css";
-import { type Accessor, Errored, For, Loading, onSettled, refresh, Show } from "solid-js";
+import { type Accessor, createSignal, Errored, For, Loading, onSettled, refresh, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { AudioLines, Layers, MessageCircleQuestionMark, Settings, TrendingUp } from "@lucide/solid";
@@ -11,7 +11,7 @@ import { ProfileMenu } from "./components/ProfileMenu";
 import { SignIn } from "./components/SignIn";
 import { me as signedInAs } from "./data/account";
 import { AccountContext, useAccount } from "./lib/account";
-import { errorMessage, SIGNED_OUT_EVENT } from "./lib/api";
+import { errorMessage, OUTDATED_EVENT, SIGNED_OUT_EVENT } from "./lib/api";
 import { createRead } from "./lib/data";
 import { clearInvite, isJoinPath, pendingInvite } from "./lib/invite";
 import { Router } from "./router";
@@ -23,6 +23,37 @@ import { ErrorText } from "./ui";
 const needsAccount = (path: string) => path !== "/privacy" && !path.startsWith("/guest/");
 
 export default function App() {
+  return (
+    <>
+      <Site />
+      <OutdatedNotice />
+    </>
+  );
+}
+
+/** Offers the reload and never does it alone: a reload stops a recording and a shared Zoom tab. */
+function OutdatedNotice() {
+  const [outdated, setOutdated] = createSignal(false);
+  const show = () => setOutdated(true);
+  onSettled(() => {
+    window.addEventListener(OUTDATED_EVENT, show);
+    return () => window.removeEventListener(OUTDATED_EVENT, show);
+  });
+  return (
+    <div role="status">
+      <Show when={outdated()}>
+        <div class="outdated">
+          <p>Verbatim was updated. Reload to keep this page up to date.</p>
+          <button type="button" class="button primary small" onClick={() => window.location.reload()}>
+            Reload
+          </button>
+        </div>
+      </Show>
+    </div>
+  );
+}
+
+function Site() {
   return (
     <Errored fallback={(cause) => <Notice>{errorMessage(cause())}</Notice>}>
       <Loading

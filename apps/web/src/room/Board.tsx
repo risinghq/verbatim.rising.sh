@@ -14,11 +14,12 @@ import { addAgendaItem } from "../data/lessons";
 import { addBankQuestion, addCard, endTurn, sessionBoard, startTurn } from "../data/rooms";
 import { createPoll, createRead, createTask } from "../lib/data";
 import { NOTE_TYPES } from "../lib/labels";
-import { selectedLineIds, selectionWithin, trimRange } from "../lib/textRange";
+import type { Picked } from "../lib/textRange";
 import { notedText, noteRange, WordDiff } from "../review/Correction";
 import { Ink } from "../review/Ink";
 import { RubricEditor, RubricView } from "../review/InterviewPanel";
 import { type Composer, LineText, NoteComposer, noteHighlights } from "../review/Notes";
+import { Selectable } from "../review/Selectable";
 import { Badge, ErrorText, Ready } from "../ui";
 import { type BoardChannel, createBoardFeed } from "./boardFeed";
 import { DrillAnswer, DrillFront, DrillGrades } from "./Drill";
@@ -163,16 +164,8 @@ function Said(props: PartProps) {
     },
   );
 
-  const select = (event: MouseEvent & { currentTarget: HTMLElement }) => {
-    const container = event.currentTarget;
-    const [only, ...rest] = selectedLineIds(container);
-    if (!only || rest.length > 0) return;
-    const element = container.querySelector<HTMLElement>(`[data-line="${CSS.escape(only)}"]`);
-    const line = props.board.lines.find((item) => item.id === only);
-    const range = element ? selectionWithin(element) : null;
-    if (!line || !range) return;
-    setComposer({ lineId: only, range: trimRange(line.text, range) });
-    window.getSelection()?.removeAllRanges();
+  const pick = (picked: Picked) => {
+    if (picked.kind === "words") setComposer({ lineId: picked.lineId, range: picked.range });
   };
 
   return (
@@ -193,29 +186,34 @@ function Said(props: PartProps) {
             {/* The scroll sits outside the ink surface, so marks move with the words. */}
             <div class="board-said-scroll" ref={setScroller}>
               <Ink lessonId={props.lessonId} ink={props.board.ink} editable reload={props.changed}>
-                <ol class="board-said" aria-label="What was said" onMouseUp={select}>
-                  <For each={props.board.lines} keyed={(line) => line.id}>
-                    {(line, index) => (
-                      <SaidLine
-                        line={line()}
-                        previous={props.board.lines[index() - 1]}
-                        annotations={props.board.annotations}
-                      >
-                        <Show when={composer()?.lineId === line().id ? composer() : null} keyed>
-                          {(open) => (
-                            <NoteComposer
-                              lessonId={props.lessonId}
-                              line={line()}
-                              composer={open}
-                              onClose={() => setComposer(null)}
-                              reload={props.changed}
-                            />
-                          )}
-                        </Show>
-                      </SaidLine>
-                    )}
-                  </For>
-                </ol>
+                <Selectable
+                  label={(picked) => (picked.kind === "words" ? "Note these words" : null)}
+                  onPick={pick}
+                >
+                  <ol class="board-said" aria-label="What was said">
+                    <For each={props.board.lines} keyed={(line) => line.id}>
+                      {(line, index) => (
+                        <SaidLine
+                          line={line()}
+                          previous={props.board.lines[index() - 1]}
+                          annotations={props.board.annotations}
+                        >
+                          <Show when={composer()?.lineId === line().id ? composer() : null} keyed>
+                            {(open) => (
+                              <NoteComposer
+                                lessonId={props.lessonId}
+                                line={line()}
+                                composer={open}
+                                onClose={() => setComposer(null)}
+                                reload={props.changed}
+                              />
+                            )}
+                          </Show>
+                        </SaidLine>
+                      )}
+                    </For>
+                  </ol>
+                </Selectable>
               </Ink>
             </div>
           </Show>
