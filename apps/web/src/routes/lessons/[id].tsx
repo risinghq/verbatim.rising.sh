@@ -1,4 +1,15 @@
-import { createMemo, createSignal, Errored, For, Loading, Match, refresh, Show, Switch } from "solid-js";
+import {
+  createMemo,
+  createSignal,
+  Errored,
+  flush,
+  For,
+  Loading,
+  Match,
+  refresh,
+  Show,
+  Switch,
+} from "solid-js";
 import { useLocation, useNavigate, useParams } from "@solidjs/router";
 import { MAX_TITLE_LENGTH, type Review } from "@verbatim/contract";
 import { removePlan, renameLesson, review as loadReview } from "../../data/lessons";
@@ -7,6 +18,7 @@ import { createPoll, createRead, createTask, type Read } from "../../lib/data";
 import { formatDateTime, formatLength } from "../../lib/format";
 import { createKeys } from "../../lib/keys";
 import { isRunActive, LESSON_STATUS } from "../../lib/labels";
+import { createMedia } from "../../lib/media";
 import { createPlayer, RECORDING_KEY } from "../../lib/player";
 import { AgendaPanel } from "../../review/AgendaPanel";
 import { InterviewPanel, type Span } from "../../review/InterviewPanel";
@@ -21,6 +33,8 @@ import { TurnsPanel } from "../../review/TurnsPanel";
 import { Badge, ErrorText, PageHeader } from "../../ui";
 
 const POLL_MS = 4000;
+/** Up to this width app.css no longer places the side pane beside the transcript. */
+const ONE_PANE = "(max-width: 64rem)";
 
 export default function LessonPage() {
   const params = useParams();
@@ -147,7 +161,9 @@ function TitleEditor(props: { review: Review; reload: () => void }) {
   );
 }
 
-type Tab = "questions" | "notes" | "plan" | "reading" | "interview" | "suggestions";
+type Tab = "transcript" | "questions" | "notes" | "plan" | "reading" | "interview" | "suggestions";
+
+const counted = (label: string, total: number) => (total > 0 ? `${label} ${total}` : label);
 
 function tabsOf({
   annotations,
@@ -159,13 +175,13 @@ function tabsOf({
 }: Review): { id: Tab; label: string }[] {
   const readings = agenda.filter((item) => item.kind === "reading").length;
   return [
-    ...(turns.length > 0 ? [{ id: "questions" as const, label: `Questions ${turns.length}` }] : []),
-    { id: "notes", label: `Notes ${annotations.length}` },
-    { id: "plan", label: `Plan ${agenda.length}` },
-    ...(readings > 0 ? [{ id: "reading" as const, label: `Reading ${readings}` }] : []),
-    { id: "interview", label: `Interview ${segments.length}` },
+    ...(turns.length > 0 ? [{ id: "questions" as const, label: counted("Questions", turns.length) }] : []),
+    { id: "notes", label: counted("Notes", annotations.length) },
+    { id: "plan", label: counted("Plan", agenda.length) },
+    ...(readings > 0 ? [{ id: "reading" as const, label: counted("Reading", readings) }] : []),
+    { id: "interview", label: counted("Interview", segments.length) },
     ...(analysis && !lesson.readOnly
-      ? [{ id: "suggestions" as const, label: `Suggestions ${analysis.suggestions.length}` }]
+      ? [{ id: "suggestions" as const, label: counted("Suggestions", analysis.suggestions.length) }]
       : []),
   ];
 }
@@ -193,13 +209,38 @@ function LessonReview(props: { review: Review; reload: () => void }) {
   const [current, setCurrent] = createSignal(() => linked());
   const [composer, setComposer] = createSignal<Composer | null>(null);
   const [span, setSpan] = createSignal<Span | null>(null);
-  // A lesson held around questions opens on them; a link to one line opens on the notes.
+  // A lesson held around questions opens on them; a link to one line opens on the transcript.
   const opensOn = createMemo((): Tab =>
     props.review.turns.length > 0 && !new URLSearchParams(location.search).has("line")
       ? "questions"
-      : "notes",
+      : "transcript",
   );
-  const [tab, setTab] = createSignal<Tab>(() => opensOn());
+  const [chosen, setChosen] = createSignal<Tab>(() => opensOn());
+  // A narrow screen shows one pane at a time, so the transcript is a tab there.
+  // A wide one always shows the transcript, and the notes stand in for that tab.
+  const onePane = createMedia(ONE_PANE);
+  const tab = (): Tab => (chosen() === "transcript" && !onePane() ? "notes" : chosen());
+  const tabs = () => [
+    ...(onePane() ? [{ id: "transcript" as const, label: "Transcript" }] : []),
+    ...tabsOf(props.review),
+  ];
+  let panes!: HTMLDivElement;
+  let transcriptScroll: number | null = null;
+
+  /** Shows a tab. On a narrow screen the transcript comes back at the reader's place. */
+  const show = (next: Tab) => {
+    if (next === tab()) return;
+    if (onePane() && tab() === "transcript") transcriptScroll = window.scrollY;
+    setChosen(next);
+    // The new pane must be laid out before the page can scroll to it.
+    flush();
+    if (!onePane()) return;
+    panes
+      .querySelector('[role="tab"][aria-selected="true"]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (next === "transcript" && transcriptScroll !== null) window.scrollTo(0, transcriptScroll);
+    else panes.scrollIntoView({ block: "start" });
+  };
   const [renaming, setRenaming] = createSignal(false);
   const [follow, setFollow] = createSignal(true);
 
@@ -213,7 +254,11 @@ function LessonReview(props: { review: Review; reload: () => void }) {
 
   const jump = (lineId: string) => {
     const index = lines().findIndex((line) => line.id === lineId);
-    if (index >= 0) setCurrent(index);
+    if (index < 0) return;
+    setCurrent(index);
+    if (!onePane() || tab() === "transcript") return;
+    show("transcript");
+    panes.querySelector(".line[data-current]")?.scrollIntoView({ block: "center" });
   };
 
   const compose = (next: Composer) => {
@@ -223,7 +268,7 @@ function LessonReview(props: { review: Review; reload: () => void }) {
 
   const tagSpan = (next: Span) => {
     setSpan(next);
-    setTab("interview");
+    show("interview");
   };
 
   createKeys((key) => {
@@ -282,8 +327,12 @@ function LessonReview(props: { review: Review; reload: () => void }) {
         <p class="notice">The recording is being processed. This page updates by itself.</p>
       </Show>
       <audio ref={player.attach} preload="auto" hidden />
-      <div class="review">
-        <section class="transcript-pane stack-sm" aria-label="Transcript">
+      <div class="review" ref={panes}>
+        <section
+          class="transcript-pane stack-sm"
+          aria-label="Transcript"
+          hidden={onePane() && tab() !== "transcript"}
+        >
           <p class="muted keys">
             <span class="key-hints">
               <kbd>j</kbd> <kbd>k</kbd> move
@@ -332,14 +381,14 @@ function LessonReview(props: { review: Review; reload: () => void }) {
         </section>
         <aside class="side-pane stack">
           <div class="tabs" role="tablist">
-            <For each={tabsOf(props.review)} keyed={(item) => item.id}>
+            <For each={tabs()} keyed={(item) => item.id}>
               {(item) => (
                 <button
                   type="button"
                   role="tab"
                   class="tab"
                   aria-selected={tab() === item().id ? "true" : "false"}
-                  onClick={() => setTab(item().id)}
+                  onClick={() => show(item().id)}
                 >
                   {item().label}
                 </button>

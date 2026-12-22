@@ -7,7 +7,7 @@ import { saveLivePiece } from "../lib/api";
 import { createPoll, createRead, createTask } from "../lib/data";
 import { Board } from "../room/Board";
 import { type Call, createCall } from "../room/call";
-import { createCapture } from "../room/capture";
+import { canShare, createCapture, NO_SHARING } from "../room/capture";
 import type { CallApp } from "../server/callLink";
 import { ErrorText, PageHeader, Ready } from "../ui";
 
@@ -181,12 +181,15 @@ function createEnd(
   return { ending, end, follow };
 }
 
-/** Only the tutor ends a lesson. */
+/** Only the tutor ends a lesson. An ended lesson cannot be reopened, so it asks first. */
 function EndButton(props: { busy: boolean; onEnd: () => void }) {
   const { me } = useAccount();
+  const end = () => {
+    if (window.confirm("End this lesson for both of you?")) props.onEnd();
+  };
   return (
     <Show when={me().role === "tutor"}>
-      <button type="button" class="button danger" disabled={props.busy} onClick={() => props.onEnd()}>
+      <button type="button" class="button danger" disabled={props.busy} onClick={end}>
         End lesson
       </button>
     </Show>
@@ -248,7 +251,7 @@ function ZoomRoom(props: { call: LinkedCall }) {
           <Show
             when={capture.state() === "on"}
             fallback={
-              <>
+              <Show when={canShare()} fallback={<p>{NO_SHARING}</p>}>
                 <h2>Share the call's audio</h2>
                 <ol class="steps">
                   <li>
@@ -273,7 +276,7 @@ function ZoomRoom(props: { call: LinkedCall }) {
                     Share the call's audio
                   </button>
                 </div>
-              </>
+              </Show>
             }
           >
             <p>

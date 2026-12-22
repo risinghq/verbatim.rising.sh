@@ -45,7 +45,11 @@ export function TurnsPanel(props: { review: Review; onJump: (lineId: string) => 
 
   return (
     <div class="stack-sm">
-      <Show when={answers().some((answer) => answer.notes.length > 0)}>
+      <Show
+        when={
+          props.review.lesson.viewerRole === "student" && answers().some((answer) => answer.notes.length > 0)
+        }
+      >
         <p class="muted">
           Each note is a card to practise. <a href="/review">Review cards</a>
         </p>

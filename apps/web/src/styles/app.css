@@ -285,7 +285,8 @@
   }
 
   @media (hover: none) {
-    .key-hints {
+    .key-hints,
+    .button kbd {
       display: none;
     }
   }
@@ -788,6 +789,11 @@
     font-size: var(--text-base);
   }
 
+  /* A field that shares a wrapping row keeps room to type in, or takes the next line. */
+  .wrap > .field.grow {
+    flex-basis: 12rem;
+  }
+
   /* A phone gets a top bar: brand and a scrolling row of sections. */
   @media (max-width: 48rem) {
     .shell {
@@ -880,6 +886,25 @@
 
     .page-header {
       top: 0;
+    }
+
+    .page-header .button {
+      padding-inline: var(--space-2);
+    }
+
+    /* This bar stays on screen, so a long title wraps before the buttons do. */
+    .page:not(:has(.review)) .page-header h1 {
+      flex: 1 1 0;
+      min-width: 6rem;
+    }
+
+    /* The buttons of a question go under it, so its text gets the whole width. */
+    .question-row {
+      flex-wrap: wrap;
+    }
+
+    .question-row .list-main {
+      flex-basis: 100%;
     }
   }
 
@@ -1206,22 +1231,56 @@
   }
 
   @media (max-width: 64rem) {
+    /* One pane at a time. A flex column, because a sticky grid item cannot leave its row. */
     .review {
-      grid-template-columns: minmax(0, 1fr);
+      --tabs-top: 0px;
+
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--space-4);
+      scroll-margin-top: var(--tabs-top);
     }
 
-    .side-pane,
+    .transcript-pane[hidden] {
+      display: none;
+    }
+
+    .side-pane {
+      display: contents;
+    }
+
     .player-bar {
       position: static;
-      max-height: none;
-      overflow: visible;
+    }
+
+    /* The tabs stay in reach down a long transcript, so the title scrolls away. */
+    .page:has(.review) .page-header {
+      position: static;
+    }
+
+    .review .tabs {
+      position: sticky;
+      top: var(--tabs-top);
+      z-index: var(--layer-overlay);
+      order: -1;
+      background: var(--card);
+    }
+  }
+
+  /* Under the top bar that a tablet gets. */
+  @media (min-width: 40.01rem) and (max-width: 48rem) {
+    .review {
+      --tabs-top: calc(var(--control) + var(--space-4) + 1px);
     }
   }
 
   .tabs {
     display: flex;
     gap: var(--space-4);
+    overflow-x: auto;
     border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
   }
 
   /* Tabs carry their own padding, so they sit against the title bar. */
@@ -1237,7 +1296,8 @@
   }
 
   .tab {
-    margin-bottom: -1px;
+    flex: none;
+    white-space: nowrap;
     padding: var(--space-2) 0;
     border: 0;
     border-bottom: 1px solid transparent;
@@ -1445,6 +1505,7 @@
   }
 
   .composer {
+    scroll-margin-block: calc(var(--header-height) + var(--space-8));
     margin: var(--space-2) 0;
     padding: var(--space-3);
     border-radius: var(--radius-card);

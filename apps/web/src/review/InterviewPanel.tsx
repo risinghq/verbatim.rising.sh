@@ -122,7 +122,7 @@ function TagSpan(props: {
   const saving = createTask();
   const lineNumber = (id: string) => (props.review.lines.find((line) => line.id === id)?.order ?? 0) + 1;
 
-  // On a phone this form sits below the transcript, out of sight of the words just selected.
+  // In a long pane this form can open out of sight.
   const [form, setForm] = createSignal<HTMLDivElement>();
   createEffect(
     () => ({ span: props.span, element: form() }),

@@ -211,7 +211,7 @@ function Study(props: {
                 {(at) => (
                   <>
                     The next card is due {formatDueIn(at(), Date.now())}. {props.queue.upcoming.withinWeek}{" "}
-                    come due this week.
+                    due this week.
                   </>
                 )}
               </Show>

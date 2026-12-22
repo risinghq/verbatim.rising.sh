@@ -19,8 +19,11 @@ const SHARING: SharingOptions = {
 const NO_AUDIO =
   "No audio was shared. In Chrome or Edge on a computer, choose the tab with the call and leave its audio switch on.";
 
-const NO_SHARING =
+export const NO_SHARING =
   "This browser cannot share a call's audio. Open this page in Chrome or Edge on a computer.";
+
+/** Browsers on phones cannot share a tab. */
+export const canShare = () => Boolean(navigator.mediaDevices?.getDisplayMedia);
 
 type Voices = { own: SavePiece; partner: SavePiece };
 
@@ -70,7 +73,7 @@ export function createCapture(voices: Voices) {
 
   /** Must run from a click: the browser shows its picker only then, so the picker comes before the microphone. */
   const start = async () => {
-    if (!navigator.mediaDevices?.getDisplayMedia) return fail(NO_SHARING);
+    if (!canShare()) return fail(NO_SHARING);
     setState("starting");
     setError(undefined);
     let shared: MediaStream;
