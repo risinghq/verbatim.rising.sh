@@ -1,4 +1,5 @@
 import { and, eq, inArray, notLike, sql } from "drizzle-orm";
+import { align, words as textWords } from "../lib/align";
 import { batch, type Db } from "./db/client";
 import { annotations, inkStrokes, lessons, lessonTracks, lines, segments, users } from "./db/schema";
 import { reason, Unavailable } from "./errors";
@@ -32,6 +33,8 @@ const PAUSE_MS = 1200;
 const SENTENCE_MIN_MS = 1500;
 const CLAUSE_MAX_MS = 12_000;
 const LINE_MAX_MS = 15_000;
+/** How far apart the live line and the recording may time the same words. */
+const LIVE_DRIFT_MS = 2000;
 /** A multi-row insert stays under D1's 100 bound parameters: 8 columns × 12 rows. */
 const ROWS_PER_INSERT = 12;
 
@@ -311,13 +314,35 @@ function moves(old: Span[], next: Span[], marks: Marks, db: Db) {
   return updates;
 }
 
-/** Whether a track of the line's speaker was recording when the line was said, judged at its middle. */
+const keys = (text: string) => textWords(text).map((word) => word.key);
+
+type LiveLine = { speakerId: string | null; text: string; startMs: number; endMs: number };
+
+/**
+ * Whether the recording holds a live line. It does when a track of its speaker
+ * had begun by the middle of the line. A track's offset can be a second late, so
+ * a line just before it counts too when most of its words are heard near its time.
+ */
 function wasRecorded(
-  line: { speakerId: string | null; startMs: number; endMs: number },
+  line: LiveLine,
   tracks: { speakerId: string | null; offsetMs: number }[],
+  parts: Heard[],
 ): boolean {
   const middle = (line.startMs + line.endMs) / 2;
-  return tracks.some((track) => track.speakerId === line.speakerId && track.offsetMs <= middle);
+  if (tracks.some((track) => track.speakerId === line.speakerId && track.offsetMs <= middle)) return true;
+  const near = parts
+    .filter((part) => part.speakerId === line.speakerId)
+    .flatMap((part) => part.words)
+    .filter(
+      (word) => word.endMs >= line.startMs - LIVE_DRIFT_MS && word.startMs <= line.endMs + LIVE_DRIFT_MS,
+    )
+    .toSorted((a, b) => a.startMs - b.startMs);
+  const said = keys(line.text);
+  const recorded = keys(near.map((word) => word.text).join(" "));
+  const matched = align(said, recorded, "fit").filter(
+    ({ a, b }) => a !== null && b !== null && said[a] === recorded[b],
+  );
+  return matched.length > said.length / 2;
 }
 
 /**
@@ -391,7 +416,7 @@ async function assemble(
     endMs: line.words.at(-1)!.endMs,
   }));
   // A lesson with no tracks on record has nothing to say what they missed.
-  const unrecorded = tracks.length > 0 ? earlier.filter((line) => !wasRecorded(line, tracks)) : [];
+  const unrecorded = tracks.length > 0 ? earlier.filter((line) => !wasRecorded(line, tracks, parts)) : [];
   const rows = [
     ...unrecorded.map(({ speakerId, speakerLabel, text, startMs, endMs }) => ({
       speakerId,

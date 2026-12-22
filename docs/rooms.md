@@ -143,7 +143,9 @@ When the room ends, the transcript of the recorded tracks replaces the live
 lines and moves their notes, segments and ink. Live lines, recorded lines and
 turns all count from `lessons.started_at`, so a line stays with its turn. A live
 line said before its speaker's track began is in no recording, so it stays in
-the transcript. When every recorded track is silent, all the live lines stay.
+the transcript. A track's offset can be about a second late, so a line just
+before it is dropped when the recording holds most of its words within two
+seconds of it. When every recorded track is silent, all the live lines stay.
 
 ## Reviewing an answer
 

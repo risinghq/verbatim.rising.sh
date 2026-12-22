@@ -460,6 +460,26 @@ describe("live lines", () => {
     ]);
     expect(annotations).toMatchObject([{ lineId: lines[1]!.id, charStart: 6, charEnd: 10 }]);
   });
+
+  it("takes a line once when the track holds its words but is timed just after it", async () => {
+    const { tutor, student } = await pair();
+    fakeRealtimeKit(tutor, student, 3000, { stopsAfterMs: 12_000 });
+    const { lessonId } = await tutor.run(enterRoom, true);
+    await tutor.run(startRoomRecording, lessonId);
+    later(15_000);
+    await ok(say(student, lessonId, 0, ["Good", 0, 0.4], ["morning", 0.4, 0.8], ["Tina.", 0.8, 1.2]));
+
+    const pieces = await endAndCollect(tutor, lessonId);
+    const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
+    run.mockResolvedValueOnce(heard());
+    run.mockResolvedValueOnce(
+      heard(segment(-0.2, ["Good", 0, 0.4], ["morning,", 0.4, 0.8], ["Tina.", 0.8, 1.6])),
+    );
+    for (const piece of pieces) await runJob(piece);
+
+    const { lines } = await tutor.run(review, lessonId);
+    expect(lines.map((line) => [line.text, line.startMs])).toEqual([["Good morning, Tina.", 16_000]]);
+  });
 });
 
 /** An open room whose agenda holds one bank question, and that agenda item. */
