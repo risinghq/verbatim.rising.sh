@@ -1415,6 +1415,12 @@
     }
   }
 
+  /* Clear of the sticky header and tabs. */
+  .selection-action[data-top] {
+    top: calc(var(--notice-height) + 4rem);
+    bottom: auto;
+  }
+
   /* The draw tools stay one row on a phone, and the colours scroll sideways. */
   @media (max-width: 40rem) {
     .ink-tools,

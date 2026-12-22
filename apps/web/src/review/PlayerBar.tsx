@@ -16,7 +16,8 @@ export function lineAt(lines: LineView[], lessonMs: number): number {
 }
 
 /**
- * Plays the whole recording. While it plays and follow is on, the line being said
+ * Plays the whole recording. It holds its place while the recording loads, so the
+ * lines below do not move. While it plays and follow is on, the line being said
  * becomes the current line.
  */
 export function PlayerBar(props: {
@@ -64,11 +65,12 @@ export function PlayerBar(props: {
   };
 
   return (
-    <Show when={ready()}>
+    <Show when={ready() || props.player.status() === "loading"}>
       <div class="player-bar" aria-label="Recording">
         <button
           type="button"
           class="button small"
+          disabled={!ready()}
           onClick={() => (listening() ? props.player.stop() : props.player.playFrom(props.player.position()))}
         >
           {listening() ? "Pause" : "Play"}
@@ -76,6 +78,7 @@ export function PlayerBar(props: {
         <button
           type="button"
           class="button quiet small"
+          disabled={!ready()}
           onClick={fromLine}
           title="Play from the selected line"
         >
@@ -84,6 +87,7 @@ export function PlayerBar(props: {
         <input
           class="grow"
           type="range"
+          disabled={!ready()}
           min={0}
           max={Math.max(lengthMs(), 1)}
           step={100}
