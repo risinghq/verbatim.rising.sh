@@ -163,10 +163,14 @@ microphone permission.
 The server function `trends` ([`trends.ts`](../apps/web/src/server/trends.ts))
 reads every transcript line and note of the pair's lessons and writes nothing.
 
-- **Words per minute.** All transcribed words over the time from the lesson
-  start to the end of the last line (its `endMs`). A lesson with no lines has no
-  rate and shows `—`.
-- **Filler rate.** `filler` notes per 100 transcribed words.
+The rates describe the student alone. A lesson where the student has no lines is
+left out of the table.
+
+- **Words per minute.** The student's words over the time they speak, which is
+  the length of their lines added up. The tutor's turns and the pauses between
+  lines do not count.
+- **Filler rate.** `filler` notes on the student's lines, per 100 of their
+  words.
 - **In English.** The share of the student's words spoken on English lines, out
   of the words on lines whose language can be told
   ([Line language](lessons.md#line-language)). A lesson with no such line shows

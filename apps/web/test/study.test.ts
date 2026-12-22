@@ -324,6 +324,24 @@ describe("trends", () => {
     const [lesson] = (await tutor.run(trends))!.lessons;
     expect(lesson!.studentEnglishShare).toBeCloseTo(6 / 11);
   });
+
+  it("measures pace and fillers on the student's lines alone", async () => {
+    const { tutor, student } = await pair();
+    const { lessonId, lineIds } = await seedLesson(tutor, student, {
+      status: "ready",
+      lines: [
+        { text: "Um, tell me about your last trip.", speaker: tutor, startMs: 0, endMs: 10_000 },
+        { text: "I went to, um, the mountains.", speaker: student, startMs: 20_000, endMs: 23_000 },
+        { text: "We walked.", speaker: student, startMs: 40_000, endMs: 41_000 },
+      ],
+    });
+    for (const lineId of [lineIds[0]!, lineIds[1]!]) {
+      await tutor.run(addNote, lessonId, { lineId, type: "filler", note: "um" });
+    }
+    const [lesson] = (await tutor.run(trends))!.lessons;
+    expect(lesson!.studentWordsPerMinute).toBeCloseTo(120);
+    expect(lesson!.studentFillersPer100Words).toBeCloseTo(12.5);
+  });
 });
 
 const recordPractice = (client: Client, itemId: string, query: string, bytes = 512) =>
