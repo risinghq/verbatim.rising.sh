@@ -74,12 +74,16 @@ function Notice(props: { children: JSX.Element }) {
   );
 }
 
-/** Someone without a partner is set up first, unless they still have lessons to read. */
+/**
+ * Someone without a partner is set up first, unless they still have lessons to
+ * read and no invite to answer.
+ */
 function SetupOrShell(props: { me: Accessor<Me>; children: JSX.Element }) {
   const location = useLocation();
   const needsSetup = () => {
     const person = props.me();
-    return (person.partner === null && !person.hasLessons) || location.pathname.startsWith(SETUP.start);
+    const unpaired = person.partner === null && (!person.hasLessons || pendingInvite() !== null);
+    return unpaired || location.pathname.startsWith(SETUP.start);
   };
   return (
     <Show when={needsSetup()} fallback={<Shell>{props.children}</Shell>}>

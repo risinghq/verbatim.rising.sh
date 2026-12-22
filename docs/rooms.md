@@ -182,6 +182,12 @@ reuses the pair's lesson already open in a call so starting again is safe, and
 stores the link in `lessons.meet_url`. The live lines are the whole transcript
 of such a lesson, so `endLinkedLesson` marks it `ready` at once.
 
+To read along during the call, people turn on the captions of Meet or Zoom, as
+the start page suggests. Verbatim does not read those captions. Our page cannot
+see into a Zoom tab. Meet's captions carry no word times and can be read only
+through markup that Google changes, while the pieces give the same words with
+times.
+
 ### Google Meet
 
 `startCall` asks the bot service to join, and `endLinkedLesson` tells it to

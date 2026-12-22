@@ -133,6 +133,10 @@ function StartScreen(props: { onEntered: (entry: Entry) => void; checkCall: () =
             In Meet, a notes bot named “Verbatim notes” asks to join. Let it in. In Zoom there is no bot: the
             tutor shares the call's audio from this page, in Chrome or Edge on a computer.
           </p>
+          <p class="muted">
+            To read along while you talk, turn on the captions of Meet or Zoom. Each person turns on their
+            own.
+          </p>
           <div class="row">
             <button type="submit" class="button" disabled={busy()}>
               Start with this link
