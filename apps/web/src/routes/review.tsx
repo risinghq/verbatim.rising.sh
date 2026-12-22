@@ -48,11 +48,17 @@ function saveFlashcardMode(enabled: boolean) {
   }
 }
 
-/** Spaced-repetition flashcard study queue, full deck browser, and Anki export. */
+/**
+ * Spaced-repetition flashcard study queue, full deck browser, and Anki export.
+ * The cards are the student's to study, so the tutor gets the deck and the export only.
+ */
 export default function ReviewPage() {
+  const account = useAccount();
+  const isTutor = () => account.me().role === "tutor";
   const saved = createRead(loadQueue);
   const queue = () => saved() ?? NOTHING_DUE;
-  const [tab, setTab] = createSignal<ReviewTab>("study");
+  const [chosen, setTab] = createSignal<ReviewTab | null>(null);
+  const tab = (): ReviewTab => chosen() ?? (isTutor() ? "deck" : "study");
   const [done, setDone] = createSignal(0);
   const [flashcardMode, setFlashcardMode] = createSignal(loadFlashcardMode());
 
@@ -61,7 +67,6 @@ export default function ReviewPage() {
     setFlashcardMode(next);
     saveFlashcardMode(next);
   };
-  const account = useAccount();
   const reload = () => refresh(saved);
   const graded = () => {
     reload();
@@ -93,9 +98,11 @@ export default function ReviewPage() {
       </PageHeader>
       <Ready>
         <div class="tabs" role="tablist" aria-label="Review sections">
-          <TabButton selected={tab() === "study"} onSelect={() => setTab("study")}>
-            Study <span class="tab-count">{queue().due.length}</span>
-          </TabButton>
+          <Show when={!isTutor()}>
+            <TabButton selected={tab() === "study"} onSelect={() => setTab("study")}>
+              Study <span class="tab-count">{queue().due.length}</span>
+            </TabButton>
+          </Show>
           <TabButton selected={tab() === "deck"} onSelect={() => setTab("deck")}>
             Deck <span class="tab-count">{queue().due.length + queue().upcoming.total}</span>
           </TabButton>

@@ -1,9 +1,9 @@
 import { useParams } from "@solidjs/router";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, createSignal, refresh, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, Errored, refresh, Show } from "solid-js";
 import { MAX_NAME_LENGTH } from "@verbatim/contract";
 import { guestInvite, guestRoom, joinAsGuest } from "../../data/guests";
-import { saveGuestPiece } from "../../lib/api";
+import { errorMessage, saveGuestPiece } from "../../lib/api";
 import { createRead, createTask } from "../../lib/data";
 import { type Call, createCall } from "../../room/call";
 import { createBoardFeed } from "../../room/boardFeed";
@@ -29,9 +29,20 @@ export default function GuestPage() {
       </header>
       <main class="guest">
         <Ready>
-          <Show when={params.code} keyed>
-            {(code) => <Guest code={code} />}
-          </Show>
+          <Errored
+            fallback={(cause) => (
+              <Notice title="You can't join with this link">
+                <p>{errorMessage(cause())}</p>
+                <p>
+                  <a href="/">Go to Verbatim</a>
+                </p>
+              </Notice>
+            )}
+          >
+            <Show when={params.code} keyed>
+              {(code) => <Guest code={code} />}
+            </Show>
+          </Errored>
         </Ready>
       </main>
     </div>

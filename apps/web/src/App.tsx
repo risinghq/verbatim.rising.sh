@@ -43,7 +43,7 @@ function OutdatedNotice() {
     <div role="status">
       <Show when={outdated()}>
         <div class="outdated">
-          <p>Verbatim was updated. Reload to keep this page up to date.</p>
+          <p>Verbatim was updated.</p>
           <button type="button" class="button primary small" onClick={() => window.location.reload()}>
             Reload
           </button>

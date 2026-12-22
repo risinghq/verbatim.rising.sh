@@ -15,7 +15,7 @@ export function RoomLink() {
   const { me } = useAccount();
   return (
     <a href={ROOM} class="button primary">
-      {me().roomOpen ? "Join the lesson" : "Open the lesson room"}
+      {me().roomOpen ? "Join the lesson" : "Open the room"}
     </a>
   );
 }

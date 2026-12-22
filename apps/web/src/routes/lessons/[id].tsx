@@ -53,6 +53,9 @@ function Lesson(props: { id: string }) {
         <>
           <PageHeader title="Lesson" />
           <ErrorText>{errorMessage(cause())}</ErrorText>
+          <p>
+            <a href="/">Go to your lessons</a>
+          </p>
         </>
       )}
     >

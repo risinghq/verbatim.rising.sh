@@ -63,7 +63,7 @@ function RecordStep(props: { partner: string }) {
       <p class="muted">
         {me().roomOpen
           ? "Your lesson is open in the room."
-          : `Open the lesson room and ask ${props.partner} to open it too.`}{" "}
+          : `Open the room and ask ${props.partner} to open it too.`}{" "}
         The room records each of you on your own track.
       </p>
       <div>
