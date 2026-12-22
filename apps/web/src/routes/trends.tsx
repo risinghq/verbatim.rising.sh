@@ -37,6 +37,7 @@ function LessonTable(props: { lessons: LessonTrend[] }) {
   return (
     <section class="stack-sm">
       <h2>Lesson by lesson</h2>
+      <p class="muted">English, pace and fillers count only what the student says.</p>
       <div class="table-scroll">
         <table class="table">
           <thead>
