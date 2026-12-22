@@ -109,7 +109,7 @@ function QuestionRow(props: {
   };
 
   return (
-    <li class="list-row align-start">
+    <li class="list-row align-start question-row">
       <span class="list-main">
         <span>{props.question.prompt}</span>
         <span class="row wrap">

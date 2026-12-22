@@ -214,8 +214,8 @@ name that fits nobody stays a label on the line. A piece or `left` for a lesson
 that is no longer recording is refused with 409.
 
 In a Meet lesson the page shows only the board, an "Open Meet" link and, to the
-tutor, "End lesson". When the call empties or someone removes the bot, the bot
-posts `left`, which ends the lesson too.
+tutor, "End lesson", which asks first as in every room. When the call empties or
+someone removes the bot, the bot posts `left`, which ends the lesson too.
 
 ### Zoom
 
@@ -232,6 +232,9 @@ instead ([`capture.ts`](../apps/web/src/room/capture.ts)):
 - Browsers slow the timers of a page nobody looks at, so a worker keeps the time
   ([`ticker.worker.ts`](../apps/web/src/room/ticker.worker.ts)).
 - "End lesson" sends what was said up to then before it ends the lesson.
+
+A phone's browser cannot share a tab, so there the page asks the tutor to use a
+computer.
 
 The page has to stay open, and a reload stops the sharing until the tutor shares
 again. Muting in Zoom does not mute the microphone here. With loudspeakers the

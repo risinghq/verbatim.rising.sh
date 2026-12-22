@@ -81,10 +81,12 @@ export function NoteComposer(props: {
   const [wording, setWording] = createSignal(() => props.composer.correction ?? noted());
   const [syllables, setSyllables] = createSignal("");
   const saving = createTask();
+  let form!: HTMLFormElement;
   let noteField!: HTMLTextAreaElement;
   // A focused field on a phone opens the keyboard over the line being noted.
   onSettled(() => {
     if (matchMedia("(pointer: fine)").matches) noteField.focus();
+    form.scrollIntoView({ block: "nearest" });
   });
 
   const save = () => {
@@ -108,6 +110,7 @@ export function NoteComposer(props: {
 
   return (
     <form
+      ref={form}
       class="composer stack-sm"
       onSubmit={(event) => {
         event.preventDefault();

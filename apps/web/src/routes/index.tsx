@@ -13,6 +13,8 @@ const PROCESSING_POLL_MS = 10_000;
 const SEARCH_DELAY_MS = 250;
 const MIN_QUERY_LENGTH = 2;
 
+const isPast = (lesson: LessonSummary) => lesson.status !== "planned";
+
 export default function LessonsPage() {
   const { me, reload } = useAccount();
   const navigate = useNavigate();
@@ -31,10 +33,11 @@ export default function LessonsPage() {
         <WhenLoaded>
           <Show when={lessons().length > 0 && me().partner}>
             <button type="button" class="button" disabled={planning.busy()} onClick={plan}>
-              Plan next lesson
+              Plan a lesson
             </button>
           </Show>
-          <Show when={me().partner}>
+          {/* With a plan and no recording yet, the next step below holds this link. */}
+          <Show when={me().partner && (lessons().length === 0 || lessons().some(isPast))}>
             <RoomLink />
           </Show>
         </WhenLoaded>
@@ -55,7 +58,7 @@ function LessonsBody(props: { lessons: Read<LessonSummary[]>; planning: Task; on
       .lessons()
       .filter((lesson) => lesson.status === "planned")
       .toReversed();
-  const past = () => props.lessons().filter((lesson) => lesson.status !== "planned");
+  const past = () => props.lessons().filter(isPast);
   createPoll(
     () => refresh(props.lessons),
     () =>
@@ -134,23 +137,21 @@ function LessonRow(props: { lesson: LessonSummary }) {
   const planned = () => props.lesson.status === "planned";
   const date = () => formatDate(props.lesson.startedAt);
   const details = () => {
-    const { title, startedAt, audioDurationMs, hasAudio } = props.lesson;
+    const { title, startedAt, audioDurationMs, hasAudio, annotationCount } = props.lesson;
     const when = planned() ? `Planned ${date()}` : `${title ? `${date()} · ` : ""}${formatTime(startedAt)}`;
     const length = formatLength(audioDurationMs);
-    return [when, length, !planned() && !hasAudio && "no audio"].filter(Boolean).join(" · ");
+    const notes = annotationCount > 0 && count(annotationCount, "note");
+    return [when, length, !planned() && !hasAudio && "no audio", notes].filter(Boolean).join(" · ");
   };
   return (
     <a href={`/lessons/${props.lesson.id}`} class="list-row">
       <span class="list-main">
-        <strong>{props.lesson.title ?? (planned() ? "Untitled plan" : date())}</strong>
+        <strong>{props.lesson.title ?? (planned() ? "Next lesson" : date())}</strong>
         <span class="muted">{details()}</span>
         <Show when={props.lesson.agenda.length > 0}>
           <span class="muted">{props.lesson.agenda.join(" · ")}</span>
         </Show>
       </span>
-      <Show when={!planned()}>
-        <span class="muted">{count(props.lesson.annotationCount, "note")}</span>
-      </Show>
       <Badge tone={LESSON_STATUS[props.lesson.status].tone}>{LESSON_STATUS[props.lesson.status].label}</Badge>
     </a>
   );

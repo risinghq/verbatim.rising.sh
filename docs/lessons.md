@@ -17,9 +17,9 @@ The server functions named below are in
 
 ## Planning a lesson
 
-**Plan next lesson** on `/` calls `planLesson` and opens the new plan. A plan
-holds a title and an agenda, and no recording. The next room the pair opens
-records into their oldest plan, so the transcript lands next to its agenda
+**Plan a lesson** on `/` calls `planLesson` and opens the new plan. A plan holds
+a title and an agenda, and no recording. The next room the pair opens records
+into their oldest plan, so the transcript lands next to its agenda
 ([rooms.md](rooms.md#how-it-works)).
 
 - **Title.** Either person renames a lesson, planned or past, with
@@ -75,9 +75,16 @@ through questions in the room ([Session board](rooms.md#session-board)), with
 each turn and the notes on its lines, **Notes**, **Plan** (the agenda),
 **Reading** when the agenda has a reading ([Reading review](#reading-review)),
 **Interview** ([interview.md](interview.md)) and, once the lesson has been
-analysed, **Suggestions** ([scoring.md](scoring.md)). Each tab label carries its
-count. The pane opens on Questions when there are any, and on Notes otherwise or
-when the page was opened at a line with `?line=`.
+analysed, **Suggestions** ([scoring.md](scoring.md)). A tab label carries its
+count when there is something to count. The pane opens on Questions when there
+are any, and on Notes otherwise or when the page was opened at a line with
+`?line=`.
+
+A screen up to 64rem wide shows one pane at a time. **Transcript** is then the
+first tab, and the page opens on it where a wide screen would open on Notes. The
+tabs stay at the top while the page scrolls. Going to a line from a note or a
+question shows the transcript at that line, and the Transcript tab returns to
+where the reader left it.
 
 | Action                          | Result                                              |
 | ------------------------------- | --------------------------------------------------- |
