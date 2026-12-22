@@ -129,25 +129,6 @@ export function Ink(props: {
           >
             Draw
           </button>
-          <Show when={mode() === "draw"}>
-            <div class="row wrap" role="radiogroup" aria-label="Ink colour">
-              <For each={ANNOTATION_TYPES}>
-                {(option) => (
-                  <button
-                    type="button"
-                    role="radio"
-                    class="chip"
-                    data-tone={NOTE_TYPES[option].tone}
-                    aria-checked={type() === option ? "true" : "false"}
-                    title={NOTE_TYPES[option].hint}
-                    onClick={() => setType(option)}
-                  >
-                    {NOTE_TYPES[option].label}
-                  </button>
-                )}
-              </For>
-            </div>
-          </Show>
           <button
             type="button"
             class="chip"
@@ -168,6 +149,25 @@ export function Ink(props: {
           >
             Undo
           </button>
+          <Show when={mode() === "draw"}>
+            <div class="row wrap" role="radiogroup" aria-label="Ink colour">
+              <For each={ANNOTATION_TYPES}>
+                {(option) => (
+                  <button
+                    type="button"
+                    role="radio"
+                    class="chip"
+                    data-tone={NOTE_TYPES[option].tone}
+                    aria-checked={type() === option ? "true" : "false"}
+                    title={NOTE_TYPES[option].hint}
+                    onClick={() => setType(option)}
+                  >
+                    {NOTE_TYPES[option].label}
+                  </button>
+                )}
+              </For>
+            </div>
+          </Show>
         </div>
         <ErrorText>{error()}</ErrorText>
       </Show>

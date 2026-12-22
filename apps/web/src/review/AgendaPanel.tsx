@@ -86,6 +86,9 @@ function AgendaRow(props: RowProps) {
       <div class="row wrap">
         <Badge tone={isReading() ? "purple" : "blue"}>{isReading() ? "Reading" : "Topic"}</Badge>
         <span class="muted">{props.item.authorName ?? ""}</span>
+        <Show when={props.item.isOwn && !editing()}>
+          <OwnItemActions item={props.item} onEdit={() => setEditing(true)} reload={props.reload} />
+        </Show>
       </div>
       <Show
         when={!editing()}
@@ -110,9 +113,6 @@ function AgendaRow(props: RowProps) {
             <ReadingPractice {...props} />
           </details>
         </Show>
-        <Show when={props.item.isOwn}>
-          <OwnItemActions item={props.item} onEdit={() => setEditing(true)} reload={props.reload} />
-        </Show>
       </Show>
     </li>
   );
@@ -126,7 +126,7 @@ function OwnItemActions(props: { item: AgendaItemView; onEdit: () => void; reloa
   };
   return (
     <>
-      <div class="row">
+      <div class="row note-actions">
         <button type="button" class="button quiet small" onClick={() => props.onEdit()}>
           Edit
         </button>

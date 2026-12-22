@@ -66,7 +66,7 @@
       grid-column: 2;
       grid-row: 1;
       position: sticky;
-      top: var(--space-4);
+      top: calc(var(--notice-height) + var(--space-4));
     }
   }
 
@@ -545,23 +545,47 @@
   }
 
   .check input {
+    flex: none;
     margin-top: 0.2em;
+  }
+
+  /* On touch the whole row of a check, a summary or a line's time is the target. */
+  @media (pointer: coarse) {
+    .check {
+      align-items: center;
+      min-height: var(--control);
+    }
+
+    .check input {
+      width: 1.25rem;
+      height: 1.25rem;
+      margin-top: 0;
+    }
+
+    summary {
+      padding-block: var(--space-3);
+    }
+
+    /* Level with the summary beside it. */
+    .list-row:has(> details) > .row {
+      min-height: var(--control);
+    }
   }
 
   /* Shell: a sidebar on the board and the page as a white panel beside it. */
   .shell {
     display: grid;
     grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-    min-height: 100dvh;
+    min-height: calc(100dvh - var(--notice-height));
   }
 
   .sidebar {
     position: sticky;
-    top: 0;
+    top: var(--notice-height);
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    height: 100dvh;
+    height: calc(100dvh - var(--notice-height));
     padding: var(--space-2);
   }
 
@@ -666,6 +690,10 @@
     .pair:hover {
       background: var(--hover);
     }
+  }
+
+  .note-actions {
+    margin-inline-start: auto;
   }
 
   .pair-chevron {
@@ -797,7 +825,7 @@
   /* The title bar spans the panel, so it takes back the page's side padding. */
   .page-header {
     position: sticky;
-    top: 0;
+    top: var(--notice-height);
     z-index: var(--layer-overlay);
     display: flex;
     flex-wrap: wrap;
@@ -859,7 +887,7 @@
     }
 
     .page-header {
-      top: calc(var(--control) + var(--space-4) + 1px);
+      top: calc(var(--notice-height) + var(--control) + var(--space-4) + 1px);
       margin-inline: calc(-1 * var(--space-4));
       padding-inline: var(--space-4);
       border-radius: 0;
@@ -912,7 +940,7 @@
     }
 
     .page-header {
-      top: 0;
+      top: var(--notice-height);
     }
 
     .page-header .button {
@@ -984,6 +1012,7 @@
     flex-direction: column;
     gap: 2px;
     min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .empty {
@@ -1063,7 +1092,7 @@
   }
 
   /* On a narrow screen the numbers scroll sideways under the row's label. */
-  .table tbody th,
+  .table th,
   .table td {
     white-space: nowrap;
   }
@@ -1227,14 +1256,14 @@
 
   .side-pane {
     position: sticky;
-    top: calc(var(--header-height) + var(--space-4));
-    max-height: calc(100dvh - var(--header-height) - var(--space-8));
+    top: calc(var(--notice-height) + var(--header-height) + var(--space-4));
+    max-height: calc(100dvh - var(--notice-height) - var(--header-height) - var(--space-8));
     overflow-y: auto;
   }
 
   .player-bar {
     position: sticky;
-    top: calc(var(--header-height) + var(--space-2));
+    top: calc(var(--notice-height) + var(--header-height) + var(--space-2));
     z-index: 1;
     display: flex;
     flex-wrap: wrap;
@@ -1259,10 +1288,20 @@
     gap: var(--space-1);
   }
 
+  @media (pointer: coarse) {
+    .player-bar input[type="range"] {
+      height: var(--control);
+    }
+
+    .player-follow {
+      min-height: var(--control);
+    }
+  }
+
   @media (max-width: 64rem) {
     /* One pane at a time. A flex column, because a sticky grid item cannot leave its row. */
     .review {
-      --tabs-top: 0px;
+      --tabs-top: var(--notice-height);
 
       display: flex;
       flex-direction: column;
@@ -1300,7 +1339,7 @@
   /* Under the top bar that a tablet gets. */
   @media (min-width: 40.01rem) and (max-width: 48rem) {
     .review {
-      --tabs-top: calc(var(--control) + var(--space-4) + 1px);
+      --tabs-top: calc(var(--notice-height) + var(--control) + var(--space-4) + 1px);
     }
   }
 
@@ -1333,6 +1372,12 @@
     background: transparent;
     font-weight: var(--weight-medium);
     color: var(--text-muted);
+  }
+
+  @media (pointer: coarse) {
+    .tab {
+      min-height: var(--control);
+    }
   }
 
   @media (hover: hover) {
@@ -1370,23 +1415,37 @@
     }
   }
 
-  /* At the top, so it never covers the selection button or the phone's tab bar. */
+  /* The draw tools stay one row on a phone, and the colours scroll sideways. */
+  @media (max-width: 40rem) {
+    .ink-tools,
+    .ink-tools .row {
+      flex-wrap: nowrap;
+    }
+
+    .ink-tools {
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .ink-tools > .row,
+    .ink-tools .chip {
+      flex: none;
+    }
+  }
+
+  /* The body and every sticky top start below --notice-height, so this covers nothing. */
   .outdated {
     position: fixed;
-    inset-inline: 0;
-    top: calc(var(--space-2) + env(safe-area-inset-top, 0px));
+    inset: 0 0 auto;
     z-index: var(--layer-toast);
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: var(--space-3);
-    width: max-content;
-    max-width: calc(100vw - 2 * var(--space-4));
-    margin-inline: auto;
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
+    height: var(--notice-height);
+    padding: env(safe-area-inset-top, 0px) var(--space-4) 0;
+    border-bottom: 1px solid var(--border);
     background: var(--overlay);
-    box-shadow: var(--shadow-overlay);
   }
 
   .chip[aria-pressed="true"]:not([data-tone]) {
@@ -1488,6 +1547,15 @@
     font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
     color: var(--text-subtle);
+  }
+
+  /* The time stays level with the first line of text. */
+  @media (pointer: coarse) {
+    .line-time {
+      display: flex;
+      align-items: flex-start;
+      min-height: var(--control);
+    }
   }
 
   @media (hover: hover) {

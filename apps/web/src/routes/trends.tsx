@@ -39,8 +39,10 @@ export default function TrendsPage() {
 }
 
 function Comparison(props: { data: TrendsData }) {
-  const wordsHeading = () =>
-    props.data.viewerRole === "tutor" ? `${props.data.student?.name ?? "Student"}'s words` : "Your words";
+  const tableHeading = () =>
+    props.data.viewerRole === "tutor"
+      ? `${props.data.student?.name ?? "Your student"}, lesson by lesson`
+      : "Lesson by lesson";
   return (
     <div class="stack-lg">
       <dl class="stats">
@@ -49,7 +51,7 @@ function Comparison(props: { data: TrendsData }) {
         <Stat label="Notes" value={props.data.totals.annotationCount} />
         <Stat label="Fillers" value={props.data.totals.fillerCount} />
       </dl>
-      <LessonTable lessons={props.data.lessons} wordsHeading={wordsHeading()} />
+      <LessonTable lessons={props.data.lessons} heading={tableHeading()} />
       <Recurring terms={props.data.recurring} />
     </div>
   );
@@ -64,19 +66,19 @@ function Stat(props: { label: string; value: number }) {
   );
 }
 
-function LessonTable(props: { lessons: LessonTrend[]; wordsHeading: string }) {
+function LessonTable(props: { lessons: LessonTrend[]; heading: string }) {
   const types = () =>
     ANNOTATION_TYPES.filter((type) => props.lessons.some((lesson) => lesson.annotationsByType[type]));
   return (
     <section class="stack-sm">
-      <h2>Lesson by lesson</h2>
+      <h2>{props.heading}</h2>
       <div class="table-scroll">
         <table class="table">
           <thead>
             <tr>
               <th scope="col">Lesson</th>
               <th scope="col" class="num">
-                {props.wordsHeading}
+                Words
               </th>
               <th scope="col" class="num">
                 In English
@@ -85,7 +87,7 @@ function LessonTable(props: { lessons: LessonTrend[]; wordsHeading: string }) {
                 Words/min
               </th>
               <th scope="col" class="num">
-                Fillers per 100 words
+                Fillers/100 words
               </th>
               <For each={types()}>
                 {(type) => (

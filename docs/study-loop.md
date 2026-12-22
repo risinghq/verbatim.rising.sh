@@ -2,13 +2,15 @@
 
 Every note a tutor or student writes becomes a card in the student's review
 queue. `/review` shows one due card at a time. `/trends` aggregates the pair's
-lessons. Both people can open both pages, and the queue is the student's either
-way. The server functions behind `/review` are in
+lessons. Both people can open both pages. The cards on `/review` are the
+student's either way, so only the student studies them there. The server
+functions behind `/review` are in
 [`data/study.ts`](../apps/web/src/data/study.ts).
 
 ## Reviewing a card
 
-`/review` has three tabs: **Study**, **Deck** and **Anki**.
+`/review` has three tabs for the student: **Study**, **Deck** and **Anki**. The
+tutor sees **Deck** and **Anki**.
 
 A card in **Study** shows the note's type, its stage (`New`, `Learning` or
 `Mature`), the lesson it came from and who wrote it, and the flagged line with

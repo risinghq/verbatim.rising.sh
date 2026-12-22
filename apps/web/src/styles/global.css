@@ -62,6 +62,7 @@
   body {
     isolation: isolate;
     min-height: 100dvh;
+    padding-top: var(--notice-height);
     font-size: var(--text-sm);
     line-height: var(--leading);
     color: var(--text);

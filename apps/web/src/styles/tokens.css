@@ -44,6 +44,7 @@
   --field: 2rem;
   --icon-button: 1.5rem;
   --header-height: 2.4375rem;
+  --notice-height: 0px;
   --sidebar-width: 13.75rem;
   --list-width: 17rem;
   --menu-width: 14rem;
@@ -190,6 +191,11 @@
   --shadow-modal:
     0 0 0 1px var(--border), 0 4px 8px light-dark(oklch(0 0 0 / 0.08), oklch(0 0 0 / 0.3)),
     0 24px 48px -12px light-dark(oklch(0 0 0 / 0.22), oklch(0 0 0 / 0.55));
+}
+
+/* The reload notice takes its own space at the top while it shows. */
+:root:has(.outdated) {
+  --notice-height: calc(var(--control) + var(--space-2) + env(safe-area-inset-top, 0px));
 }
 
 /* A control is 44px on touch, and a text field is 16px so iOS does not zoom
