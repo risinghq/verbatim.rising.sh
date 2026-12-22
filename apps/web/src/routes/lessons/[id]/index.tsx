@@ -229,11 +229,11 @@ function LessonReview(props: LessonViewProps) {
 
   return (
     <>
-      <LessonHeader review={props.review} reload={props.reload}>
-        <span class="muted">
-          {formatDateTime(lesson().startedAt)}
-          <Show when={length()}>{(text) => <> · {text()}</>}</Show>
-        </span>
+      <LessonHeader
+        review={props.review}
+        reload={props.reload}
+        detail={[formatDateTime(lesson().startedAt), length()].filter(Boolean).join(" · ")}
+      >
         <Show when={lesson().status !== "ready"}>
           <Badge tone={LESSON_STATUS[lesson().status].tone}>{LESSON_STATUS[lesson().status].label}</Badge>
         </Show>

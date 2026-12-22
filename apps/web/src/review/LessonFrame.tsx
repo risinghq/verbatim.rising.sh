@@ -78,11 +78,11 @@ export function titleOf({ lesson }: Review): string {
 }
 
 /** The lesson's title bar. Either side can rename the lesson from it. */
-export function LessonHeader(props: LessonViewProps & { children?: JSX.Element }) {
+export function LessonHeader(props: LessonViewProps & { detail?: string; children?: JSX.Element }) {
   const [renaming, setRenaming] = createSignal(false);
   return (
     <>
-      <PageHeader title={titleOf(props.review)}>
+      <PageHeader title={titleOf(props.review)} detail={props.detail}>
         {props.children}
         <Show when={!props.review.lesson.readOnly && !renaming()}>
           <button

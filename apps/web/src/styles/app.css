@@ -846,8 +846,15 @@
     background: var(--card);
   }
 
-  .page-header h1 {
+  .page-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--space-3);
     margin-right: auto;
+  }
+
+  .page-header h1 {
     font-size: var(--text-base);
   }
 
@@ -954,8 +961,8 @@
       padding-inline: var(--space-2);
     }
 
-    /* This bar stays on screen, so a long title wraps before the buttons do. */
-    .page:not(:has(.review)) .page-header h1 {
+    /* A long title wraps before the buttons do, so they stay together. */
+    .page-title {
       flex: 1 1 0;
       min-width: 6rem;
     }
