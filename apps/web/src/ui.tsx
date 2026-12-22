@@ -82,6 +82,8 @@ export function WhenLoaded(props: { children: JSX.Element }) {
 export function PageHeader(props: {
   title: string;
   back?: { href: string; label: string };
+  /** Said beside the title, or under it where the bar is narrow. */
+  detail?: string;
   children?: JSX.Element;
 }) {
   return (
@@ -98,7 +100,10 @@ export function PageHeader(props: {
           </a>
         )}
       </Show>
-      <h1>{props.title}</h1>
+      <div class="page-title">
+        <h1>{props.title}</h1>
+        <Show when={props.detail}>{(detail) => <span class="muted">{detail()}</span>}</Show>
+      </div>
       {props.children}
     </header>
   );
