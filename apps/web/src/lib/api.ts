@@ -11,8 +11,14 @@ export const SIGNED_OUT_EVENT = "verbatim:signed-out";
  */
 export const OUTDATED_EVENT = "verbatim:outdated";
 
-async function send(address: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const response = await fetch(address, init);
+const NO_CONNECTION = "Could not reach Verbatim. Check your connection and try again.";
+
+export async function send(address: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const response = await fetch(address, init).catch((cause: unknown) => {
+    // A browser's own words for a request that never arrived mean nothing to a reader.
+    if (cause instanceof TypeError) throw new Error(NO_CONNECTION, { cause });
+    throw cause;
+  });
   if (response.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
   if (response.headers.has(UNKNOWN_HEADER)) window.dispatchEvent(new Event(OUTDATED_EVENT));
   return response;

@@ -1,5 +1,6 @@
 import { type Accessor, createEffect, createMemo, createSignal } from "solid-js";
 import type { AudioRef } from "@verbatim/contract";
+import { send } from "./api";
 import { clipWindow } from "./clip";
 
 type Line = { startMs: number; endMs: number };
@@ -38,7 +39,7 @@ const PROBE_TIMEOUT_MS = 3000;
 const PROBE_SECONDS = 1e7;
 
 async function load(node: HTMLAudioElement, source: string, signal: AbortSignal) {
-  const response = await fetch(source, { signal, credentials: "same-origin" });
+  const response = await send(source, { signal });
   if (!response.ok) throw new Error(`The recording could not be loaded (${response.status}).`);
   const blob = await response.blob();
   signal.throwIfAborted();
