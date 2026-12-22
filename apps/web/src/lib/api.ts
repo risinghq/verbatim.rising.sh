@@ -1,12 +1,20 @@
-import { configureServerFunctionsClient } from "@solidjs/web/server-functions/client";
+import { configureServerFunctionsClient, UNKNOWN_HEADER } from "@solidjs/web/server-functions/client";
 import type { HeardWord, ModelTake, RetryView } from "@verbatim/contract";
 
 /** Fired when a call comes back 401, so the shell can show sign-in. */
 export const SIGNED_OUT_EVENT = "verbatim:signed-out";
 
+/**
+ * Fired when the server no longer knows this build's functions: the tab was
+ * opened before a deploy. A poll that fails keeps its last value on screen, so
+ * without this the page would stop updating and not say so.
+ */
+export const OUTDATED_EVENT = "verbatim:outdated";
+
 async function send(address: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const response = await fetch(address, init);
   if (response.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+  if (response.headers.has(UNKNOWN_HEADER)) window.dispatchEvent(new Event(OUTDATED_EVENT));
   return response;
 }
 

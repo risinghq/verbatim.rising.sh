@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import {
   RUBRIC_DIMENSIONS,
   RUBRIC_RATINGS,
@@ -121,6 +121,13 @@ function TagSpan(props: {
   const [questionId, setQuestionId] = createSignal("");
   const saving = createTask();
   const lineNumber = (id: string) => (props.review.lines.find((line) => line.id === id)?.order ?? 0) + 1;
+
+  // On a phone this form sits below the transcript, out of sight of the words just selected.
+  const [form, setForm] = createSignal<HTMLDivElement>();
+  createEffect(
+    () => ({ span: props.span, element: form() }),
+    ({ element }) => void element?.scrollIntoView({ block: "nearest" }),
+  );
   const save = () =>
     saving.run(
       () => addSegment(props.review.lesson.id, { questionId: questionId(), ...props.span }),
@@ -131,7 +138,7 @@ function TagSpan(props: {
     );
 
   return (
-    <div class="panel stack-sm">
+    <div class="panel stack-sm tag-form" ref={setForm}>
       <p>
         Tag lines {lineNumber(props.span.startLineId)} to {lineNumber(props.span.endLineId)} as an answer
       </p>

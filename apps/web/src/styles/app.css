@@ -1214,6 +1214,7 @@
     .player-bar {
       position: static;
       max-height: none;
+      overflow: visible;
     }
   }
 
@@ -1258,6 +1259,43 @@
     display: flex;
     flex-direction: column;
     gap: 1px;
+  }
+
+  /* Below the words, since a phone shows its own selection menu above them. */
+  .selection-action {
+    position: fixed;
+    inset-inline: 0;
+    bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    z-index: var(--layer-popover);
+    width: max-content;
+    margin-inline: auto;
+    box-shadow: var(--shadow-overlay);
+  }
+
+  /* Clear of the phone's tab bar. */
+  @media (max-width: 40rem) {
+    .selection-action {
+      bottom: calc(4rem + var(--space-2) + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  /* At the top, so it never covers the selection button or the phone's tab bar. */
+  .outdated {
+    position: fixed;
+    inset-inline: 0;
+    top: calc(var(--space-2) + env(safe-area-inset-top, 0px));
+    z-index: var(--layer-toast);
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: max-content;
+    max-width: calc(100vw - 2 * var(--space-4));
+    margin-inline: auto;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--overlay);
+    box-shadow: var(--shadow-overlay);
   }
 
   .chip[aria-pressed="true"]:not([data-tone]) {
@@ -1328,6 +1366,11 @@
 
   .line:hover {
     background: var(--hover);
+  }
+
+  /* Clear of the title bar and the phone's tab bar. */
+  .tag-form {
+    scroll-margin-block: calc(var(--header-height) + var(--space-8));
   }
 
   .line[data-current] {

@@ -3,11 +3,12 @@ import type { Language, LineView, Review } from "@verbatim/contract";
 import { formatClock } from "../lib/format";
 import { NOTE_TYPES } from "../lib/labels";
 import type { Player } from "../lib/player";
-import { selectedLineIds, selectionWithin, trimRange } from "../lib/textRange";
+import type { Picked } from "../lib/textRange";
 import { Badge } from "../ui";
 import { Ink } from "./Ink";
 import type { Span } from "./InterviewPanel";
 import { type Composer, type Highlight, LineText, NoteComposer, noteHighlights } from "./Notes";
+import { Selectable } from "./Selectable";
 
 type TranscriptProps = {
   review: Review;
@@ -24,23 +25,14 @@ type TranscriptProps = {
 const speakerOf = (line: LineView | undefined) => line?.speakerName ?? line?.speakerLabel;
 
 export function Transcript(props: TranscriptProps) {
-  const select = (event: MouseEvent & { currentTarget: HTMLDivElement }) => {
-    if (props.review.lesson.readOnly) return;
-    const container = event.currentTarget;
-    const ids = selectedLineIds(container);
-    const first = ids[0];
-    const last = ids.at(-1);
-    if (ids.length === 1 && first) {
-      const element = container.querySelector<HTMLElement>(`[data-line="${CSS.escape(first)}"]`);
-      const line = props.review.lines.find((item) => item.id === first);
-      const range = element ? selectionWithin(element) : null;
-      if (!line || !range) return;
-      props.onCompose({ lineId: first, range: trimRange(line.text, range) });
-      window.getSelection()?.removeAllRanges();
-    } else if (ids.length > 1 && first && last && props.isTutor) {
-      props.onSpan({ startLineId: first, endLineId: last });
-      window.getSelection()?.removeAllRanges();
-    }
+  const label = (picked: Picked) => {
+    if (props.review.lesson.readOnly) return null;
+    if (picked.kind === "words") return "Note these words";
+    return props.isTutor ? "Tag these lines as an answer" : null;
+  };
+  const pick = (picked: Picked) => {
+    if (picked.kind === "words") props.onCompose({ lineId: picked.lineId, range: picked.range });
+    else props.onSpan({ startLineId: picked.startLineId, endLineId: picked.endLineId });
   };
 
   // A line is tagged where the talk changes language, so a run of English stands out.
@@ -65,18 +57,20 @@ export function Transcript(props: TranscriptProps) {
         editable={!props.review.lesson.readOnly}
         reload={props.reload}
       >
-        <div class="transcript" onMouseUp={select}>
-          <For each={props.review.lines} keyed={(line) => line.id}>
-            {(line, index) => (
-              <TranscriptLine
-                {...props}
-                line={line()}
-                index={index()}
-                switchesTo={switches().get(line().id) ?? null}
-              />
-            )}
-          </For>
-        </div>
+        <Selectable label={label} onPick={pick}>
+          <div class="transcript">
+            <For each={props.review.lines} keyed={(line) => line.id}>
+              {(line, index) => (
+                <TranscriptLine
+                  {...props}
+                  line={line()}
+                  index={index()}
+                  switchesTo={switches().get(line().id) ?? null}
+                />
+              )}
+            </For>
+          </div>
+        </Selectable>
       </Ink>
     </Show>
   );
