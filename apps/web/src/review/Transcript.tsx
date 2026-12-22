@@ -44,6 +44,7 @@ export function Transcript(props: TranscriptProps) {
   };
 
   // A line is tagged where the talk changes language, so a run of English stands out.
+  // A lesson in one language has no change to show.
   const switches = createMemo(() => {
     const tagged = new Map<string, Language>();
     let spoken: Language | null = null;
@@ -52,6 +53,7 @@ export function Transcript(props: TranscriptProps) {
       tagged.set(line.id, line.language);
       spoken = line.language;
     }
+    if (tagged.size === 1) tagged.clear();
     return tagged;
   });
 
