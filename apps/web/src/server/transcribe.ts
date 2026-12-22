@@ -319,17 +319,19 @@ const keys = (text: string) => textWords(text).map((word) => word.key);
 type LiveLine = { speakerId: string | null; text: string; startMs: number; endMs: number };
 
 /**
- * Whether the recording holds a live line. It does when a track of its speaker
- * had begun by the middle of the line. A track's offset can be a second late, so
- * a line just before it counts too when most of its words are heard near its time.
+ * The part of a live line that no recording holds: null, the whole line, or its
+ * first words when its speaker's track began while they spoke. A track's offset
+ * can be a second late, so a line just before it counts as recorded too when most
+ * of its words are heard near its time.
  */
-function wasRecorded(
-  line: LiveLine,
+function unrecordedPart<T extends LiveLine>(
+  line: T,
   tracks: { speakerId: string | null; offsetMs: number }[],
   parts: Heard[],
-): boolean {
-  const middle = (line.startMs + line.endMs) / 2;
-  if (tracks.some((track) => track.speakerId === line.speakerId && track.offsetMs <= middle)) return true;
+): T | null {
+  const beganBy = (ms: number) =>
+    tracks.some((track) => track.speakerId === line.speakerId && track.offsetMs <= ms);
+  if (beganBy(line.startMs)) return null;
   const near = parts
     .filter((part) => part.speakerId === line.speakerId)
     .flatMap((part) => part.words)
@@ -337,20 +339,31 @@ function wasRecorded(
       (word) => word.endMs >= line.startMs - LIVE_DRIFT_MS && word.startMs <= line.endMs + LIVE_DRIFT_MS,
     )
     .toSorted((a, b) => a.startMs - b.startMs);
-  const said = keys(line.text);
+  const said = textWords(line.text);
   const recorded = keys(near.map((word) => word.text).join(" "));
-  const matched = align(said, recorded, "fit").filter(
-    ({ a, b }) => a !== null && b !== null && said[a] === recorded[b],
-  );
-  return matched.length > said.length / 2;
+  const pairs = align(
+    said.map((word) => word.key),
+    recorded,
+    "fit",
+  ).flatMap(({ a, b }) => (a === null || b === null ? [] : [{ word: said[a]!, heard: recorded[b]! }]));
+  const matched = pairs.filter(({ word, heard }) => word.key === heard);
+  if (!beganBy((line.startMs + line.endMs) / 2) && matched.length <= said.length / 2) return line;
+  const first = pairs[0]?.word;
+  if (!first) return line;
+  if (first === said[0]) return null;
+  return {
+    ...line,
+    text: line.text.slice(0, first.start).trim(),
+    endMs: Math.min(line.endMs, near[0]!.startMs),
+  };
 }
 
 /**
- * Replaces the lesson's lines with the transcript in one batch. A line said
- * before its speaker's track began is in no recording, so the transcript takes
- * it in as it is. Ids come from the run, so two pieces that finish together
- * write the same rows once. A later run over the same lesson moves the notes off
- * the earlier run's lines.
+ * Replaces the lesson's lines with the transcript in one batch. Words said
+ * before their speaker's track began are in no recording, so the transcript
+ * takes them from the live lines. Ids come from the run, so two pieces that
+ * finish together write the same rows once. A later run over the same lesson
+ * moves the notes off the earlier run's lines.
  */
 async function assemble(
   env: Env,
@@ -416,7 +429,8 @@ async function assemble(
     endMs: line.words.at(-1)!.endMs,
   }));
   // A lesson with no tracks on record has nothing to say what they missed.
-  const unrecorded = tracks.length > 0 ? earlier.filter((line) => !wasRecorded(line, tracks, parts)) : [];
+  const unrecorded =
+    tracks.length > 0 ? earlier.flatMap((line) => unrecordedPart(line, tracks, parts) ?? []) : [];
   const rows = [
     ...unrecorded.map(({ speakerId, speakerLabel, text, startMs, endMs }) => ({
       speakerId,
