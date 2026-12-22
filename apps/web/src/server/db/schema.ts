@@ -75,8 +75,9 @@ export const lessons = sqliteTable(
     /** The RealtimeKit composite recording of a room lesson: everyone mixed into one audio file. */
     mixRecordingId: text("mix_recording_id"),
     /**
-     * The Google Meet call a lesson runs in, heard by the notes bot. Such a
-     * lesson has no RealtimeKit meeting: its live lines are its transcript.
+     * The Google Meet or Zoom call a lesson runs in. The notes bot hears a Meet
+     * call, and the tutor's browser hears a Zoom call. Such a lesson has no
+     * RealtimeKit meeting: its live lines are its transcript.
      */
     meetUrl: text("meet_url"),
     /** The secret in the link that lets a guest into the room. It works while the room is open. */

@@ -129,20 +129,28 @@ export function audioTracks(recording: Recording): TrackFile[] {
 
 type PeerEvent = { peer_id: string; event_name: string; created_at: string };
 
-/**
- * When each peer of a session joined, in epoch milliseconds. A track starts
- * when its peer joins or when the recording starts, whichever is later. A
- * rejoin is a new peer with its own file.
- */
-export async function peerJoins(env: Env, sessionId: string): Promise<Map<string, number>> {
+/** When a peer was in the session, in epoch milliseconds. */
+export type PeerTimes = { joinedAt: number; leftAt: number | null };
+
+/** When each peer of a session joined and left. A rejoin is a new peer with its own file. */
+export async function peerTimes(env: Env, sessionId: string): Promise<Map<string, PeerTimes>> {
   const data = await call<{ participants: { peer_events?: PeerEvent[] }[] }>(
     env,
     "GET",
     `sessions/${sessionId}/participants?include_peer_events=true`,
   );
-  const joins = new Map<string, number>();
-  for (const event of data.participants.flatMap((participant) => participant.peer_events ?? [])) {
-    if (event.event_name === "PEER_JOINING") joins.set(event.peer_id, Date.parse(event.created_at));
-  }
-  return joins;
+  const events = data.participants.flatMap((participant) => participant.peer_events ?? []);
+  const timeOf = (name: string) =>
+    new Map(
+      events
+        .filter((event) => event.event_name === name)
+        .map((event) => [event.peer_id, Date.parse(event.created_at)]),
+    );
+  const left = timeOf("PEER_LEAVING");
+  return new Map(
+    [...timeOf("PEER_JOINING")].map(([peer, joinedAt]) => [
+      peer,
+      { joinedAt, leftAt: left.get(peer) ?? null },
+    ]),
+  );
 }

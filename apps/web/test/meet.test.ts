@@ -1,9 +1,9 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import { review } from "../src/data/lessons";
-import { endRoom, enterRoom, openMeetCall, sendBot, sessionBoard } from "../src/data/rooms";
+import { endRoom, enterRoom, openLinkedCall, startCall, sessionBoard } from "../src/data/rooms";
 import { me } from "../src/data/account";
-import { heard, ok, ORIGIN, pair, refusal, segment, send, webm } from "./helpers";
+import { type Client, heard, ok, ORIGIN, pair, refusal, segment, send, webm } from "./helpers";
 
 const CALL = "https://meet.google.com/abc-defg-hij";
 const BOT = { authorization: "Bearer test-bot-secret" };
@@ -44,7 +44,7 @@ describe("the Meet notes bot", () => {
   it("joins the call, names each speaker, and leaves when the tutor ends the lesson", async () => {
     const { tutor, student } = await pair();
     const calls = fakeBot();
-    const { lessonId } = await tutor.run(sendBot, CALL, true);
+    const { lessonId } = await tutor.run(startCall, CALL, true);
     expect(calls).toEqual([
       {
         method: "POST",
@@ -73,7 +73,7 @@ describe("the Meet notes bot", () => {
   it("ends the lesson when the bot says it left the call", async () => {
     const { tutor } = await pair();
     fakeBot();
-    const { lessonId } = await tutor.run(sendBot, CALL, true);
+    const { lessonId } = await tutor.run(startCall, CALL, true);
 
     expect(await ok(send(`/api/bot/lessons/${lessonId}/left`, { method: "POST", headers: BOT }))).toEqual({
       status: "ready",
@@ -84,39 +84,77 @@ describe("the Meet notes bot", () => {
   it("refuses a link that is not a Meet call, a piece without the bot's secret, and says when the bot is down", async () => {
     const { tutor } = await pair();
     fakeBot();
-    expect(await refusal(tutor.run(sendBot, "https://zoom.us/j/123", true))).toBe(400);
-    const { lessonId } = await tutor.run(sendBot, CALL, true);
+    expect(await refusal(tutor.run(startCall, "https://zoom.us.example.com/j/123", true))).toBe(400);
+    const { lessonId } = await tutor.run(startCall, CALL, true);
     expect((await botPiece(lessonId, "Sam", {})).status).toBe(401);
     expect((await botPiece(lessonId, "Sam", { authorization: "Bearer guess" })).status).toBe(401);
 
     fakeBot(502);
-    expect(await refusal(tutor.run(sendBot, CALL, true))).toBe(503);
+    expect(await refusal(tutor.run(startCall, CALL, true))).toBe(503);
   });
 
   it("sends the bot the first time only from the room notice", async () => {
     const { tutor } = await pair();
     const calls = fakeBot();
-    expect(await tutor.refused(sendBot, CALL)).toBe(409);
+    expect(await tutor.refused(startCall, CALL)).toBe(409);
     expect(calls).toEqual([]);
-    await tutor.run(sendBot, CALL, true);
+    await tutor.run(startCall, CALL, true);
     expect((await tutor.run(me))?.seenRoomNotice).toBe(true);
   });
 
   it("keeps one open call per pair, and brings the partner to the Meet lesson", async () => {
     const { tutor, student } = await pair();
     fakeBot();
-    expect(await student.run(openMeetCall)).toBeNull();
-    const { lessonId } = await tutor.run(sendBot, CALL, true);
-    expect(await student.run(openMeetCall)).toEqual({ lessonId, meetUrl: CALL });
+    expect(await student.run(openLinkedCall)).toBeNull();
+    const { lessonId } = await tutor.run(startCall, CALL, true);
+    expect(await student.run(openLinkedCall)).toEqual({ lessonId, url: CALL, app: "meet" });
     expect(await student.refused(enterRoom, true)).toBe(409);
 
     const again = "https://meet.google.com/xyz-abcd-efg";
-    expect(await student.run(sendBot, again, true)).toEqual({ lessonId });
-    expect(await tutor.run(openMeetCall)).toEqual({ lessonId, meetUrl: again });
+    expect(await student.run(startCall, again, true)).toEqual({ lessonId });
+    expect(await tutor.run(openLinkedCall)).toEqual({ lessonId, url: again, app: "meet" });
 
     await tutor.run(endRoom, lessonId);
-    expect(await student.run(openMeetCall)).toBeNull();
-    await student.run(enterRoom, true);
-    expect(await tutor.refused(sendBot, CALL, true)).toBe(409);
+    expect(await student.run(openLinkedCall)).toBeNull();
+    const room = await student.run(enterRoom, true);
+    expect(await tutor.refused(startCall, CALL, true)).toBe(409);
+    expect((await voicePiece(tutor, room.lessonId, "partner")).status).toBe(403);
+  });
+});
+
+/** A second later, this person's browser sends a piece of one voice of the call. */
+const voicePiece = (sender: Client, lessonId: string, voice: string, word = "Hi!") => {
+  vi.setSystemTime(Date.now() + 1000);
+  vi.spyOn(env.AI, "run").mockResolvedValueOnce(heard(segment(-0.2, [word, 0, 0.4])) as never);
+  return sender.send(`/api/lessons/${lessonId}/live?agoMs=0&voice=${voice}`, {
+    method: "POST",
+    raw: { body: webm(1), type: "audio/webm" },
+  });
+};
+
+describe("a Zoom lesson", () => {
+  const ZOOM = "https://us05web.zoom.us/j/81234567890?pwd=abc.1";
+
+  it("hears both people from the tutor's browser, with no bot", async () => {
+    const { tutor, student } = await pair();
+    const calls = fakeBot();
+    const { lessonId } = await tutor.run(startCall, ZOOM, true);
+    expect(await student.run(openLinkedCall)).toEqual({ lessonId, url: ZOOM, app: "zoom" });
+
+    await ok(voicePiece(tutor, lessonId, "own", "Hola."));
+    await ok(voicePiece(tutor, lessonId, "partner", "Hi!"));
+    const { lines } = await student.run(sessionBoard, lessonId);
+    expect(lines.map((line) => [line.text, line.speakerId])).toEqual([
+      ["Hola.", tutor.id],
+      ["Hi!", student.id],
+    ]);
+
+    expect((await voicePiece(student, lessonId, "own")).status).toBe(403);
+    expect((await botPiece(lessonId, "Sam", BOT)).status).toBe(409);
+    expect(await student.refused(enterRoom, true)).toBe(409);
+
+    expect(await tutor.run(endRoom, lessonId)).toBe("ready");
+    expect((await voicePiece(tutor, lessonId, "own")).status).toBe(409);
+    expect(calls).toEqual([]);
   });
 });

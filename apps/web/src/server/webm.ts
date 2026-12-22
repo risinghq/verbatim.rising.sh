@@ -1,6 +1,6 @@
 /**
- * Reads where the clusters of a WebM recording start. Chrome's MediaRecorder
- * writes clusters of unknown size about every five seconds, each opening with
+ * Reads where the clusters of a WebM recording start, and how long it plays.
+ * Its header holds no length. Chrome's MediaRecorder writes clusters of unknown size about every five seconds, each opening with
  * a Timecode element in milliseconds. The bytes before the first cluster are
  * the header. The header followed by any run of whole clusters is a file a
  * decoder plays, with its clock starting at that first cluster.
@@ -46,4 +46,48 @@ export function nextCluster(bytes: Uint8Array, from = 0): Cluster | null {
     }
   }
   return null;
+}
+
+const SIMPLE_BLOCK_ID = 0xa3;
+
+/** The size of the element whose size field opens at `at`, or null when it is unknown or cut off. */
+function elementSize(bytes: Uint8Array, at: number): { length: number; size: number } | null {
+  const length = vintLength(bytes[at] ?? 0);
+  if (length === 0 || at + length > bytes.length) return null;
+  let size = bytes[at]! & (0xff >> length);
+  for (let i = 1; i < length; i++) size = size * 256 + bytes[at + i]!;
+  return size === 2 ** (7 * length) - 1 ? null : { length, size };
+}
+
+/** When the last block of a cluster plays, counted from the start of that cluster. */
+function lastBlockMs(bytes: Uint8Array, cluster: Cluster): number {
+  let cursor = cluster.offset + CLUSTER_ID.length;
+  cursor += vintLength(bytes[cursor] ?? 0);
+  let last = 0;
+  // Timecode and SimpleBlock both have ids of one byte.
+  while (cursor < bytes.length) {
+    const element = elementSize(bytes, cursor + 1);
+    if (!element) break;
+    const body = cursor + 1 + element.length;
+    // A block opens with its track in one byte, then its time in the cluster in two.
+    if (bytes[cursor] === SIMPLE_BLOCK_ID && body + 3 <= bytes.length) {
+      last = bytes[body + 1]! * 256 + bytes[body + 2]!;
+    }
+    cursor = body + element.size;
+  }
+  return last;
+}
+
+/** How long a recording plays, or null when it holds no cluster. */
+export function playingMs(bytes: Uint8Array): number | null {
+  const first = nextCluster(bytes);
+  if (!first) return null;
+  // Searching from the end keeps an hour's track from being read whole.
+  let last: Cluster | null = null;
+  for (let at = bytes.length - CLUSTER_ID.length; at >= first.offset && !last; at--) {
+    if (!CLUSTER_ID.every((byte, i) => bytes[at + i] === byte)) continue;
+    const timeMs = clusterTime(bytes, at + CLUSTER_ID.length);
+    if (timeMs !== null) last = { offset: at, timeMs };
+  }
+  return last && last.timeMs + lastBlockMs(bytes, last) - first.timeMs;
 }

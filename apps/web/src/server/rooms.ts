@@ -7,11 +7,12 @@ import { conflict, Unavailable } from "./errors";
 import { lessonGuests } from "./guests";
 import type { Job } from "./jobs";
 import { openCall, pairOf, startLesson } from "./lessons";
-import { endMeetLesson } from "./meet";
+import { endLinkedLesson } from "./meet";
 import * as rtk from "./realtime";
 import { endRun, queuePieces, type Track } from "./transcribe";
 import { closeOpenTurn } from "./turns";
 import { agreeToRecording, type User } from "./users";
+import { playingMs } from "./webm";
 
 /**
  * Puts the user in the pair's room. The first of the two to enter starts the
@@ -28,7 +29,7 @@ export async function enterRoom(
   const { tutor } = await pairOf(db, user);
   await agreeToRecording(db, user, acceptsNotice);
   let lesson = await openCall(db, user);
-  if (lesson?.meetUrl) throw conflict("This lesson is on Google Meet. End it there first.");
+  if (lesson?.meetUrl) throw conflict("This lesson is open in another call. End it first.");
   if (!lesson) {
     const { id } = await startLesson(db, user);
     const meetingId = await rtk.createMeeting(env, `Lesson ${id}`);
@@ -86,7 +87,7 @@ async function keepFirst(
 export async function endRoom(env: Env, db: Db, user: User, lessonId: string): Promise<LessonStatus> {
   const lesson = await liveLesson(db, user, lessonId);
   requireTutor(user);
-  if (lesson.status === "recording" && lesson.meetUrl) return endMeetLesson(env, db, lesson);
+  if (lesson.status === "recording" && lesson.meetUrl) return endLinkedLesson(env, db, lesson);
   if (lesson.status !== "recording" || !lesson.meetingId) return lesson.status;
   const status: LessonStatus = lesson.recordingId ? "processing" : "incomplete";
   const ended = await db
@@ -117,10 +118,9 @@ export async function endRoom(env: Env, db: Db, user: User, lessonId: string): P
 }
 
 /**
- * Copies the room's mixed recording into R2 as the lesson's audio. Line times
- * count from the track recording's start, so the mix's offset is how long
- * after that it started. RealtimeKit uploads the file some time after the
- * stop, so the job retries until it is there.
+ * Copies the room's mixed recording into R2 as the lesson's audio. Its offset
+ * is how long after the lesson's start it began. RealtimeKit uploads the file
+ * some time after the stop, so the job retries until it is there.
  */
 export async function collectMix(
   env: Env,
@@ -130,14 +130,13 @@ export async function collectMix(
   final: boolean,
 ): Promise<void> {
   const lesson = await db.select().from(lessons).where(eq(lessons.id, lessonId)).get();
-  if (!lesson?.recordingId || lesson.mixRecordingId !== mixId || lesson.audioKey) return;
+  if (!lesson || lesson.mixRecordingId !== mixId || lesson.audioKey) return;
   const mix = await rtk.getRecording(env, mixId);
   if (mix.status === "ERRORED") return;
   if (mix.status !== "UPLOADED" || !mix.audio_download_url) {
     if (final) return;
     throw new Unavailable(`Recording ${mixId} is ${mix.status}`);
   }
-  const tracks = await rtk.getRecording(env, lesson.recordingId);
   const response = await fetch(mix.audio_download_url);
   if (!response.ok) throw new Unavailable(`Mixed recording ${mixId}: ${response.status}`);
   const audioKey = `lessons/${lessonId}/audio.m4a`;
@@ -146,7 +145,7 @@ export async function collectMix(
   });
   const startedAt = Date.parse(mix.started_time ?? "");
   const durationMs = Date.parse(mix.stopped_time ?? "") - startedAt;
-  const offsetMs = startedAt - Date.parse(tracks.started_time ?? "");
+  const offsetMs = startedAt - lesson.startedAt;
   await db
     .update(lessons)
     .set({
@@ -156,6 +155,24 @@ export async function collectMix(
       audioOffsetMs: Number.isFinite(offsetMs) ? offsetMs : 0,
     })
     .where(and(eq(lessons.id, lessonId), isNull(lessons.audioKey)));
+}
+
+/**
+ * How long after the recording's start a track begins. It can begin seconds
+ * after both that start and the person's join, even for someone already in the
+ * room, and nothing reports when. It ends when they leave or the recording
+ * stops, so its length gives its start.
+ */
+function trackStartMs(
+  recording: { startedAt: number; stoppedAt: number },
+  peer: rtk.PeerTimes | undefined,
+  lengthMs: number | null,
+): number {
+  if (!peer) return 0;
+  const earliest = Math.max(recording.startedAt, peer.joinedAt);
+  const endedAt = Math.min(recording.stoppedAt, peer.leftAt ?? Infinity);
+  const startedAt = lengthMs === null || Number.isNaN(endedAt) ? earliest : endedAt - lengthMs;
+  return Math.max(earliest, startedAt) - recording.startedAt;
 }
 
 /**
@@ -178,11 +195,13 @@ export async function collectTracks(
     if (final) return endRun(env, db, lessonId, recordingId);
     throw new Unavailable(`Recording ${recordingId} is ${recording.status}`);
   }
-  // Line times count from the recording's start, the first moment any track holds.
-  const recordedAt = Date.parse(recording.started_time ?? "");
-  const joins = recording.session_id
-    ? await rtk.peerJoins(env, recording.session_id)
-    : new Map<string, number>();
+  const recorded = {
+    startedAt: Date.parse(recording.started_time ?? ""),
+    stoppedAt: Date.parse(recording.stopped_time ?? ""),
+  };
+  const peers = recording.session_id
+    ? await rtk.peerTimes(env, recording.session_id)
+    : new Map<string, rtk.PeerTimes>();
   const guests = await lessonGuests(db, lessonId);
   const members = [lesson.tutorId, lesson.studentId, ...guests.map((guest) => guest.id)];
   const tracks: Track[] = [];
@@ -190,11 +209,14 @@ export async function collectTracks(
     const audioKey = `lessons/${lessonId}/tracks/${file.name}`;
     const response = await fetch(file.url);
     if (!response.ok) throw new Unavailable(`Track ${file.name}: ${response.status}`);
-    await env.AUDIO.put(audioKey, await response.arrayBuffer(), {
-      httpMetadata: { contentType: "audio/webm" },
-    });
-    const joinedAt = (file.peerId && joins.get(file.peerId)) || recordedAt;
-    const offsetMs = Number.isFinite(recordedAt) ? Math.max(0, joinedAt - recordedAt) : 0;
+    const audio = await response.arrayBuffer();
+    await env.AUDIO.put(audioKey, audio, { httpMetadata: { contentType: "audio/webm" } });
+    const peer = file.peerId ? peers.get(file.peerId) : undefined;
+    const startMs = trackStartMs(recorded, peer, playingMs(new Uint8Array(audio)));
+    // Line times count from the lesson's start, as live lines and turns do.
+    const offsetMs = Number.isFinite(recorded.startedAt)
+      ? recorded.startedAt - lesson.startedAt + startMs
+      : 0;
     const speakerId = file.userId && members.includes(file.userId) ? file.userId : null;
     tracks.push({ audioKey, speakerId, offsetMs });
   }

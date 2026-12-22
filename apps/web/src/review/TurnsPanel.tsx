@@ -14,8 +14,8 @@ type Answer = {
 };
 
 /**
- * Lines belong to a turn by time, as on the room's board: the recorded
- * transcript replaces the live lines, so their ids do not last.
+ * A line belongs to the turn that holds its middle, as on the room's board: the
+ * recorded transcript replaces the live lines, so their ids do not last.
  */
 function answersOf({ lesson, agenda, turns, lines, annotations }: Review): Answer[] {
   const questions = new Map(agenda.map((item) => [item.id, item.text]));
@@ -23,7 +23,10 @@ function answersOf({ lesson, agenda, turns, lines, annotations }: Review): Answe
     const goes = turns.filter((other) => other.agendaItemId === turn.agendaItemId);
     const from = turn.startedAt - lesson.startedAt;
     const to = turn.endedAt === null ? Infinity : turn.endedAt - lesson.startedAt;
-    const said = lines.filter((line) => line.startMs >= from && line.startMs < to);
+    const said = lines.filter((line) => {
+      const middle = (line.startMs + line.endMs) / 2;
+      return middle >= from && middle < to;
+    });
     return {
       turn,
       question: questions.get(turn.agendaItemId) ?? "",

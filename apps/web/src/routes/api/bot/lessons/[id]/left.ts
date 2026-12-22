@@ -2,11 +2,11 @@ import { env } from "cloudflare:workers";
 import type { APIHandler } from "filesystem-routing/api";
 import { connect } from "../../../../../server/db/client";
 import { pathId } from "../../../../../server/http";
-import { botLesson, endMeetLesson } from "../../../../../server/meet";
+import { botLesson, endLinkedLesson } from "../../../../../server/meet";
 
 /** The notes bot left the call because it emptied or someone removed the bot. That ends the lesson. */
 export const POST: APIHandler = async (event) => {
   const db = connect(env);
   const lesson = await botLesson(env, db, event.request, pathId(event));
-  return Response.json({ status: await endMeetLesson(env, db, lesson) });
+  return Response.json({ status: await endLinkedLesson(env, db, lesson) });
 };

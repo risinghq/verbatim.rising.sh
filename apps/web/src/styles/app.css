@@ -1633,6 +1633,11 @@
     color: var(--text-accent);
   }
 
+  .steps li > :only-child {
+    grid-row: span 2;
+    align-self: center;
+  }
+
   /* Setup: one question or task per page */
   .setup {
     display: flex;

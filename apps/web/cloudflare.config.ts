@@ -2,7 +2,23 @@ import { bindings, defineConfig, triggers } from "cf/config";
 import { AUDIO_BUCKET, D1_DATABASE_ID, JOBS_QUEUE } from "./resources.ts";
 import * as entrypoint from "./src/worker.ts" with { type: "cf-worker" };
 
-export default defineConfig({
+/**
+ * The secrets src/secrets.d.ts types as optional. Local dev hands the Worker
+ * only the secrets declared here, and a deploy fails when a declared one is
+ * unset, so they are declared in development alone.
+ */
+const optionalSecrets = {
+  REPLICATE_API_TOKEN: bindings.secret(),
+  SCORING_CALLBACK_SECRET: bindings.secret(),
+  OPENPRONOUNCE_URL: bindings.secret(),
+  OPENPRONOUNCE_KEY: bindings.secret(),
+  OPENPRONOUNCE_SECRET: bindings.secret(),
+  RTK_API_TOKEN: bindings.secret(),
+  BOT_URL: bindings.secret(),
+  BOT_SECRET: bindings.secret(),
+};
+
+export default defineConfig(({ mode }) => ({
   worker: {
     name: "verbatim",
     compatibilityDate: "2026-10-01",
@@ -21,12 +37,13 @@ export default defineConfig({
       AUDIO: bindings.r2({ name: AUDIO_BUCKET }),
       JOBS: bindings.queue({ name: JOBS_QUEUE }),
       // Whisper transcribes each recording (src/server/transcribe.ts).
-      AI: bindings.ai(),
-      // The optional secrets are typed in src/secrets.d.ts.
+      // `remote` only takes effect where vite.config.ts turns remote bindings on.
+      AI: bindings.ai({ dev: { remote: true } }),
       SESSION_SECRET: bindings.secret(),
       GOOGLE_CLIENT_ID: bindings.secret(),
       GOOGLE_CLIENT_SECRET: bindings.secret(),
+      ...(mode === "development" ? optionalSecrets : {}),
     },
     observability: { enabled: true },
   },
-});
+}));

@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { LessonStatus } from "@verbatim/contract";
 import type { Lesson } from "./access";
+import { callApp } from "./callLink";
 import { safeEqualText } from "./crypto";
 import type { Db } from "./db/client";
 import { lessons } from "./db/schema";
@@ -10,37 +11,39 @@ import { hearPiece, type Piece, type Speaker } from "./live";
 import { closeOpenTurn } from "./turns";
 import { agreeToRecording, findUser, type User } from "./users";
 
-/** A Google Meet call link, in the one shape Meet gives out. */
-export const MEET_URL = /^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/;
-
 /**
- * Starts the pair's lesson in a Meet call and sends the notes bot to it. A
- * lesson already open in Meet keeps its lines and takes the new link, so
- * sending the bot again after it failed or left is safe.
+ * Starts the pair's lesson in a Meet or Zoom call. The notes bot hears a Meet
+ * call; the tutor's browser hears a Zoom call. A lesson already open in a call
+ * keeps its lines and takes the new link, so starting again is safe.
  */
-export async function sendBot(
+export async function startCall(
   env: Env,
   db: Db,
   user: User,
-  { origin, meetUrl, acceptsNotice }: { origin: string; meetUrl: string; acceptsNotice: boolean },
+  { origin, callUrl, acceptsNotice }: { origin: string; callUrl: string; acceptsNotice: boolean },
 ) {
   await agreeToRecording(db, user, acceptsNotice);
   const open = await openCall(db, user);
   if (open?.meetingId) throw conflict("A video room is open for this lesson. End it first.");
   const lessonId = open?.id ?? (await startLesson(db, user)).id;
-  await db.update(lessons).set({ meetUrl }).where(eq(lessons.id, lessonId));
-  await callBot(env, "POST", "calls", { lessonId, meetUrl, origin });
+  await db.update(lessons).set({ meetUrl: callUrl }).where(eq(lessons.id, lessonId));
+  if (callApp(callUrl) === "meet") {
+    await callBot(env, "POST", "calls", { lessonId, meetUrl: callUrl, origin });
+  } else if (open?.meetUrl && callApp(open.meetUrl) === "meet") {
+    await dismissBot(env, lessonId);
+  }
   return { lessonId };
 }
 
-/** The pair's lesson open in Google Meet, so either person lands on its board. */
-export async function openMeetCall(db: Db, user: User) {
+/** The pair's lesson open in Meet or Zoom, so either person lands on its board. */
+export async function openLinkedCall(db: Db, user: User) {
   const open = await openCall(db, user);
-  return open?.meetUrl ? { lessonId: open.id, meetUrl: open.meetUrl } : null;
+  const app = open?.meetUrl ? callApp(open.meetUrl) : undefined;
+  return open?.meetUrl && app ? { lessonId: open.id, url: open.meetUrl, app } : null;
 }
 
-/** Ends a Meet lesson. Its live lines are its transcript, so it is ready at once. */
-export async function endMeetLesson(env: Env, db: Db, lesson: Lesson): Promise<LessonStatus> {
+/** Ends a Meet or Zoom lesson. Its live lines are its transcript, so it is ready at once. */
+export async function endLinkedLesson(env: Env, db: Db, lesson: Lesson): Promise<LessonStatus> {
   const ended = await db
     .update(lessons)
     .set({ endedAt: Date.now(), status: "ready" })
@@ -48,9 +51,13 @@ export async function endMeetLesson(env: Env, db: Db, lesson: Lesson): Promise<L
     .returning({ id: lessons.id });
   if (ended.length === 0) return lesson.status;
   await closeOpenTurn(db, lesson);
-  // The bot leaves on its own once the call empties, so a failed call here only delays that.
-  await callBot(env, "DELETE", `calls/${lesson.id}`).catch((cause: unknown) => console.error(cause));
+  if (lesson.meetUrl && callApp(lesson.meetUrl) === "meet") await dismissBot(env, lesson.id);
   return "ready";
+}
+
+/** The bot leaves on its own once the call empties, so a failure here only delays that. */
+async function dismissBot(env: Env, lessonId: string): Promise<void> {
+  await callBot(env, "DELETE", `calls/${lessonId}`).catch((cause: unknown) => console.error(cause));
 }
 
 /**
@@ -63,7 +70,9 @@ export async function botLesson(env: Env, db: Db, request: Request, lessonId: st
   if (!secret || !safeEqualText(sent, `Bearer ${secret}`)) throw new Refused("Not the notes bot", 401);
   const lesson = await db.select().from(lessons).where(eq(lessons.id, lessonId)).get();
   if (!lesson) throw notFound("Lesson session not found");
-  if (lesson.status !== "recording" || !lesson.meetUrl) throw conflict("The lesson's call has ended");
+  if (lesson.status !== "recording" || !lesson.meetUrl || callApp(lesson.meetUrl) !== "meet") {
+    throw conflict("The lesson's call has ended");
+  }
   return lesson;
 }
 

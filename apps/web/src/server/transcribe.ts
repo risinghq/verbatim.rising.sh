@@ -1,11 +1,12 @@
 import { and, eq, inArray, notLike, sql } from "drizzle-orm";
+import { align, words as textWords } from "../lib/align";
 import { batch, type Db } from "./db/client";
-import { annotations, inkStrokes, lessons, lines, segments, users } from "./db/schema";
+import { annotations, inkStrokes, lessons, lessonTracks, lines, segments, users } from "./db/schema";
 import { reason, Unavailable } from "./errors";
 import { lessonGuests } from "./guests";
 import type { Job } from "./jobs";
 import { moveLine, moveNote, moveWords, type Span } from "./reanchor";
-import { nextCluster, type Cluster } from "./webm";
+import { nextCluster } from "./webm";
 
 const MODEL = "@cf/openai/whisper-large-v3-turbo";
 /**
@@ -19,10 +20,12 @@ const PROMPT = "Clase de inglés. We switch between English y español in the sa
  * one call, and a piece this size returns in about a minute.
  */
 const PIECE_BYTES = 2_000_000;
-/** A WebM writes a cluster about every 20 KB, so a window this size holds one. */
-const WINDOW_BYTES = 65_536;
+/** A WebM writes a cluster about every 20 KB, so a window this size holds the three a cut needs. */
+const WINDOW_BYTES = 131_072;
 /** Below this Whisper's segments were invented: words at a cut, or speech on silence. */
 const MIN_AVG_LOGPROB = -1;
+/** On a hum Whisper repeats its prompt, less surely than it hears a person say the same words. */
+const MIN_PROMPT_LOGPROB = -0.8;
 /** A queue takes at most 100 messages in one sendBatch. */
 const MESSAGES_PER_BATCH = 100;
 
@@ -30,6 +33,8 @@ const PAUSE_MS = 1200;
 const SENTENCE_MIN_MS = 1500;
 const CLAUSE_MAX_MS = 12_000;
 const LINE_MAX_MS = 15_000;
+/** How far apart the live line and the recording may time the same words. */
+const LIVE_DRIFT_MS = 2000;
 /** A multi-row insert stays under D1's 100 bound parameters: 8 columns × 12 rows. */
 const ROWS_PER_INSERT = 12;
 
@@ -74,11 +79,14 @@ async function deletePieces(bucket: R2Bucket, lessonId: string, runId: string): 
   if (listed.objects.length > 0) await bucket.delete(listed.objects.map((object) => object.key));
 }
 
-type Cut = { headerBytes: number; ranges: { from: number; to: number; startMs: number }[] };
+type Range = Pick<Piece, "from" | "to" | "startMs" | "keepFromMs" | "keepToMs">;
+type Cut = { headerBytes: number; ranges: Range[] };
 
 /**
- * Cuts a recording at clusters into ranges of about PIECE_BYTES. A file with
- * no cluster is not a WebM this code can cut, so it gives none.
+ * Cuts a recording at clusters into ranges of about PIECE_BYTES. Whisper
+ * garbles a word cut in half, so two neighbours share the two clusters around
+ * their seam, and each keeps only the words on its side of it. A file with no
+ * cluster is not a WebM this code can cut, so it gives none.
  */
 async function cutTrack(bucket: R2Bucket, audioKey: string): Promise<Cut | null> {
   const stored = await bucket.head(audioKey);
@@ -87,21 +95,25 @@ async function cutTrack(bucket: R2Bucket, audioKey: string): Promise<Cut | null>
     readRange(bucket, audioKey, offset, Math.min(WINDOW_BYTES, stored.size - offset));
   const first = nextCluster(await window(0));
   if (!first) return null;
-  const cuts: Cluster[] = [first];
+  const ranges: Range[] = [];
+  let range: Range = { from: first.offset, to: stored.size, startMs: first.timeMs };
   for (let target = first.offset + PIECE_BYTES; target < stored.size;) {
-    const next = nextCluster(await window(target));
-    if (!next) break;
-    cuts.push({ offset: target + next.offset, timeMs: next.timeMs });
-    target += next.offset + PIECE_BYTES;
+    const bytes = await window(target);
+    const start = nextCluster(bytes);
+    if (!start) break;
+    // Near the end of the file the later clusters may be missing, and the pieces share less.
+    const seam = nextCluster(bytes, start.offset + 1) ?? start;
+    const end = nextCluster(bytes, seam.offset + 1) ?? seam;
+    ranges.push({ ...range, to: target + end.offset, keepToMs: seam.timeMs });
+    range = {
+      from: target + start.offset,
+      to: stored.size,
+      startMs: start.timeMs,
+      keepFromMs: seam.timeMs,
+    };
+    target += start.offset + PIECE_BYTES;
   }
-  return {
-    headerBytes: first.offset,
-    ranges: cuts.map((cut, index) => ({
-      from: cut.offset,
-      to: cuts[index + 1]?.offset ?? stored.size,
-      startMs: cut.timeMs,
-    })),
-  };
+  return { headerBytes: first.offset, ranges: [...ranges, range] };
 }
 
 /**
@@ -144,10 +156,19 @@ function base64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-/** Whisper's words from startMs on, without the segments it was unsure of. */
-function heardWords(output: Ai_Cf_Openai_Whisper_Large_V3_Turbo_Output, startMs: number): Word[] {
+type WhisperOutput = Ai_Cf_Openai_Whisper_Large_V3_Turbo_Output;
+
+/** Whether a segment is speech, and not words Whisper made up. */
+function isSpeech(segment: NonNullable<WhisperOutput["segments"]>[number]): boolean {
+  const logprob = segment.avg_logprob ?? 0;
+  const text = (segment.words ?? []).map((word) => word.word?.trim()).join(" ");
+  return logprob >= (PROMPT.startsWith(text) ? MIN_PROMPT_LOGPROB : MIN_AVG_LOGPROB);
+}
+
+/** Whisper's words from startMs on, without the segments it made up. */
+function heardWords(output: WhisperOutput, startMs: number): Word[] {
   return (output.segments ?? [])
-    .filter((segment) => (segment.avg_logprob ?? 0) >= MIN_AVG_LOGPROB)
+    .filter(isSpeech)
     .flatMap((segment) => segment.words ?? [])
     .filter((word) => word.word?.trim() && word.start !== undefined && word.end !== undefined)
     .map((word) => ({
@@ -170,6 +191,14 @@ export async function hear(env: Env, file: Uint8Array, startMs: number): Promise
   return heardWords(output, startMs);
 }
 
+/** The words on the piece's side of its seams, judged by the middle of each word. */
+function ownWords(words: Word[], { offsetMs, keepFromMs, keepToMs }: Piece): Word[] {
+  return words.filter((word) => {
+    const middleMs = (word.startMs + word.endMs) / 2 - offsetMs;
+    return middleMs >= (keepFromMs ?? 0) && middleMs < (keepToMs ?? Infinity);
+  });
+}
+
 /**
  * Transcribes one piece: the header and its clusters make a file Whisper
  * reads, timed from the piece's first cluster. The last piece to finish
@@ -186,7 +215,7 @@ export async function transcribePiece(env: Env, db: Db, piece: Piece, final: boo
     file.set(body, header.length);
     const heard: Heard = {
       speakerId: piece.speakerId,
-      words: await hear(env, file, piece.offsetMs + piece.startMs),
+      words: ownWords(await hear(env, file, piece.offsetMs + piece.startMs), piece),
     };
     await env.AUDIO.put(`${prefix}${piece.index}.json`, JSON.stringify(heard));
   } catch (cause) {
@@ -285,10 +314,56 @@ function moves(old: Span[], next: Span[], marks: Marks, db: Db) {
   return updates;
 }
 
+const keys = (text: string) => textWords(text).map((word) => word.key);
+
+type LiveLine = { speakerId: string | null; text: string; startMs: number; endMs: number };
+
 /**
- * Replaces the lesson's lines with the transcript in one batch. Ids come from
- * the run, so two pieces that finish together write the same rows once. A
- * later run over the same lesson moves the notes off the earlier run's lines.
+ * The part of a live line that no recording holds: null, the whole line, or its
+ * first words when its speaker's track began while they spoke. A track's offset
+ * can be a second late, so a line just before it counts as recorded too when most
+ * of its words are heard near its time.
+ */
+function unrecordedPart<T extends LiveLine>(
+  line: T,
+  tracks: { speakerId: string | null; offsetMs: number }[],
+  parts: Heard[],
+): T | null {
+  const beganBy = (ms: number) =>
+    tracks.some((track) => track.speakerId === line.speakerId && track.offsetMs <= ms);
+  if (beganBy(line.startMs)) return null;
+  const near = parts
+    .filter((part) => part.speakerId === line.speakerId)
+    .flatMap((part) => part.words)
+    .filter(
+      (word) => word.endMs >= line.startMs - LIVE_DRIFT_MS && word.startMs <= line.endMs + LIVE_DRIFT_MS,
+    )
+    .toSorted((a, b) => a.startMs - b.startMs);
+  const said = textWords(line.text);
+  const recorded = keys(near.map((word) => word.text).join(" "));
+  const pairs = align(
+    said.map((word) => word.key),
+    recorded,
+    "fit",
+  ).flatMap(({ a, b }) => (a === null || b === null ? [] : [{ word: said[a]!, heard: recorded[b]! }]));
+  const matched = pairs.filter(({ word, heard }) => word.key === heard);
+  if (!beganBy((line.startMs + line.endMs) / 2) && matched.length <= said.length / 2) return line;
+  const first = pairs[0]?.word;
+  if (!first) return line;
+  if (first === said[0]) return null;
+  return {
+    ...line,
+    text: line.text.slice(0, first.start).trim(),
+    endMs: Math.min(line.endMs, near[0]!.startMs),
+  };
+}
+
+/**
+ * Replaces the lesson's lines with the transcript in one batch. Words said
+ * before their speaker's track began are in no recording, so the transcript
+ * takes them from the live lines. Ids come from the run, so two pieces that
+ * finish together write the same rows once. A later run over the same lesson
+ * moves the notes off the earlier run's lines.
  */
 async function assemble(
   env: Env,
@@ -308,11 +383,15 @@ async function assemble(
   if (parts.every((part) => part.words.length === 0)) return endRun(env, db, lessonId, runId);
   const prefix = `${runId}-`;
   const old = notLike(lines.id, `${prefix}%`);
-  const [earlier, notes, tags, strokes, members, guests] = await Promise.all([
+  const [earlier, tracks, notes, tags, strokes, members, guests] = await Promise.all([
     db
       .select()
       .from(lines)
       .where(and(eq(lines.lessonId, lessonId), old)),
+    db
+      .select({ speakerId: lessonTracks.speakerId, offsetMs: lessonTracks.offsetMs })
+      .from(lessonTracks)
+      .where(eq(lessonTracks.lessonId, lessonId)),
     db
       .select({
         id: annotations.id,
@@ -342,16 +421,28 @@ async function assemble(
     lessonGuests(db, lessonId),
   ]);
   const names = new Map([...members, ...guests].map((person) => [person.id, person.name]));
-  const rows = transcriptLines(parts).map((line, ord) => ({
-    id: `${prefix}${ord}`,
-    lessonId,
+  const transcript = transcriptLines(parts).map((line) => ({
     speakerId: line.speakerId,
     speakerLabel: line.speakerId ? (names.get(line.speakerId) ?? null) : null,
     text: line.words.map((word) => word.text).join(" "),
     startMs: line.words[0]!.startMs,
     endMs: line.words.at(-1)!.endMs,
-    ord,
   }));
+  // A lesson with no tracks on record has nothing to say what they missed.
+  const unrecorded =
+    tracks.length > 0 ? earlier.flatMap((line) => unrecordedPart(line, tracks, parts) ?? []) : [];
+  const rows = [
+    ...unrecorded.map(({ speakerId, speakerLabel, text, startMs, endMs }) => ({
+      speakerId,
+      speakerLabel,
+      text,
+      startMs,
+      endMs,
+    })),
+    ...transcript,
+  ]
+    .toSorted((a, b) => a.startMs - b.startMs)
+    .map((line, ord) => ({ ...line, id: `${prefix}${ord}`, lessonId, ord }));
   const inserts = [];
   for (let i = 0; i < rows.length; i += ROWS_PER_INSERT) {
     inserts.push(

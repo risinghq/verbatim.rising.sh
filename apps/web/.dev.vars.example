@@ -13,3 +13,7 @@ OPENPRONOUNCE_SECRET=
 
 # Optional: lesson rooms
 RTK_API_TOKEN=
+
+# Optional: the notes bot in Google Meet
+BOT_URL=
+BOT_SECRET=

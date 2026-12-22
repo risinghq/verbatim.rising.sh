@@ -38,6 +38,12 @@ The Worker reads its secrets from `apps/web/.dev.vars`, which git ignores.
 | `REPLICATE_API_TOKEN`, `SCORING_CALLBACK_SECRET`                 | Lesson analysis ([scoring](scoring.md#setup)).                                                |
 | `OPENPRONOUNCE_URL`, `OPENPRONOUNCE_KEY`, `OPENPRONOUNCE_SECRET` | Retry scoring ([scoring](scoring.md#setup)).                                                  |
 | `RTK_API_TOKEN`                                                  | Lesson rooms ([rooms](rooms.md#configuration)). Without it, entering a room answers 409.      |
+| `BOT_URL`, `BOT_SECRET`                                          | The notes bot in Google Meet ([rooms](rooms.md#configuration)).                               |
+
+Dev warns about each name that has no value. Only the first two rows are needed
+to run the app. A new secret must also be declared in
+[`cloudflare.config.ts`](../apps/web/cloudflare.config.ts), or dev leaves it
+out.
 
 Lesson analysis needs Replicate to reach the Worker, so it does not finish on
 `localhost`.

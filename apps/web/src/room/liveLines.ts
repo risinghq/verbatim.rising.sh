@@ -29,6 +29,16 @@ type Piece = { recorder: MediaRecorder; startedAt: number; chunks: Blob[]; voice
 
 type AudioUpdate = { audioEnabled: boolean; audioTrack: MediaStreamTrack };
 
+/** One voice on its way to the server. */
+export type PieceSender = {
+  /** The track to hear from now on, or none while the voice is muted. */
+  use: (track: MediaStreamTrack | undefined) => void;
+  /** Sends what was said up to now and waits until every piece has left. */
+  flush: () => Promise<void>;
+  /** Stops at once. Pieces that have not left are dropped. */
+  stop: () => void;
+};
+
 const loudness = (samples: Float32Array) => {
   let sum = 0;
   for (const sample of samples) sum += sample * sample;
@@ -36,12 +46,12 @@ const loudness = (samples: Float32Array) => {
 };
 
 /**
- * Sends this person's microphone to the server in short pieces while the room
- * is open, cut at pauses, so their lines reach the board a few seconds after
- * they say them. Each piece is a whole file from its own recorder. `save`
- * uploads one, and `saved` runs when it adds lines. Returns the stop.
+ * Sends one voice to the server in short pieces, cut at pauses, so its lines
+ * reach the board a few seconds after they are said. Each piece is a whole
+ * file from its own recorder. `save` uploads one, and `saved` runs when it adds
+ * lines.
  */
-export function startLiveLines(meeting: Meeting, save: SavePiece, saved: () => void): () => void {
+export function sendPieces(save: SavePiece, saved: () => void): PieceSender {
   const context = new AudioContext();
   const analyser = context.createAnalyser();
   analyser.fftSize = 2048;
@@ -75,16 +85,17 @@ export function startLiveLines(meeting: Meeting, save: SavePiece, saved: () => v
     });
   };
 
-  const finish = (current: Piece, keep: boolean) => {
-    current.recorder.addEventListener(
-      "stop",
-      () => {
+  const finish = (current: Piece, keep: boolean) =>
+    new Promise<void>((resolve) => {
+      const done = () => {
         if (keep) send(new Blob(current.chunks, { type: current.recorder.mimeType }), current.startedAt);
-      },
-      { once: true },
-    );
-    if (current.recorder.state !== "inactive") current.recorder.stop();
-  };
+        resolve();
+      };
+      // A recorder stops by itself when its track ends, and that event may be past.
+      if (current.recorder.state === "inactive") return done();
+      current.recorder.addEventListener("stop", done, { once: true });
+      current.recorder.stop();
+    });
 
   const begin = () => {
     if (!track || track.readyState === "ended") return;
@@ -97,10 +108,15 @@ export function startLiveLines(meeting: Meeting, save: SavePiece, saved: () => v
     piece = next;
   };
 
-  const cut = () => {
+  /** Ends the current piece, and sends it when someone spoke in it. */
+  const close = async () => {
     const current = piece;
     piece = undefined;
-    if (current) finish(current, blind() || current.voiceMs >= MIN_VOICE_MS);
+    if (current) await finish(current, blind() || current.voiceMs >= MIN_VOICE_MS);
+  };
+
+  const cut = () => {
+    void close();
     if (!stopped) begin();
   };
 
@@ -124,10 +140,8 @@ export function startLiveLines(meeting: Meeting, save: SavePiece, saved: () => v
   };
 
   const use = (next: MediaStreamTrack | undefined) => {
-    if (next === track) return;
-    const current = piece;
-    piece = undefined;
-    if (current) finish(current, current.voiceMs >= MIN_VOICE_MS);
+    if (next === track || (stopped && next)) return;
+    void close();
     source?.disconnect();
     source = undefined;
     track = next;
@@ -137,23 +151,40 @@ export function startLiveLines(meeting: Meeting, save: SavePiece, saved: () => v
     begin();
   };
 
-  const onAudio = ({ audioEnabled, audioTrack }: AudioUpdate) => use(audioEnabled ? audioTrack : undefined);
+  const flush = async () => {
+    await close();
+    await uploads;
+  };
+
   // Without a gesture on the page the browser keeps audio suspended; the first tap starts it.
   const resume = () => void context.resume();
-  meeting.self.on("audioUpdate", onAudio);
   document.addEventListener("pointerdown", resume);
   resume();
-  use(meeting.self.audioEnabled ? meeting.self.audioTrack : undefined);
-  const timer = setInterval(tick, TICK_MS);
+  const ticker = new Worker(new URL("./ticker.worker.ts", import.meta.url), { type: "module" });
+  ticker.addEventListener("message", tick);
+  // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker's postMessage takes no target origin
+  ticker.postMessage(TICK_MS);
 
   function stop() {
     if (stopped) return;
     stopped = true;
-    clearInterval(timer);
-    meeting.self.off("audioUpdate", onAudio);
+    ticker.terminate();
     document.removeEventListener("pointerdown", resume);
     use(undefined);
     void context.close();
   }
-  return stop;
+  return { use, flush, stop };
+}
+
+/** Sends this person's microphone in our room while it is on. Returns the stop. */
+export function startLiveLines(meeting: Meeting, save: SavePiece, saved: () => void): () => void {
+  const sender = sendPieces(save, saved);
+  const onAudio = ({ audioEnabled, audioTrack }: AudioUpdate) =>
+    sender.use(audioEnabled ? audioTrack : undefined);
+  meeting.self.on("audioUpdate", onAudio);
+  sender.use(meeting.self.audioEnabled ? meeting.self.audioTrack : undefined);
+  return () => {
+    meeting.self.off("audioUpdate", onAudio);
+    sender.stop();
+  };
 }

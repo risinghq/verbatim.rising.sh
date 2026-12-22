@@ -18,7 +18,7 @@ export async function pairOf(db: Db, user: User): Promise<{ tutor: User; student
   return user.role === "tutor" ? { tutor: user, student: partner } : { tutor: partner, student: user };
 }
 
-/** A lesson of this pair whose call is still open, in the room or in Google Meet. */
+/** A lesson of this pair whose call is still open, in the room, Google Meet or Zoom. */
 const isOpenCall = (tutorId: string, studentId: string) =>
   and(
     eq(lessons.tutorId, tutorId),

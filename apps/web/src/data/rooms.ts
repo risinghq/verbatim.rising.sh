@@ -1,29 +1,33 @@
 "use server";
 import { z } from "zod";
+import { callApp } from "../server/callLink";
 import { id, signedIn } from "../server/context";
 import { parse } from "../server/http";
 import * as meet from "../server/meet";
 import * as rooms from "../server/rooms";
 import * as turns from "../server/turns";
 
-const meetUrl = z.string().trim().regex(meet.MEET_URL, "Paste the link of a Google Meet call");
+const callUrl = z
+  .string()
+  .trim()
+  .refine((url) => callApp(url) !== undefined, "Paste the link of a Google Meet or Zoom call");
 
 /**
- * Starts the pair's lesson in a Google Meet call and sends the notes bot to it.
- * `acceptsNotice` is true when the person sent it from the room notice.
+ * Starts the pair's lesson in a Google Meet or Zoom call. `acceptsNotice` is
+ * true when the person started it from the room notice.
  */
-export async function sendBot(url: string, acceptsNotice = false) {
+export async function startCall(url: string, acceptsNotice = false) {
   const { env, db, user, request } = await signedIn();
-  return meet.sendBot(env, db, user, {
+  return meet.startCall(env, db, user, {
     origin: new URL(request.url).origin,
-    meetUrl: parse(meetUrl, url),
+    callUrl: parse(callUrl, url),
     acceptsNotice: parse(z.boolean(), acceptsNotice),
   });
 }
 
-export async function openMeetCall() {
+export async function openLinkedCall() {
   const { db, user } = await signedIn();
-  return meet.openMeetCall(db, user);
+  return meet.openLinkedCall(db, user);
 }
 
 /** `acceptsNotice` is true when the person entered from the room notice. */

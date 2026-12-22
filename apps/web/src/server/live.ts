@@ -1,7 +1,8 @@
-import { and, desc, eq, gte, lt } from "drizzle-orm";
+import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { BoardLine } from "@verbatim/contract";
 import { liveLesson, type Lesson } from "./access";
+import { callApp } from "./callLink";
 import type { Db } from "./db/client";
 import { lines } from "./db/schema";
 import { Refused, Unavailable } from "./errors";
@@ -9,7 +10,7 @@ import { isOpen, requirePass } from "./guests";
 import { parseQuery } from "./http";
 import { declaredSize } from "./storage";
 import { groupLines, hear, type Line } from "./transcribe";
-import type { User } from "./users";
+import { findUser, type User } from "./users";
 
 /** About a minute of Opus at 48 kbps. A browser sends a piece every few seconds. */
 const MAX_LIVE_BYTES = 1_000_000;
@@ -24,19 +25,38 @@ const ORDER_TRIES = 5;
 /**
  * Transcribes a piece of one person's microphone during the room and adds its
  * lines. The piece started agoMs before the request, which keeps the browser's
- * clock out of it. Live lines count from the lesson's start. The transcript of
- * the room's recording replaces them when the room ends, and moves their notes.
+ * clock out of it. Live lines count from the lesson's start. When the room
+ * ends, the transcript of its recording replaces them and moves their notes,
+ * except the lines said before the speaker's track begins. A Zoom lesson has no
+ * recording, so there they are the transcript.
  */
 export async function saveLivePiece(
   env: Env,
   db: Db,
   user: User,
   lessonId: string,
+  voice: Voice,
   piece: Piece,
 ): Promise<{ lines: number }> {
   const lesson = await liveLesson(db, user, lessonId);
-  requireOpen(lesson);
-  return hearPiece(env, db, lesson, { id: user.id, label: user.name }, piece);
+  return hearPiece(env, db, lesson, await voiceOf(db, user, lesson, voice), piece);
+}
+
+/**
+ * Whose voice a browser sends. In a room each person sends their own. In a
+ * Zoom lesson the tutor's browser sends both: its microphone, and the
+ * meeting's sound, which is the student.
+ */
+async function voiceOf(db: Db, user: User, lesson: Lesson, voice: Voice): Promise<Speaker> {
+  const inZoom = lesson.status === "recording" && !!lesson.meetUrl && callApp(lesson.meetUrl) === "zoom";
+  if (!inZoom) requireOpen(lesson);
+  if (inZoom && lesson.tutorId !== user.id) {
+    throw new Refused("The tutor's browser hears a Zoom lesson", 403);
+  }
+  if (voice === "own") return { id: user.id, label: user.name };
+  const student = inZoom ? await findUser(db, lesson.studentId) : undefined;
+  if (!student) throw new Refused("In the room, each person sends their own voice", 403);
+  return { id: student.id, label: student.name };
 }
 
 /** The same for a guest, whose pass names the lesson and the speaker. */
@@ -66,6 +86,12 @@ export async function readPiece(request: Request): Promise<Piece> {
   const { agoMs } = parseQuery(pieceQuery, request);
   return { file: new Uint8Array(await request.arrayBuffer()), agoMs };
 }
+
+const voiceQuery = z.object({ voice: z.enum(["own", "partner"]).default("own") });
+export type Voice = z.infer<typeof voiceQuery>["voice"];
+
+/** Whose voice the request says it carries. */
+export const readVoice = (request: Request): Voice => parseQuery(voiceQuery, request).voice;
 
 /** Who said a piece: a person of the lesson, or a name only the call knows. */
 export type Speaker = { id: string | null; label: string };
@@ -113,9 +139,10 @@ async function insertLine(db: Db, lesson: Lesson, speaker: Speaker, line: Line):
 }
 
 /**
- * The lines the board shows: those said in the focus turn, from its start to
- * its end, or the last few when no turn has started. Turns hold clock times,
- * and lines count from the lesson's start.
+ * The lines the board shows: those said in the focus turn, or the last few when
+ * no turn has started. A line is in the turn that holds its middle, since people
+ * start to talk just before the click that starts a turn. Turns hold clock
+ * times, and lines count from the lesson's start.
  */
 export async function boardLines(
   db: Db,
@@ -139,8 +166,9 @@ export async function boardLines(
     return recent.toReversed();
   }
   const from = focus.startedAt - lesson.startedAt;
-  const window = [eq(lines.lessonId, lesson.id), gte(lines.startMs, from)];
-  if (focus.endedAt !== null) window.push(lt(lines.startMs, focus.endedAt - lesson.startedAt));
+  const middle = sql<number>`(${lines.startMs} + ${lines.endMs}) / 2`;
+  const window = [eq(lines.lessonId, lesson.id), gte(middle, from)];
+  if (focus.endedAt !== null) window.push(lt(middle, focus.endedAt - lesson.startedAt));
   return db
     .select(columns)
     .from(lines)

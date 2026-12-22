@@ -2,8 +2,8 @@
 
 `apps/bot` is the service that sits in a Google Meet call for a lesson and sends
 what it hears to the Worker. The Worker side of the exchange is in
-[rooms](rooms.md#lessons-in-google-meet). The bot runs on a host of its own,
-since it drives a real Chrome for each call.
+[rooms](rooms.md#google-meet). The bot runs on a host of its own, since it
+drives a real Chrome for each call.
 
 ## How a call runs
 

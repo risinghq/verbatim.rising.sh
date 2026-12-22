@@ -32,7 +32,7 @@ export type Recorder = {
   discard: () => void;
 };
 
-function microphoneError(cause: unknown): string {
+export function microphoneError(cause: unknown): string {
   const name = cause instanceof DOMException ? cause.name : "";
   if (name === "NotAllowedError" || name === "SecurityError") {
     return "Microphone access was blocked. Allow it for this site in the address bar, then try again.";
@@ -42,7 +42,12 @@ function microphoneError(cause: unknown): string {
   return cause instanceof Error ? cause.message : "The microphone could not start.";
 }
 
-const releaseMicrophone = (stream: MediaStream) => {
+export const openMicrophone = () =>
+  navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+  });
+
+export const releaseStream = (stream: MediaStream) => {
   for (const track of stream.getTracks()) track.stop();
 };
 
@@ -78,7 +83,7 @@ export function createRecorder(maxMs: Accessor<number>): Recorder {
     });
     active.addEventListener("stop", () => {
       const durationMs = Math.round(performance.now() - startedAt);
-      releaseMicrophone(stream);
+      releaseStream(stream);
       recorder = null;
       if (disposed) return;
       setRecording(false);
@@ -109,11 +114,9 @@ export function createRecorder(maxMs: Accessor<number>): Recorder {
     setTake(null);
     setElapsedMs(0);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      });
+      const stream = await openMicrophone();
       // The page can close while the browser asks for permission.
-      if (disposed) releaseMicrophone(stream);
+      if (disposed) releaseStream(stream);
       else record(stream);
     } catch (cause) {
       setError(microphoneError(cause));

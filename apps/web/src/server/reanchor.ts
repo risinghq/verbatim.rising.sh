@@ -5,14 +5,15 @@ const overlap = (a: Span, b: Span) => Math.min(a.endMs, b.endMs) - Math.max(a.st
 const gap = (a: Span, b: Span) => Math.abs((a.startMs + a.endMs) / 2 - (b.startMs + b.endMs) / 2);
 
 /**
- * The new lines that share time with the old one, most shared first. With
- * none, the nearest one. Two transcripts split speech at different points, so
- * the old line rarely matches one new line exactly.
+ * The new lines that share time with the old one, most shared first and then
+ * nearest first. With none, the nearest one. Two transcripts split speech at
+ * different points, so the old line rarely matches one new line exactly. One
+ * that was kept does, even when someone else talked through all of it.
  */
 export function candidates(old: Span, next: Span[]): Span[] {
   const shared = next
     .filter((line) => overlap(old, line) > 0)
-    .toSorted((a, b) => overlap(old, b) - overlap(old, a));
+    .toSorted((a, b) => overlap(old, b) - overlap(old, a) || gap(old, a) - gap(old, b));
   if (shared.length > 0) return shared;
   const nearest = next.toSorted((a, b) => gap(old, a) - gap(old, b))[0];
   return nearest ? [nearest] : [];
