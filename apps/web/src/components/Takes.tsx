@@ -146,7 +146,6 @@ function TakeRow(props: { take: TakeView; canDelete: boolean; onRemoved: () => v
         <Show when={props.canDelete}>
           <Button
             variant="quiet"
-            class="push-end"
             aria-label="Delete the take"
             title="Delete the take"
             disabled={removing.busy()}

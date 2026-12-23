@@ -4,6 +4,8 @@ import type { LineView } from "../shared/lesson";
 import { formatClock } from "../lib/format";
 import { RECORDING_KEY, type Player } from "../lib/player";
 import { Button } from "../ui/Button";
+import { PlayButton } from "../ui/PlayButton";
+import { Seek } from "../ui/Seek";
 import styles from "./PlayerBar.module.css";
 
 const RATES = [0.75, 1, 1.25] as const;
@@ -75,24 +77,18 @@ export function PlayerBar(props: {
   return (
     <Show when={ready() || props.player.status() === "loading"}>
       <div class={[styles.bar, props.class]} data-player aria-label="Recording">
-        <Button
-          size="small"
+        <PlayButton
+          playing={listening()}
+          name="recording"
           disabled={!ready()}
           onClick={() => (listening() ? props.player.stop() : props.onPlay(props.player.position()))}
-        >
-          {listening() ? "Pause" : "Play"}
-        </Button>
-        <input
-          class={["grow", styles.position]}
-          type="range"
+        />
+        <Seek
+          positionMs={positionMs()}
+          lengthMs={lengthMs()}
+          name="recording"
           disabled={!ready()}
-          min={0}
-          max={Math.max(lengthMs(), 1)}
-          step={100}
-          value={Math.min(positionMs(), lengthMs())}
-          aria-label="Position in the recording"
-          onInput={(event) => {
-            const ms = Number(event.currentTarget.value);
+          onSeek={(ms) => {
             setPositionMs(ms);
             props.player.seek(ms);
           }}

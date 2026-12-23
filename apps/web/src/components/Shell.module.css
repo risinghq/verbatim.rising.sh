@@ -15,9 +15,10 @@
   padding: var(--space-2);
 }
 
-/* A page's title bar spans the panel and sticks at its top, so it reads these. */
+/* A page's title bar spans the panel and sticks at its top, so it reads these.
+   The side padding holds the content to one column, and the bar's title to its edge. */
 .page {
-  --page-pad: var(--space-6);
+  --page-pad: max(var(--space-6), (100vw - var(--sidebar-width) - var(--space-2) - var(--page-width)) / 2);
   --page-top: var(--notice-height);
   --page-radius: var(--radius-card);
 
@@ -30,6 +31,11 @@
   border: 1px solid var(--border);
   border-radius: var(--page-radius);
   background: var(--card);
+}
+
+/* A page with side by side panes asks for the whole panel in its title bar. */
+.page:where(:has(> header[data-wide])) {
+  --page-pad: var(--space-6);
 }
 
 /* The sidebar becomes a bar at the top. */

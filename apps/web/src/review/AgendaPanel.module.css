@@ -1,6 +1,0 @@
-/* Level with the Edit button, which is taller than a line on touch. */
-@media (pointer: coarse) {
-  .besideEdit {
-    padding-block: var(--space-3);
-  }
-}

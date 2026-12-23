@@ -14,10 +14,6 @@
   }
 }
 
-.when {
-  display: block;
-}
-
 .back {
   padding-top: var(--space-2);
 }

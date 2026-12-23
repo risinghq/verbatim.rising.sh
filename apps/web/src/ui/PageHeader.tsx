@@ -12,15 +12,16 @@ export function PageHeader(props: {
   detail?: string;
   /** On a narrow screen the bar scrolls away, for a page that keeps a bar of its own in reach. */
   scrolls?: boolean;
+  /** The page has panes side by side, so it takes the whole width. */
+  wide?: boolean;
   children?: JSX.Element;
 }) {
   return (
-    <header class={[styles.header, props.scrolls && styles.scrolls]}>
+    <header class={[styles.header, props.scrolls && styles.scrolls]} data-wide={props.wide ? "" : undefined}>
       <Show when={props.back}>
         {(back) => (
           <LinkButton
             variant="quiet"
-            size="small"
             href={back().href}
             aria-label={`Back to ${back().label}`}
             title={`Back to ${back().label}`}

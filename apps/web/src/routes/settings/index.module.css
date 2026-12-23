@@ -1,5 +1,26 @@
-.profile {
+.person {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+}
+
+.account {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.address {
+  overflow-wrap: anywhere;
+}
+
+/* The button stands level with the field, not with its label. */
+.name {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.save {
+  min-height: var(--field);
 }

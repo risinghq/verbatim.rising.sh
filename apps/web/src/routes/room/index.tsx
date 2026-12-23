@@ -8,10 +8,9 @@ import { createPoll, createRead, createTask } from "../../lib/data";
 import { LinkedRoom } from "../../room/LinkedRoom";
 import { roomTitle } from "../../room/title";
 import { type Entry, VideoRoom } from "../../room/VideoRoom";
-import { Button } from "../../ui/Button";
+import { Button, LinkButton } from "../../ui/Button";
 import { ErrorText } from "../../ui/ErrorText";
 import { PageHeader } from "../../ui/PageHeader";
-import { Panel } from "../../ui/Panel";
 import { Ready } from "../../ui/Ready";
 
 /**
@@ -83,25 +82,23 @@ function StartScreen(props: { onEntered: (entry: Entry) => void; checkCall: () =
       <PageHeader title={roomTitle(me().partner)}>
         <CopyRoomLink />
       </PageHeader>
-      <Panel as="section" class="stack">
-        <Show when={me().roomOpen}>
-          <p>Your lesson is open in the room.</p>
+      <p>
+        {me().roomOpen
+          ? "Your lesson is open in the room."
+          : "The room opens a video call with your board beside it, and records the lesson."}
+      </p>
+      <RecordingNotice action={me().roomOpen ? "Joining" : "Entering"} />
+      <div class="row wrap">
+        <Button variant="primary" disabled={entering.busy()} onClick={enter}>
+          {me().roomOpen ? "Join the lesson" : "Enter the room"}
+        </Button>
+        <Show when={!me().roomOpen}>
+          <LinkButton variant="quiet" href="/room/link">
+            Use Google Meet or Zoom
+          </LinkButton>
         </Show>
-        <RecordingNotice action={me().roomOpen ? "Joining" : "Entering"} />
-        <div class="row">
-          <Button variant="primary" disabled={entering.busy()} onClick={enter}>
-            {me().roomOpen ? "Join the lesson" : "Enter the room"}
-          </Button>
-        </div>
-        <ErrorText>{entering.error()}</ErrorText>
-      </Panel>
-      <Show when={!me().roomOpen}>
-        <p>
-          <a class="line-link" href="/room/link">
-            Use Google Meet or Zoom instead
-          </a>
-        </p>
-      </Show>
+      </div>
+      <ErrorText>{entering.error()}</ErrorText>
     </>
   );
 }

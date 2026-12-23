@@ -61,9 +61,7 @@ function StudyPage() {
             </span>
           </Show>
           <Show when={queue().due.length + queue().upcoming.total > 0}>
-            <LinkButton size="small" href="/review/deck">
-              All cards
-            </LinkButton>
+            <LinkButton href="/review/deck">All cards</LinkButton>
           </Show>
         </WhenLoaded>
       </PageHeader>

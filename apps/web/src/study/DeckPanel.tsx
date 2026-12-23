@@ -10,7 +10,7 @@ import { CardAnswer } from "../components/CardAnswer";
 import { Button, LinkButton } from "../ui/Button";
 import { Empty } from "../ui/Empty";
 import { ErrorText } from "../ui/ErrorText";
-import { List, ListItem } from "../ui/List";
+import { List, ListDetail, ListItem, ListSummary, ListTitle } from "../ui/List";
 import { MarkedLine } from "../ui/MarkedLine";
 import { PageHeader } from "../ui/PageHeader";
 import { Ready, WhenLoaded } from "../ui/Ready";
@@ -41,9 +41,7 @@ export function DeckPage(props: { title: string; back?: { href: string; label: s
       <PageHeader title={props.title} back={props.back}>
         <WhenLoaded>
           <Show when={deck().cards.length > 0}>
-            <LinkButton size="small" href="/review/anki">
-              Export to Anki
-            </LinkButton>
+            <LinkButton href="/review/anki">Export to Anki</LinkButton>
           </Show>
         </WhenLoaded>
       </PageHeader>
@@ -153,13 +151,15 @@ function DeckRow(props: { card: DeckCard; now: number; resetting: boolean; onRes
   return (
     <ListItem>
       <details>
-        <summary>
-          <MarkedLine text={props.card.line.text} start={note().charStart} end={note().charEnd} />{" "}
-          <span class={["muted small-print", styles.when]}>
+        <ListSummary>
+          <ListTitle>
+            <MarkedLine text={props.card.line.text} start={note().charStart} end={note().charEnd} />
+          </ListTitle>
+          <ListDetail>
             {type().label} ·{" "}
             {props.card.dueAt <= props.now ? "Due now" : `Due ${formatDueIn(props.card.dueAt, props.now)}`}
-          </span>
-        </summary>
+          </ListDetail>
+        </ListSummary>
         <div class={["stack-sm", styles.back]}>
           <CardAnswer type={note().type} answer={note()} />
           <div class="row wrap">

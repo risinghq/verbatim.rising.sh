@@ -4,8 +4,7 @@ import type { Review } from "../shared/review";
 import { count, formatClock } from "../lib/format";
 import { NoteRow } from "./NoteRow";
 import { Button } from "../ui/Button";
-import { List, ListItem } from "../ui/List";
-import styles from "./TurnsPanel.module.css";
+import { List, ListDetail, ListItem, ListSummary, ListTitle } from "../ui/List";
 
 type Answer = {
   turn: Review["turns"][number];
@@ -48,25 +47,25 @@ export function TurnsPanel(props: { review: Review; onJump: (lineId: string) => 
               <Show
                 when={answer().turn.lineIds[0]}
                 fallback={
-                  <p>
-                    {answer().question}
-                    <span class={["muted small-print tabular", styles.facts]}>
+                  <div>
+                    <ListTitle>{answer().question}</ListTitle>
+                    <ListDetail class="tabular">
                       {[...facts(answer()), "Nothing was heard"].join(" · ")}
-                    </span>
-                  </p>
+                    </ListDetail>
+                  </div>
                 }
               >
                 {(lineId) => (
                   <details>
-                    <summary>
-                      {answer().question}
-                      <span class={["muted small-print tabular", styles.facts]}>
+                    <ListSummary>
+                      <ListTitle>{answer().question}</ListTitle>
+                      <ListDetail class="tabular">
                         {[
                           ...facts(answer()),
                           ...(answer().notes.length > 0 ? [count(answer().notes.length, "note")] : []),
                         ].join(" · ")}
-                      </span>
-                    </summary>
+                      </ListDetail>
+                    </ListSummary>
                     <div class="stack-sm">
                       <div>
                         <Button size="small" onClick={() => props.onJump(lineId())}>

@@ -1,10 +1,10 @@
 import { createMemo, createSignal, Show } from "solid-js";
-import { Pause, Play } from "@lucide/solid";
 import { formatDuration } from "../lib/format";
 import { playAlone } from "../lib/solo";
-import { Button } from "./Button";
 import styles from "./Clip.module.css";
 import { ErrorText } from "./ErrorText";
+import { PlayButton } from "./PlayButton";
+import { Seek } from "./Seek";
 
 /** Shorter clips are quicker to play again than to scrub. */
 const SEEK_FROM_MS = 15_000;
@@ -66,24 +66,16 @@ export function Clip(props: {
           setPositionMs(0);
         }}
       />
-      <Button aria-label={`${playing() ? "Pause" : "Play"} the ${props.name}`} onClick={() => void toggle()}>
-        <Show when={playing()} fallback={<Play size={14} aria-hidden="true" />}>
-          <Pause size={14} aria-hidden="true" />
-        </Show>
+      <PlayButton playing={playing()} name={props.name} onClick={() => void toggle()}>
         {props.label}
         <span class="muted tabular">{formatDuration(started() ? positionMs() : props.durationMs)}</span>
-      </Button>
+      </PlayButton>
       <Show when={started() && props.durationMs >= SEEK_FROM_MS}>
-        <input
-          type="range"
-          class={styles.position}
-          min={0}
-          max={props.durationMs}
-          step={100}
-          value={Math.min(positionMs(), props.durationMs)}
-          aria-label={`Position in the ${props.name}`}
-          onInput={(event) => {
-            const ms = Number(event.currentTarget.value);
+        <Seek
+          positionMs={positionMs()}
+          lengthMs={props.durationMs}
+          name={props.name}
+          onSeek={(ms) => {
             setPositionMs(ms);
             if (audio) audio.currentTime = ms / 1000;
           }}

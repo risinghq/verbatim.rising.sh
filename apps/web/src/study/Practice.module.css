@@ -4,11 +4,6 @@
   width: auto;
 }
 
-.question {
-  gap: var(--space-2);
-}
-
-.prompt {
-  max-width: var(--reading-width);
-  font-weight: var(--weight-medium);
+.answer {
+  padding-top: var(--space-2);
 }

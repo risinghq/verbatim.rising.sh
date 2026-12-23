@@ -63,13 +63,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Level with the summary beside it, which grows on touch. */
-@media (pointer: coarse) {
-  .types {
-    min-height: var(--control);
-  }
-}
-
 /* The labels go under a term, so its sentence keeps the width of the row. */
 @media (max-width: 40rem) {
   .term {
@@ -79,5 +72,10 @@
 
   .places {
     flex-basis: 100%;
+  }
+
+  .types {
+    min-height: 0;
+    margin-block: var(--space-1) 0;
   }
 }
