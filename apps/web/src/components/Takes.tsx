@@ -1,18 +1,22 @@
 import { For, Show } from "solid-js";
+import { Mic, Trash2 } from "@lucide/solid";
 import type { TakeView } from "../shared/takes";
+import { removeTake } from "../data/study";
 import { createTask } from "../lib/data";
-import { formatDuration } from "../lib/format";
+import { count, formatDuration } from "../lib/format";
 import { scoreTone } from "../lib/labels";
 import { createRecorder, MAX_TAKE_MS } from "../lib/recorder";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
+import { Clip } from "../ui/Clip";
 import { ErrorText } from "../ui/ErrorText";
-import { ListMain, ListRow } from "../ui/List";
 import styles from "./Takes.module.css";
 
 /** Record, listen back, then keep or discard. */
 export function TakeRecorder(props: {
   label: string;
+  /** What is recorded, for a screen reader, on a page with several recorders. */
+  subject?: string;
   maxMs?: number;
   save: (blob: Blob, durationMs: number) => Promise<unknown>;
   onSaved: () => void;
@@ -36,16 +40,29 @@ export function TakeRecorder(props: {
             <div class="row">
               <Button
                 variant={recorder.recording() ? "recording" : undefined}
+                aria-label={
+                  props.subject && !recorder.recording() ? `${props.label}: ${props.subject}` : undefined
+                }
                 onClick={() => recorder.toggle()}
               >
-                {recorder.recording() ? `Stop · ${formatDuration(recorder.elapsedMs())}` : props.label}
+                <Show
+                  when={recorder.recording()}
+                  fallback={
+                    <>
+                      <Mic size={14} aria-hidden="true" />
+                      {props.label}
+                    </>
+                  }
+                >
+                  <span class="tabular">Stop · {formatDuration(recorder.elapsedMs())}</span>
+                </Show>
               </Button>
             </div>
           }
         >
           {(take) => (
             <div class="row wrap">
-              <audio class={styles.audio} src={take().url} controls />
+              <Clip src={take().url} durationMs={take().durationMs} name="new take" />
               <Button
                 variant="primary"
                 disabled={saving.busy()}
@@ -65,64 +82,103 @@ export function TakeRecorder(props: {
   );
 }
 
-/** A saved take with its score. */
-export function TakeRow(props: {
-  take: TakeView;
-  canDelete: boolean;
-  remove: () => Promise<unknown>;
-  onRemoved: () => void;
-}) {
+type TakesProps = { takes: TakeView[]; viewerId: string; reload: () => void };
+
+/** The newest take, with the ones before it folded away. */
+export function Takes(props: TakesProps) {
+  const before = () => props.takes.slice(0, -1).toReversed();
+  return (
+    <>
+      <TakeList {...props} takes={props.takes.slice(-1)} />
+      <Show when={before().length > 0}>
+        <details>
+          <summary class="muted">{count(before().length, "earlier take")}</summary>
+          <TakeList {...props} takes={before()} />
+        </details>
+      </Show>
+    </>
+  );
+}
+
+function TakeList(props: TakesProps) {
+  return (
+    <Show when={props.takes.length > 0}>
+      <ul class={styles.takes}>
+        <For each={props.takes} keyed={(take) => take.id}>
+          {(take) => (
+            <TakeRow
+              take={take()}
+              canDelete={take().recordedBy === props.viewerId}
+              onRemoved={() => props.reload()}
+            />
+          )}
+        </For>
+      </ul>
+    </Show>
+  );
+}
+
+/** A saved take with its score, and the words to say again under it. */
+function TakeRow(props: { take: TakeView; canDelete: boolean; onRemoved: () => void }) {
   const removing = createTask();
   const complete = () => (props.take.score?.status === "complete" ? props.take.score : null);
+  const remove = () => {
+    if (window.confirm("Delete this take?"))
+      void removing.run(
+        () => removeTake(props.take.id),
+        () => props.onRemoved(),
+      );
+  };
 
   return (
-    <ListRow align="start" class={styles.row}>
-      <ListMain class={styles.main}>
-        <audio class={styles.audio} src={props.take.url} controls preload="none" />
-        <Show when={props.take.score?.status === "scoring"}>
-          <span class="muted">Scoring the take…</span>
-        </Show>
-        <Show when={props.take.score?.status === "failed"}>
-          <ErrorText>{props.take.score?.error ?? "Scoring failed."}</ErrorText>
-        </Show>
-        <Show when={complete()?.transcript}>
-          {(transcript) => <span class="muted">Heard: {transcript()}</span>}
-        </Show>
-        <Show when={complete()?.words.length}>
-          <span class={styles.misses}>
-            <For each={complete()?.words}>
-              {(word) => (
-                <span class={styles.miss}>
-                  {word.expected} → {word.heard || "nothing"}
-                </span>
-              )}
-            </For>
-          </span>
-        </Show>
-        <ErrorText>{removing.error()}</ErrorText>
-      </ListMain>
-      <span class="row">
+    <li class={styles.take}>
+      <div class="row wrap">
+        <Clip src={props.take.url} durationMs={props.take.durationMs} name="take" />
         {/* A score of 0 still shows. */}
         <Show when={typeof complete()?.score === "number"}>
-          <Badge tone={scoreTone(complete()?.score ?? 0)}>{Math.round(complete()?.score ?? 0)}</Badge>
+          <Badge tone={scoreTone(complete()?.score ?? 0)} title="Pronunciation score, out of 100">
+            {Math.round(complete()?.score ?? 0)}
+          </Badge>
         </Show>
-        <span class="muted">{formatDuration(props.take.durationMs)}</span>
+        <Show when={props.take.score?.status === "scoring"}>
+          <span class="muted">Scoring…</span>
+        </Show>
         <Show when={props.canDelete}>
           <Button
-            variant="quiet-danger"
+            variant="quiet"
+            class="push-end"
+            aria-label="Delete the take"
+            title="Delete the take"
             disabled={removing.busy()}
-            onClick={() =>
-              void removing.run(
-                () => props.remove(),
-                () => props.onRemoved(),
-              )
-            }
+            onClick={remove}
           >
-            Delete
+            <Trash2 size={16} aria-hidden="true" />
           </Button>
         </Show>
-      </span>
-    </ListRow>
+      </div>
+      <Show when={props.take.score?.status === "failed"}>
+        <ErrorText>{props.take.score?.error ?? "Scoring failed."}</ErrorText>
+      </Show>
+      <Show
+        when={complete()?.words.length}
+        fallback={
+          <Show when={complete()?.transcript}>
+            {(transcript) => <span class="muted">Heard: {transcript()}</span>}
+          </Show>
+        }
+      >
+        <span class={styles.misses}>
+          <For each={complete()?.words}>
+            {(word) => (
+              <span class={styles.miss}>
+                {word.expected} → {word.heard || "nothing"}
+              </span>
+            )}
+          </For>
+        </span>
+      </Show>
+      <ErrorText>{removing.error()}</ErrorText>
+    </li>
   );
 }
 

@@ -1,5 +1,6 @@
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, Show, untrack } from "solid-js";
 import type { LineView } from "../shared/lesson";
+import type { Review } from "../shared/review";
 import {
   ANNOTATION_TYPES,
   type AnnotationType,
@@ -9,9 +10,9 @@ import {
 } from "../shared/notes";
 import { editNote, removeNote } from "../data/study";
 import { createTask } from "../lib/data";
-import { NOTE_TYPES } from "../lib/labels";
+import { NOTE_TYPES, studentAuthor } from "../lib/labels";
 import { CorrectionField, noteRange, notedText, proposedWording, WordDiff } from "../marks/Correction";
-import { ModelPlayer, ModelTakeActions } from "../marks/ModelTake";
+import { ModelPlayer, ModelRecorder } from "../marks/ModelTake";
 import { SyllableMarks, SyllablesField } from "../marks/Syllables";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
@@ -22,6 +23,7 @@ import { Quote } from "./Quote";
 /** One note, which its author can edit in place. */
 export function NoteRow(props: {
   note: AnnotationView;
+  lesson: Review["lesson"];
   line: LineView | undefined;
   onJump: (lineId: string) => void;
   reload: () => void;
@@ -39,9 +41,18 @@ export function NoteRow(props: {
         <Badge tone={label().tone} title={label().hint}>
           {label().label}
         </Badge>
-        <span class="muted">
-          {props.note.source === "auto" ? "Confirmed suggestion" : (props.note.authorName ?? "")}
-        </span>
+        <span class="muted">{studentAuthor(props.note.authorName, props.lesson)}</span>
+        <Show when={props.note.isOwn && !editing()}>
+          <Button
+            variant="quiet"
+            size="small"
+            class="push-end"
+            aria-label={`Edit the ${label().label.toLowerCase()} note`}
+            onClick={() => setEditing(true)}
+          >
+            Edit
+          </Button>
+        </Show>
       </div>
       <Show when={props.line}>
         {(line) => (
@@ -60,7 +71,6 @@ export function NoteRow(props: {
             <Show when={props.note.syllables}>
               {(syllables) => (
                 <p>
-                  <span class="muted">Syllables: </span>
                   <SyllableMarks value={syllables()} tone={label().tone} />
                 </p>
               )}
@@ -68,7 +78,6 @@ export function NoteRow(props: {
             <Show when={props.note.correction}>
               {(correction) => (
                 <p>
-                  <span class="muted">Better: </span>
                   <Show when={props.line} fallback={correction()}>
                     {(line) => <WordDiff from={notedText(line(), noteRange(props.note))} to={correction()} />}
                   </Show>
@@ -79,21 +88,16 @@ export function NoteRow(props: {
               <p>{props.note.note}</p>
             </Show>
             <ModelPlayer note={props.note} />
-            <Show when={props.note.isOwn}>
-              <ModelTakeActions
-                note={props.note}
-                reload={props.reload}
-                edit={
-                  <Button variant="quiet" size="small" onClick={() => setEditing(true)}>
-                    Edit
-                  </Button>
-                }
-              />
-            </Show>
           </>
         }
       >
-        <NoteForm note={props.note} line={props.line} onSaved={saved} onCancel={() => setEditing(false)} />
+        <NoteForm
+          note={props.note}
+          line={props.line}
+          reload={props.reload}
+          onSaved={saved}
+          onCancel={() => setEditing(false)}
+        />
       </Show>
     </ListItem>
   );
@@ -102,15 +106,18 @@ export function NoteRow(props: {
 function NoteForm(props: {
   note: AnnotationView;
   line: LineView | undefined;
+  reload: () => void;
   onSaved: () => void;
   onCancel: () => void;
 }) {
   const noted = () => (props.line ? notedText(props.line, noteRange(props.note)) : "");
-  const [type, setType] = createSignal<AnnotationType>(() => props.note.type);
-  const [text, setText] = createSignal(() => props.note.note);
-  const [wording, setWording] = createSignal(() => props.note.correction ?? noted());
-  const [syllables, setSyllables] = createSignal(() =>
-    props.note.syllables ? formatSyllables(parseSyllables(props.note.syllables), "-") : "",
+  // Taken once, so a reload while the form is open keeps what was typed.
+  const saved = untrack(() => props.note);
+  const [type, setType] = createSignal<AnnotationType>(saved.type);
+  const [text, setText] = createSignal(saved.note);
+  const [wording, setWording] = createSignal(untrack(() => saved.correction ?? noted()));
+  const [syllables, setSyllables] = createSignal(
+    saved.syllables ? formatSyllables(parseSyllables(saved.syllables), "-") : "",
   );
   const saving = createTask();
   const removing = createTask();
@@ -146,6 +153,7 @@ function NoteForm(props: {
         <Show when={props.line}>
           <CorrectionField noted={noted()} value={wording()} onInput={setWording} />
         </Show>
+        <ModelRecorder note={props.note} reload={props.reload} />
         <div class="row">
           <Button variant="primary" disabled={busy()} onClick={() => void save()}>
             Save

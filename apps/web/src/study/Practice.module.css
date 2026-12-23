@@ -4,11 +4,6 @@
   width: auto;
 }
 
-.question audio {
-  max-width: 100%;
-  height: var(--field);
-}
-
 .question {
   gap: var(--space-2);
 }

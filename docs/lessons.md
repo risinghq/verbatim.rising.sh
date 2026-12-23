@@ -29,7 +29,8 @@ lesson's header.
 - **Title.** Either person renames a lesson, planned or past, with
   `renameLesson`. A title is at most 120 characters. A blank title clears it,
   and the lesson shows its date instead.
-- **Agenda.** Either person adds items, before the lesson or after it
+- **Agenda.** Either person adds items with **Add to the plan**, before the
+  lesson or after it. An empty plan shows the form at once
   ([`agenda.ts`](../apps/web/src/server/lesson/agenda.ts),
   [`AgendaPanel.tsx`](../apps/web/src/review/AgendaPanel.tsx)). An item is a
   **topic** of at most 300 characters, or a **reading**: a title and the passage
@@ -159,11 +160,11 @@ A note has one of six types, each with its own highlight colour:
   target. Changing the note to another type clears them. The notes panel, the
   deck, the card back and the Anki export show the stressed syllable in the note
   type's colour ([`Syllables.tsx`](../apps/web/src/marks/Syllables.tsx)).
-- **Model recording.** Under a note, its author can click **Record how to say
-  it** and record the words as they should sound, up to 30 seconds. After a
-  preview, **Keep recording** saves it, **Record again** replaces it and
-  **Remove recording** deletes it. The other person sees a player only
-  ([`ModelTake.tsx`](../apps/web/src/marks/ModelTake.tsx)).
+- **Model recording.** In a note's edit form, its author can click **Record how
+  to say it** and record the words as they should sound, up to 30 seconds. After
+  a preview, **Keep recording** saves it at once, **Record again** replaces it
+  and **Remove recording** deletes it. Both people play it from the note with
+  **How to say it** ([`ModelTake.tsx`](../apps/web/src/marks/ModelTake.tsx)).
   `PUT /api/annotations/:id/model?durationMs=` takes the audio as the body, at
   most 3 MB, and `GET` on the same path plays it. `removeModelTake` deletes it.
 - Both people see both people's notes. Only a note's author can edit or delete
@@ -172,8 +173,7 @@ A note has one of six types, each with its own highlight colour:
 - Every note creates one review card for the student. See
   [study-loop.md](study-loop.md).
 - A note's `source` is `tutor` for typed notes and `auto` for a suggestion the
-  tutor confirmed. A confirmed note reads "Confirmed suggestion" where a typed
-  note names its author.
+  tutor confirmed. A note names its author only when that is the student.
 
 ## Ink
 
@@ -244,7 +244,8 @@ from one of two sources:
   when they fail to load. The lines are Whisper's transcript of each person's
   track ([rooms.md](rooms.md#how-it-works)).
 
-Each sentence of the passage shows:
+The passage reads as text. **What the marks mean** opens the legend. Each
+sentence shows its marks, and choosing a sentence shows its actions:
 
 - its words marked **misheard** (the source holds another word, shown on hover),
   **missed** (the source holds nothing for it), or, from the recording only,

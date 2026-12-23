@@ -2,7 +2,7 @@ import { createSignal, For, Match, refresh, Show, Switch } from "solid-js";
 import { takesRetry } from "../../shared/notes";
 import { applyReview, formatInterval, type Grade } from "../../shared/scheduling";
 import type { DueCard, ReviewQueue } from "../../shared/study";
-import { grade, queue as loadQueue, removeTake } from "../../data/study";
+import { grade, queue as loadQueue } from "../../data/study";
 import { useAccount } from "../../lib/account";
 import { saveCardTake } from "../../lib/api";
 import { createPoll, createRead, createTask } from "../../lib/data";
@@ -11,12 +11,11 @@ import { createKeys } from "../../lib/keys";
 import { CARD_PROMPTS, GRADES, NOTE_TYPES } from "../../lib/labels";
 import { createPlayer } from "../../lib/player";
 import { ModelPlayer } from "../../marks/ModelTake";
-import { isScoring, TakeRecorder, TakeRow } from "../../components/Takes";
+import { isScoring, TakeRecorder, Takes } from "../../components/Takes";
 import { DeckPage } from "../../study/DeckPanel";
 import { Badge } from "../../ui/Badge";
 import { Button, LinkButton } from "../../ui/Button";
 import { ErrorText } from "../../ui/ErrorText";
-import { List } from "../../ui/List";
 import { MarkedLine } from "../../ui/MarkedLine";
 import { PageHeader } from "../../ui/PageHeader";
 import { Panel } from "../../ui/Panel";
@@ -118,6 +117,7 @@ function Study(props: { queue: ReviewQueue; done: number; reload: () => void; on
 }
 
 function CardView(props: { card: DueCard; reload: () => void; onGraded: () => void }) {
+  const { me } = useAccount();
   const now = Date.now();
   const player = createPlayer(() => props.card.lesson.audio);
   const grading = createTask();
@@ -160,20 +160,14 @@ function CardView(props: { card: DueCard; reload: () => void; onGraded: () => vo
         <Badge tone={type().tone} title={type().hint}>
           {type().label}
         </Badge>
-        <span class="muted">
-          <a class="line-link" href={`/lessons/${props.card.lesson.id}`}>
-            From {props.card.lesson.title || formatDate(props.card.lesson.startedAt)}
-          </a>
-        </span>
+        <Show when={!revealed()}>
+          <span class="muted">{CARD_PROMPTS[note().type]}</span>
+        </Show>
       </header>
 
       <blockquote class={styles.line}>
         <MarkedLine text={props.card.line.text} start={note().charStart} end={note().charEnd} />
       </blockquote>
-
-      <Show when={!revealed()}>
-        <p class="muted small-print">{CARD_PROMPTS[note().type]}</p>
-      </Show>
 
       <div class="row wrap">
         <Show when={player.status() !== "absent"}>
@@ -189,12 +183,16 @@ function CardView(props: { card: DueCard; reload: () => void; onGraded: () => vo
             <span class="muted">This line falls outside the recording.</span>
           </Match>
         </Switch>
+        <Show when={takesRetry(note())}>
+          <TakeRecorder
+            label="Record"
+            save={(blob, durationMs) => saveCardTake(props.card.id, blob, durationMs)}
+            onSaved={() => props.reload()}
+          />
+        </Show>
         <ErrorText>{player.error()}</ErrorText>
       </div>
-
-      <Show when={takesRetry(note()) || props.card.takes.length > 0}>
-        <CardTakes card={props.card} canRecord={takesRetry(note())} reload={props.reload} />
-      </Show>
+      <Takes takes={props.card.takes} viewerId={me().id} reload={props.reload} />
 
       <Show
         when={revealed()}
@@ -211,7 +209,12 @@ function CardView(props: { card: DueCard; reload: () => void; onGraded: () => vo
           <Show when={!note().correction && !note().note}>
             <p class="muted">Compare your attempt with the original recording.</p>
           </Show>
-          <ModelPlayer note={note()} intro="Hear it said" />
+          <ModelPlayer note={note()} />
+          <p class="muted small-print">
+            <a class="line-link" href={`/lessons/${props.card.lesson.id}`}>
+              From {props.card.lesson.title || formatDate(props.card.lesson.startedAt)}
+            </a>
+          </p>
           <div class="stack-sm">
             <p class="muted">How well can you say it now?</p>
             <Grades
@@ -225,34 +228,5 @@ function CardView(props: { card: DueCard; reload: () => void; onGraded: () => vo
         </div>
       </Show>
     </Panel>
-  );
-}
-
-function CardTakes(props: { card: DueCard; canRecord: boolean; reload: () => void }) {
-  const { me } = useAccount();
-  return (
-    <section class="stack-sm" aria-label="Say it again">
-      <Show when={props.canRecord}>
-        <TakeRecorder
-          label="Record a take"
-          save={(blob, durationMs) => saveCardTake(props.card.id, blob, durationMs)}
-          onSaved={() => props.reload()}
-        />
-      </Show>
-      <Show when={props.card.takes.length > 0}>
-        <List>
-          <For each={props.card.takes} keyed={(take) => take.id}>
-            {(take) => (
-              <TakeRow
-                take={take()}
-                canDelete={take().recordedBy === me().id}
-                remove={() => removeTake(take().id)}
-                onRemoved={() => props.reload()}
-              />
-            )}
-          </For>
-        </List>
-      </Show>
-    </section>
   );
 }

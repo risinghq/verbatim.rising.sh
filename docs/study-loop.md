@@ -13,23 +13,23 @@ queue. `/trends` aggregates the pair's lessons. The server functions behind
 
 ## Reviewing a card
 
-A card shows the note's type, the lesson it came from, and the flagged line with
-the marked word range if the note had one
+A card shows the note's type, what to do with it, and the flagged line with the
+marked word range if the note had one
 ([`routes/review/index.tsx`](../apps/web/src/routes/review/index.tsx)).
 
 1. **Play original** plays the clip from that card's lesson recording, with the
    same 250 ms padding as the transcript. `space` plays it again.
 2. On a **pronunciation** or **filler** card, or any card whose note has a
-   correction, the **Say it again** section offers **Record a take**. The first
-   take opens the browser's microphone prompt. While recording, the button reads
-   `Stop · m:ss`. After it stops, listen to the preview, then **Keep take** or
-   **Discard**. Other cards show no recorder.
-3. Kept takes are listed under the recorder. Both people can play a take. Only
-   the person who recorded it can delete it.
-4. The correction, tutor note and model recording stay hidden until you click
-   **Show answer** or press `Enter` (or `f`). When the note's author recorded
-   how to say it ([lessons.md](lessons.md)), a player under it reads "Hear it
-   said by …".
+   correction, **Record** sits beside it. The first take opens the browser's
+   microphone prompt. While recording, the button reads `Stop · m:ss`. After it
+   stops, listen to the preview, then **Keep take** or **Discard**. Other cards
+   show no recorder.
+3. The newest take shows under the buttons, with the earlier ones folded. Both
+   people can play a take. Only the person who recorded it can delete it.
+4. The correction, tutor note, model recording and the link to the lesson stay
+   hidden until you click **Show answer** or press `Enter` (or `f`). When the
+   note's author recorded how to say it ([lessons.md](lessons.md)), **How to say
+   it** plays it.
 5. Under "How well can you say it now?", grade the card with **Again**,
    **Hard**, **Good** or **Easy**, or the keys `1` to `4`. Each button previews
    the next SM-2 interval (such as `1d`, `6d`, `16d`). The card leaves today's
@@ -57,11 +57,12 @@ key is held, and for `space` or `Enter` on a focused button
 ## Deck browser
 
 The deck ([`DeckPanel.tsx`](../apps/web/src/study/DeckPanel.tsx)) lists every
-card in the student's queue, due and upcoming. Cards can be searched and
-filtered by note type or by schedule. Each schedule option carries its count,
-and **Known well** means an interval of 21 days or more. Clicking **Reset**
-(`resetCard`) returns a reviewed card to its initial SM-2 state so it is due
-immediately.
+card in the student's queue, due and upcoming. A row is the line, the note's
+type and when it is due, and opens to the answer. A deck of more than 10 cards
+can be searched and filtered by note type or by schedule. Each schedule option
+carries its count, and **Known well** means an interval of 21 days or more.
+**Start this card over** (`resetCard`) returns a reviewed card to its initial
+SM-2 state so it is due immediately.
 
 ## Anki export
 

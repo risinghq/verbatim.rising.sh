@@ -14,7 +14,10 @@
   }
 }
 
-.line {
-  font-size: var(--text-base);
-  line-height: var(--leading);
+.when {
+  display: block;
+}
+
+.back {
+  padding-top: var(--space-2);
 }

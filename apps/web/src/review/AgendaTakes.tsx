@@ -1,12 +1,9 @@
 import { createMemo, For, Show } from "solid-js";
 import { readingParts, type AgendaItemView } from "../shared/agenda";
 import type { Review } from "../shared/review";
-import { MAX_PRACTICE_MS, type TakeView } from "../shared/takes";
-import { removeTake } from "../data/study";
+import { MAX_PRACTICE_MS } from "../shared/takes";
 import { saveAgendaTake } from "../lib/api";
-import { count } from "../lib/format";
-import { TakeRecorder, TakeRow } from "../components/Takes";
-import { List } from "../ui/List";
+import { TakeRecorder, Takes } from "../components/Takes";
 import styles from "./AgendaTakes.module.css";
 
 type PracticeProps = { item: AgendaItemView; lesson: Review["lesson"]; reload: () => void };
@@ -27,20 +24,20 @@ export function ReadingPractice(props: PracticeProps) {
     );
   });
   return (
-    <div class="stack-sm">
+    <div class="stack">
       <For each={parts()} keyed={false}>
         {(part, index) => (
           <section class="stack-sm">
             <p class={styles.part}>{part()}</p>
             <Show when={canPractise(props.lesson)}>
               <TakeRecorder
-                label={parts().length === 1 ? "Record yourself reading it" : "Record this part"}
+                label={parts().length === 1 ? "Read it aloud" : "Read this part aloud"}
                 maxMs={MAX_PRACTICE_MS}
                 save={(blob, durationMs) => saveAgendaTake(props.item.id, blob, durationMs, index)}
                 onSaved={props.reload}
               />
             </Show>
-            <PracticeTakes
+            <Takes
               takes={props.item.takes.filter((take) => take.expectedText === part())}
               viewerId={props.lesson.viewerId}
               reload={props.reload}
@@ -49,10 +46,10 @@ export function ReadingPractice(props: PracticeProps) {
         )}
       </For>
       <Show when={earlier().length > 0}>
-        <section class="stack-sm">
-          <h3 class="muted">Takes on an earlier version</h3>
-          <PracticeTakes takes={earlier()} viewerId={props.lesson.viewerId} reload={props.reload} />
-        </section>
+        <details>
+          <summary class="muted">Takes on an earlier version</summary>
+          <Takes takes={earlier()} viewerId={props.lesson.viewerId} reload={props.reload} />
+        </details>
       </Show>
     </div>
   );
@@ -61,53 +58,17 @@ export function ReadingPractice(props: PracticeProps) {
 /** A topic take is free speech, so it is kept for listening and never scored. */
 export function TopicPractice(props: PracticeProps) {
   return (
-    <div class="stack-sm">
+    <>
       <Show when={canPractise(props.lesson)}>
         <TakeRecorder
-          label="Record yourself talking about it"
+          label="Record"
+          subject={props.item.text}
           maxMs={MAX_PRACTICE_MS}
           save={(blob, durationMs) => saveAgendaTake(props.item.id, blob, durationMs)}
           onSaved={props.reload}
         />
       </Show>
-      <PracticeTakes takes={props.item.takes} viewerId={props.lesson.viewerId} reload={props.reload} />
-    </div>
-  );
-}
-
-type TakesProps = { takes: TakeView[]; viewerId: string; reload: () => void };
-
-/** The newest take, with the ones before it folded away. */
-function PracticeTakes(props: TakesProps) {
-  const before = () => props.takes.slice(0, -1).toReversed();
-  return (
-    <>
-      <TakeList {...props} takes={props.takes.slice(-1)} />
-      <Show when={before().length > 0}>
-        <details>
-          <summary class="muted">{count(before().length, "take")} before it</summary>
-          <TakeList {...props} takes={before()} />
-        </details>
-      </Show>
+      <Takes takes={props.item.takes} viewerId={props.lesson.viewerId} reload={props.reload} />
     </>
-  );
-}
-
-function TakeList(props: TakesProps) {
-  return (
-    <Show when={props.takes.length > 0}>
-      <List>
-        <For each={props.takes} keyed={(take) => take.id}>
-          {(take) => (
-            <TakeRow
-              take={take()}
-              canDelete={take().recordedBy === props.viewerId}
-              remove={() => removeTake(take().id)}
-              onRemoved={props.reload}
-            />
-          )}
-        </For>
-      </List>
-    </Show>
   );
 }
