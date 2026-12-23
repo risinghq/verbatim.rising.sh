@@ -434,9 +434,8 @@ describe("practice takes", () => {
     const [reading, topic] = await agenda();
     expect(reading!.takes[0]!.score).toEqual({
       status: "complete",
-      score: 0.7,
-      transcript: "lima is its capital",
-      words: [{ word: "capital", expected: "kæpɪtəl", heard: "kapital", confidence: 0.8 }],
+      score: 70,
+      misses: [{ word: "capital", expected: "æ", heard: "ɑː", confidence: 0.99 }],
       error: null,
     });
     expect(topic!.takes).toEqual([
