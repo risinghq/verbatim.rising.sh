@@ -17,10 +17,12 @@ database, R2 bucket and queue, whose ids live in
 [`resources.ts`](../apps/web/resources.ts). Run every `cf` command on this page
 from `apps/web`.
 
-A page left open across a deploy can call a server function the new Worker no
-longer has. The refusal carries the `X-Server-Function-Unknown` header, and the
-page then asks the person to reload ([`api.ts`](../apps/web/src/lib/api.ts)). It
-does not reload by itself, because that would stop a recording.
+A page left open across a deploy keeps working: a server function's id comes
+from its name and its file's path. Renaming one or moving its file retires the
+id, so merge such a change when no lesson is open. The refusal carries the
+`X-Server-Function-Unknown` header, and the page then asks the person to reload
+([`api.ts`](../apps/web/src/lib/api.ts)). It does not reload by itself, because
+that would stop a recording.
 
 ## A new Cloudflare account
 

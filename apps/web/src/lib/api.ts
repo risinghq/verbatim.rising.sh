@@ -114,8 +114,11 @@ export function errorMessage(cause: unknown): string {
   if (typeof cause === "object" && cause !== null && "unknownFunction" in cause) {
     return "Verbatim was updated. Reload the page and try again.";
   }
-  // A page whose code did not arrive.
-  if (cause instanceof TypeError && /module|import/i.test(cause.message)) return NO_CONNECTION;
+  // A page whose code did not arrive: no connection, or a deploy since the tab opened
+  // removed the file. The browser may keep the failure, so only a reload tries again.
+  if (cause instanceof TypeError && /module|import/i.test(cause.message)) {
+    return "This page did not load. Check your connection and reload.";
+  }
   if (CODE_ERRORS.some((kind) => cause instanceof kind)) return UNEXPECTED;
   if (
     typeof cause === "object" &&
