@@ -117,8 +117,17 @@
     grid-template-columns: auto minmax(0, 1fr);
   }
 
+  /* The time is tall for touch, so it spans the text and the tools under it. */
+  .time {
+    grid-row: 1 / span 2;
+  }
+
   .tools {
     grid-column: 2;
+  }
+
+  .compose {
+    margin-inline-start: calc(-1 * var(--space-2));
   }
 
   .tools:empty,

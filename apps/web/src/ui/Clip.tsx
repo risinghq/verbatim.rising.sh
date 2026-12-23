@@ -20,6 +20,8 @@ export function Clip(props: {
   name: string;
   /** Words beside the length, when the place does not say what the clip is. */
   label?: string;
+  /** No box of its own, where it already sits in one. */
+  quiet?: boolean;
 }) {
   let audio: HTMLAudioElement | undefined;
   const [playing, setPlaying] = createSignal(false);
@@ -66,7 +68,7 @@ export function Clip(props: {
           setPositionMs(0);
         }}
       />
-      <PlayButton playing={playing()} name={props.name} onClick={() => void toggle()}>
+      <PlayButton quiet={props.quiet} playing={playing()} name={props.name} onClick={() => void toggle()}>
         {props.label}
         <span class="muted tabular">{formatDuration(started() ? positionMs() : props.durationMs)}</span>
       </PlayButton>

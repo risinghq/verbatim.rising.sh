@@ -17,6 +17,13 @@
     }
   }
 
+  /* On touch it is as tall as a button, so its words are as large too. */
+  @media (pointer: coarse) {
+    .chip {
+      font-size: var(--text-base);
+    }
+  }
+
   .chip:disabled {
     opacity: 0.5;
   }

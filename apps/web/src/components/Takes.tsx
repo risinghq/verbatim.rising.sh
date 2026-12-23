@@ -132,12 +132,12 @@ function TakeRow(props: { take: TakeView; canDelete: boolean; onRemoved: () => v
 
   return (
     <li class={styles.take}>
-      <div class="row wrap">
-        <Clip src={props.take.url} durationMs={props.take.durationMs} name="take" />
+      <div class="row">
+        <Clip quiet src={props.take.url} durationMs={props.take.durationMs} name="take" />
         {/* A score of 0 still shows. */}
         <Show when={typeof complete()?.score === "number"}>
-          <Badge tone={scoreTone(complete()?.score ?? 0)} title="Pronunciation score, out of 100">
-            {Math.round(complete()?.score ?? 0)}
+          <Badge tone={scoreTone(complete()?.score ?? 0)} title="Pronunciation score">
+            {Math.round(complete()?.score ?? 0)} / 100
           </Badge>
         </Show>
         <Show when={props.take.score?.status === "scoring"}>
@@ -146,6 +146,7 @@ function TakeRow(props: { take: TakeView; canDelete: boolean; onRemoved: () => v
         <Show when={props.canDelete}>
           <Button
             variant="quiet"
+            class="push-end"
             aria-label="Delete the take"
             title="Delete the take"
             disabled={removing.busy()}

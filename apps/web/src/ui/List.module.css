@@ -98,4 +98,9 @@
       margin-block: calc(-1 * var(--space-3));
     }
   }
+
+  /* Open, it stands clear of what it uncovers. */
+  details[open] > .summary {
+    margin-block-end: var(--space-1);
+  }
 }

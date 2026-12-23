@@ -64,7 +64,7 @@
     isolation: isolate;
     min-height: 100dvh;
     padding-top: var(--notice-height);
-    font-size: var(--text-sm);
+    font-size: var(--text-base);
     line-height: var(--leading);
     color: var(--text);
     background: var(--board);
@@ -84,7 +84,7 @@
   }
 
   h3 {
-    font-size: var(--text-sm);
+    font-size: var(--text-base);
     font-weight: var(--weight-strong);
   }
 
@@ -125,7 +125,7 @@
     padding: 0 var(--space-1);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    font-size: var(--text-2xs);
+    font-size: var(--text-xs);
     line-height: 1.5;
     text-align: center;
     color: var(--text-muted);

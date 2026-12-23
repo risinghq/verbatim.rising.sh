@@ -7,15 +7,18 @@
   /* Type. Every font size and weight in the app is one of these. */
   font-family: "Inter Variable", system-ui, sans-serif;
   font-feature-settings: "cv11", "ss01";
-  --text-2xs: 0.6875rem;
+  /* Labels and details under a title. */
   --text-xs: 0.75rem;
-  --text-sm: 0.8125rem;
+  /* Everything else in the interface. */
   --text-base: 0.875rem;
+  /* A page's name, and words the student reads or says. */
   --text-lg: 1rem;
   --text-xl: 1.25rem;
   --text-title: 1.5rem;
+  /* The question on the room's board, read from across a call. */
+  --text-display: clamp(1.5rem, 1rem + 2vw, 2.25rem);
   /* A text field's size. Touch screens raise it to 16px in the media query below. */
-  --text-field: var(--text-sm);
+  --text-field: var(--text-base);
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-strong: 600;
