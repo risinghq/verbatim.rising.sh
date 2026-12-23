@@ -2,6 +2,7 @@ import { type Accessor, createEffect, createMemo, createSignal } from "solid-js"
 import type { AudioRef } from "../shared/lesson";
 import { send } from "./api";
 import { clipWindow } from "./clip";
+import { playAlone } from "./solo";
 
 type Line = { startMs: number; endMs: number };
 
@@ -175,6 +176,7 @@ export function createPlayer(audio: Accessor<AudioRef | null>): Player {
     setActiveKey(key);
     stopAt = until;
     node.currentTime = from;
+    playAlone(node);
     try {
       await node.play();
     } catch (cause) {

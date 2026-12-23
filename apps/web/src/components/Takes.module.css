@@ -1,15 +1,13 @@
-/* The player needs its width, so the score goes under it on a phone. */
-.row {
-  flex-wrap: wrap;
+.takes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
-.main {
-  flex-basis: 16rem;
-}
-
-.audio {
-  width: 100%;
-  height: var(--field);
+.take {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 
 .misses {

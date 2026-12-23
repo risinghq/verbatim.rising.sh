@@ -6,16 +6,18 @@ import { deck as loadDeck, resetCard } from "../data/study";
 import { createRead, createTask } from "../lib/data";
 import { formatDate, formatDueIn } from "../lib/format";
 import { NOTE_TYPES } from "../lib/labels";
-import { SyllableMarks } from "../marks/Syllables";
-import { Badge } from "../ui/Badge";
+import { CardAnswer } from "../components/CardAnswer";
 import { Button, LinkButton } from "../ui/Button";
 import { Empty } from "../ui/Empty";
 import { ErrorText } from "../ui/ErrorText";
-import { List, ListMain, ListRow } from "../ui/List";
+import { List, ListItem } from "../ui/List";
 import { MarkedLine } from "../ui/MarkedLine";
 import { PageHeader } from "../ui/PageHeader";
 import { Ready, WhenLoaded } from "../ui/Ready";
 import styles from "./DeckPanel.module.css";
+
+/** A deck this short is quicker to look through than to filter. */
+const SCANNABLE = 10;
 
 type StatusFilter = "all" | "due" | "upcoming" | "new" | "mature";
 
@@ -84,36 +86,38 @@ function DeckPanel(props: { deck: CardDeck; onReset: () => void }) {
       }
     >
       <section class="stack">
-        <div class={styles.filters}>
-          <input
-            type="search"
-            aria-label="Search cards"
-            placeholder="Search cards"
-            value={query()}
-            onInput={(event) => setQuery(event.currentTarget.value)}
-          />
-          <select
-            aria-label="Filter by schedule"
-            value={status()}
-            onChange={(event) => setStatus(event.currentTarget.value as StatusFilter)}
-          >
-            <option value="all">All cards ({props.deck.counts.total})</option>
-            <option value="due">Due now ({props.deck.counts.due})</option>
-            <option value="upcoming">Due later ({props.deck.counts.total - props.deck.counts.due})</option>
-            <option value="new">New ({props.deck.counts.newCards})</option>
-            <option value="mature">Known well ({props.deck.counts.mature})</option>
-          </select>
-          <select
-            aria-label="Filter by note type"
-            value={typeFilter()}
-            onChange={(event) => setTypeFilter(event.currentTarget.value as AnnotationType | "all")}
-          >
-            <option value="all">All types</option>
-            <For each={ANNOTATION_TYPES}>
-              {(type) => <option value={type}>{NOTE_TYPES[type].label}</option>}
-            </For>
-          </select>
-        </div>
+        <Show when={props.deck.cards.length > SCANNABLE}>
+          <div class={styles.filters}>
+            <input
+              type="search"
+              aria-label="Search cards"
+              placeholder="Search cards"
+              value={query()}
+              onInput={(event) => setQuery(event.currentTarget.value)}
+            />
+            <select
+              aria-label="Filter by schedule"
+              value={status()}
+              onChange={(event) => setStatus(event.currentTarget.value as StatusFilter)}
+            >
+              <option value="all">All cards ({props.deck.counts.total})</option>
+              <option value="due">Due now ({props.deck.counts.due})</option>
+              <option value="upcoming">Due later ({props.deck.counts.total - props.deck.counts.due})</option>
+              <option value="new">New ({props.deck.counts.newCards})</option>
+              <option value="mature">Known well ({props.deck.counts.mature})</option>
+            </select>
+            <select
+              aria-label="Filter by note type"
+              value={typeFilter()}
+              onChange={(event) => setTypeFilter(event.currentTarget.value as AnnotationType | "all")}
+            >
+              <option value="all">All types</option>
+              <For each={ANNOTATION_TYPES}>
+                {(type) => <option value={type}>{NOTE_TYPES[type].label}</option>}
+              </For>
+            </select>
+          </div>
+        </Show>
 
         <ErrorText>{resetting.error()}</ErrorText>
 
@@ -147,47 +151,35 @@ function DeckRow(props: { card: DeckCard; now: number; resetting: boolean; onRes
   const note = () => props.card.annotation;
   const type = () => NOTE_TYPES[note().type];
   return (
-    <ListRow align="start">
-      <ListMain>
-        <div class="row wrap">
-          <Badge tone={type().tone}>{type().label}</Badge>
-          <span class="muted small-print">
+    <ListItem>
+      <details>
+        <summary>
+          <MarkedLine text={props.card.line.text} start={note().charStart} end={note().charEnd} />{" "}
+          <span class={["muted small-print", styles.when]}>
+            {type().label} ·{" "}
             {props.card.dueAt <= props.now ? "Due now" : `Due ${formatDueIn(props.card.dueAt, props.now)}`}
           </span>
-          <a class="line-link small-print" href={`/lessons/${props.card.lesson.id}`}>
-            {props.card.lesson.title || formatDate(props.card.lesson.startedAt)}
-          </a>
+        </summary>
+        <div class={["stack-sm", styles.back]}>
+          <CardAnswer type={note().type} answer={note()} />
+          <div class="row wrap">
+            <a class="line-link small-print" href={`/lessons/${props.card.lesson.id}`}>
+              From {props.card.lesson.title || formatDate(props.card.lesson.startedAt)}
+            </a>
+            <Show when={props.card.lastReviewedAt !== null}>
+              <Button
+                variant="quiet"
+                size="small"
+                class="push-end"
+                disabled={props.resetting}
+                onClick={() => props.onReset()}
+              >
+                {props.resetting ? "Starting over…" : "Start this card over"}
+              </Button>
+            </Show>
+          </div>
         </div>
-        <p class={styles.line}>
-          <MarkedLine text={props.card.line.text} start={note().charStart} end={note().charEnd} />
-        </p>
-        <Show when={note().syllables}>
-          {(syllables) => (
-            <p class="small-print">
-              <SyllableMarks value={syllables()} tone={type().tone} />
-            </p>
-          )}
-        </Show>
-        <Show when={note().correction}>
-          {(correction) => (
-            <p class="small-print">
-              <strong>Say:</strong> “{correction()}”
-            </p>
-          )}
-        </Show>
-        <Show when={note().note}>{(text) => <p class="muted small-print">{text()}</p>}</Show>
-      </ListMain>
-      <Show when={props.card.lastReviewedAt !== null}>
-        <Button
-          variant="quiet"
-          size="small"
-          disabled={props.resetting}
-          title="Put this card back in today's queue"
-          onClick={() => props.onReset()}
-        >
-          {props.resetting ? "Resetting…" : "Reset"}
-        </Button>
-      </Show>
-    </ListRow>
+      </details>
+    </ListItem>
   );
 }

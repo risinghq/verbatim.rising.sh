@@ -7,6 +7,7 @@ import { formatDuration } from "../lib/format";
 import { DIFFICULTY, TOPIC } from "../lib/labels";
 import { createRecorder } from "../lib/recorder";
 import { Button } from "../ui/Button";
+import { Clip } from "../ui/Clip";
 import { ErrorText } from "../ui/ErrorText";
 import { List, ListMain, ListRow } from "../ui/List";
 import { PageHeader } from "../ui/PageHeader";
@@ -102,7 +103,7 @@ function AnswerRecorder() {
               : "Record your answer"}
         </Button>
         <Show when={!recorder.recording() && recorder.take()}>
-          {(take) => <audio src={take().url} controls aria-label="Your answer" />}
+          {(take) => <Clip src={take().url} durationMs={take().durationMs} name="answer" />}
         </Show>
       </div>
       <ErrorText>{recorder.error()}</ErrorText>

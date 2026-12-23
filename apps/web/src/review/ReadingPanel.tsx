@@ -1,4 +1,4 @@
-import { createMemo, Errored, For, Loading, Show } from "solid-js";
+import { createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
 import type { AgendaItemView } from "../shared/agenda";
 import type { HeardWord } from "../shared/analysis";
 import type { Review } from "../shared/review";
@@ -70,21 +70,7 @@ function Readings(props: PanelProps & { heard: readonly HeardWord[] | null }) {
       }
     >
       <div class="stack">
-        <Show
-          when={props.heard === null}
-          fallback={
-            <p class="muted">
-              Marks compare the passage with what WhisperX heard in the recording. A word marked unclear was
-              said as written but did not come through clearly, so listen before you note it.
-            </p>
-          }
-        >
-          <p class="muted">
-            Marks compare the passage with the transcript, not with the sound. A word marked misheard may be a
-            transcription error, so listen before you note it.
-            {props.review.analysis && " Find likely slips on the Notes tab to mark it from the recording."}
-          </p>
-        </Show>
+        <MarksHelp heard={props.heard !== null} canMarkFromAudio={props.review.analysis !== null} />
         <For each={readings()} keyed={(item) => item.id}>
           {(item) => (
             <PassageReview
@@ -99,6 +85,40 @@ function Readings(props: PanelProps & { heard: readonly HeardWord[] | null }) {
         </For>
       </div>
     </Show>
+  );
+}
+
+/** The legend and its caution, folded: a reader needs them once. */
+function MarksHelp(props: { heard: boolean; canMarkFromAudio: boolean }) {
+  return (
+    <details>
+      <summary class="muted">What the marks mean</summary>
+      <div class="stack-sm">
+        <p>
+          <span class={styles.misheard}>Misheard</span>: another word was heard.{" "}
+          <span class={styles.missed}>Missed</span>: nothing was heard.
+          <Show when={props.heard}>
+            {" "}
+            <span class={styles.unclear}>Unclear</span>: said as written, but it did not come through clearly.
+          </Show>
+        </p>
+        <p class="muted">
+          <Show
+            when={props.heard}
+            fallback={
+              <>
+                The marks compare the passage with the transcript, which can be wrong, so listen before you
+                note a word.
+                {props.canMarkFromAudio &&
+                  " Find likely slips on the Notes tab to mark it from the recording."}
+              </>
+            }
+          >
+            The marks come from the recording and can be wrong, so listen before you note a word.
+          </Show>
+        </p>
+      </div>
+    </details>
   );
 }
 
@@ -117,6 +137,7 @@ function PassageReview(props: {
       : readPassageFromAudio(body(), props.heard, props.spoken),
   );
   const source = (): Source => (props.heard === null ? "transcript" : "recording");
+  const [chosen, setChosen] = createSignal<number | null>(null);
 
   return (
     <section class={["stack-sm", styles.passage]} aria-label={props.item.text}>
@@ -134,11 +155,8 @@ function PassageReview(props: {
         }
       >
         <p class="muted">
-          {reading().heard} of {reading().total} words heard as written ·{" "}
-          <Show when={props.heard !== null}>
-            <span class={styles.unclear}>unclear</span> ·{" "}
-          </Show>
-          <span class={styles.misheard}>misheard</span> · <span class={styles.missed}>missed</span>
+          {reading().heard} of {reading().total} words heard as written. Choose a sentence to hear it or note
+          it.
         </p>
         <ol class={styles.sentences}>
           <For each={reading().sentences} keyed={false}>
@@ -147,6 +165,8 @@ function PassageReview(props: {
                 clipKey={`reading:${props.item.id}:${index}`}
                 sentence={sentence()}
                 source={source()}
+                chosen={chosen() === index}
+                onChoose={() => setChosen((current) => (current === index ? null : index))}
                 player={props.player}
                 onNote={props.onNote}
                 onJump={props.onJump}
@@ -159,10 +179,13 @@ function PassageReview(props: {
   );
 }
 
+/** Reads as the passage. Only the chosen sentence shows what can be done with it. */
 function SentenceRow(props: {
   clipKey: string;
   sentence: ReadSentence;
   source: Source;
+  chosen: boolean;
+  onChoose: () => void;
   player: Player;
   onNote: (composer: Composer) => void;
   onJump: (lineId: string) => void;
@@ -176,45 +199,52 @@ function SentenceRow(props: {
     playing() ? props.player.stop() : props.player.play(props.clipKey, span);
 
   return (
-    <li class="stack-sm">
-      <p>
-        <SentenceText sentence={props.sentence} source={props.source} />
-      </p>
-      <div class="row">
-        <Show when={playable()}>
-          {(span) => (
-            <Button variant="quiet" size="small" onClick={() => toggle(span())}>
-              {playing() ? "Stop" : "Play"}
-            </Button>
-          )}
-        </Show>
-        <Show when={props.sentence.anchor}>
-          {(anchor) => (
-            <>
-              <Button
-                variant="quiet"
-                size="small"
-                onClick={() =>
-                  props.onNote({
-                    lineId: anchor().lineId,
-                    range: anchor().range,
-                    type: "pronunciation",
-                    correction: props.sentence.text.trim(),
-                  })
-                }
-              >
-                Note
-              </Button>
-              <Button variant="quiet" size="small" onClick={() => props.onJump(anchor().lineId)}>
-                Show line
-              </Button>
-            </>
-          )}
-        </Show>
-        <Show when={!props.sentence.span}>
-          <span class="muted">Not heard</span>
-        </Show>
-      </div>
+    <li class={styles.sentence}>
+      <Show
+        when={playable() || props.sentence.anchor}
+        fallback={
+          <p>
+            <SentenceText sentence={props.sentence} source={props.source} />
+          </p>
+        }
+      >
+        <button
+          type="button"
+          class={styles.choose}
+          aria-expanded={props.chosen ? "true" : "false"}
+          onClick={() => props.onChoose()}
+        >
+          <SentenceText sentence={props.sentence} source={props.source} />
+        </button>
+      </Show>
+      <Show when={props.chosen}>
+        <div class={["row wrap", styles.actions]}>
+          <Show when={playable()}>
+            {(span) => <Button onClick={() => toggle(span())}>{playing() ? "Stop" : "Play"}</Button>}
+          </Show>
+          <Show when={props.sentence.anchor}>
+            {(anchor) => (
+              <>
+                <Button
+                  onClick={() =>
+                    props.onNote({
+                      lineId: anchor().lineId,
+                      range: anchor().range,
+                      type: "pronunciation",
+                      correction: props.sentence.text.trim(),
+                    })
+                  }
+                >
+                  Note
+                </Button>
+                <Button variant="quiet" onClick={() => props.onJump(anchor().lineId)}>
+                  Show line
+                </Button>
+              </>
+            )}
+          </Show>
+        </div>
+      </Show>
     </li>
   );
 }

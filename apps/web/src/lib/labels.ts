@@ -30,6 +30,10 @@ export const NOTE_TYPES: Record<AnnotationType, Label> = {
   technical: { label: "Technical", tone: "red", hint: "The engineering content of the answer" },
 };
 
+/** Most notes and plans are the tutor's, so a list names an author only when it is the student. */
+export const studentAuthor = (author: string | null, lesson: { tutorName: string | null }) =>
+  author === lesson.tutorName ? null : author;
+
 export const LESSON_STATUS: Record<LessonStatus, Label> = {
   planned: { label: "Planned", tone: "blue" },
   recording: { label: "Recording", tone: "red" },

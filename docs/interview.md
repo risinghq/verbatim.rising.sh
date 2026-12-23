@@ -42,8 +42,9 @@ page. The writes are in
 
 Segments cannot overlap, because one run of lines answers one question. A tag
 that crosses an existing segment is refused. A selection inside one line opens
-the note composer instead. On a tagged answer, the question select retags it,
-and **Remove answer** deletes the segment and its rubric after a confirmation.
+the note composer instead. On a tagged answer, **Score**, or **Edit** once it
+has a rubric, opens the form. There the question select retags the answer, and
+**Remove answer** deletes the segment and its rubric after a confirmation.
 
 A segment (`segments`) stores its first and last line ids and the `order` of
 each. `order` never changes after a line is written, so the cached bounds stay
@@ -55,7 +56,7 @@ segment, and a move needs both lines. `removeSegment` removes it.
 
 Open the **Answers** tab. Each segment shows its topic, a "Lines a–b" button
 that moves the transcript to its first line, its question and its rubric. The
-tutor rates four dimensions:
+tutor rates four dimensions in the answer's form, which closes on a save:
 
 - structure
 - conciseness

@@ -33,6 +33,7 @@ export function NotesPanel(props: { review: Review; onJump: (lineId: string) => 
             {(note) => (
               <NoteRow
                 note={note()}
+                lesson={props.review.lesson}
                 line={lines().get(note().lineId)}
                 onJump={props.onJump}
                 reload={props.reload}

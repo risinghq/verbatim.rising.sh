@@ -1,5 +1,5 @@
 .passage {
-  padding: var(--space-2) var(--space-3);
+  padding-block: var(--space-2);
 }
 
 .body {
@@ -9,8 +9,39 @@
 
 .sentences {
   display: grid;
-  gap: var(--space-3);
-  padding-left: var(--space-6);
+  padding: 0;
+  list-style: none;
+}
+
+.choose {
+  width: calc(100% + 2 * var(--space-2));
+  padding: var(--space-2);
+  margin-inline: calc(-1 * var(--space-2));
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choose[aria-expanded="true"] {
+  background: var(--hover);
+}
+
+.sentence > p {
+  padding-block: var(--space-2);
+}
+
+.actions {
+  padding-block: var(--space-2) var(--space-3);
+}
+
+@media (hover: hover) {
+  .choose:hover {
+    background: var(--hover);
+  }
 }
 
 .misheard {

@@ -47,7 +47,6 @@ function Profile() {
           <span>
             {me().email} <span class="muted">· {me().role === "tutor" ? "Tutor" : "Student"}</span>
           </span>
-          <span class="muted small-print">Your photo comes from your Google account.</span>
         </span>
       </div>
       <form class="stack-sm" onSubmit={save}>

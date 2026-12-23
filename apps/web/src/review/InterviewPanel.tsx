@@ -153,6 +153,7 @@ function SegmentCard(props: {
   reload: () => void;
 }) {
   const task = createTask();
+  const [editing, setEditing] = createSignal(false);
   const pick = (questionId: string) =>
     void task.run(() => editSegment(props.segment.id, { questionId }), props.reload);
   const remove = () => {
@@ -169,9 +170,19 @@ function SegmentCard(props: {
         <Button variant="quiet" size="small" onClick={() => props.onJump(props.segment.startLineId)}>
           Lines {props.segment.startOrder + 1}–{props.segment.endOrder + 1}
         </Button>
+        <Show when={props.isTutor}>
+          <Button
+            variant={props.segment.rubric || editing() ? "quiet" : undefined}
+            size="small"
+            class="push-end"
+            onClick={() => setEditing((open) => !open)}
+          >
+            {editing() ? "Cancel" : props.segment.rubric ? "Edit" : "Score"}
+          </Button>
+        </Show>
       </div>
       <Show
-        when={props.isTutor}
+        when={editing()}
         fallback={
           <>
             <p class={styles.question}>
@@ -182,7 +193,13 @@ function SegmentCard(props: {
         }
       >
         <QuestionSelect questions={props.questions} value={props.segment.questionId} onPick={pick} />
-        <RubricEditor segment={props.segment} reload={props.reload} />
+        <RubricEditor
+          segment={props.segment}
+          reload={() => {
+            setEditing(false);
+            props.reload();
+          }}
+        />
         <div class="row">
           <Button variant="quiet-danger" size="small" disabled={task.busy()} onClick={remove}>
             Remove answer

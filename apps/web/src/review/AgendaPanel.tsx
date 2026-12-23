@@ -7,7 +7,7 @@ import { addAgendaItem, editAgendaItem, removeAgendaItem } from "../data/lessons
 import { addBankQuestion } from "../data/rooms";
 import { createRead, createTask } from "../lib/data";
 import { count } from "../lib/format";
-import { Badge } from "../ui/Badge";
+import { studentAuthor } from "../lib/labels";
 import { Button } from "../ui/Button";
 import { RadioChip } from "../ui/Chip";
 import { Empty } from "../ui/Empty";
@@ -16,6 +16,7 @@ import { List, ListItem } from "../ui/List";
 import { Panel } from "../ui/Panel";
 import { WhenLoaded } from "../ui/Ready";
 import { ReadingPractice, TopicPractice } from "./AgendaTakes";
+import styles from "./AgendaPanel.module.css";
 
 const KINDS = ["topic", "reading"] as const;
 
@@ -40,18 +41,39 @@ export function AgendaPanel(props: { review: Review; reload: () => void }) {
         </List>
       </Show>
       <Show when={!props.review.lesson.readOnly}>
-        <Show when={props.review.lesson.viewerRole === "tutor"}>
-          <WhenLoaded>
-            <AddFromBank
-              lessonId={props.review.lesson.id}
-              agenda={props.review.agenda}
-              reload={props.reload}
-            />
-          </WhenLoaded>
-        </Show>
-        <AgendaForm lessonId={props.review.lesson.id} reload={props.reload} />
+        <AddToPlan review={props.review} reload={props.reload} />
       </Show>
     </div>
+  );
+}
+
+/** Behind one button once there is a plan to read; an empty plan has nothing else to do. */
+function AddToPlan(props: { review: Review; reload: () => void }) {
+  const [asked, setAsked] = createSignal(false);
+  return (
+    <Show
+      when={asked() || props.review.agenda.length === 0}
+      fallback={
+        <div>
+          <Button onClick={() => setAsked(true)}>Add to the plan</Button>
+        </div>
+      }
+    >
+      <AgendaForm
+        lessonId={props.review.lesson.id}
+        reload={() => {
+          // Adding the first item would otherwise close the form.
+          setAsked(true);
+          props.reload();
+        }}
+        onClose={asked() ? () => setAsked(false) : undefined}
+      />
+      <Show when={props.review.lesson.viewerRole === "tutor"}>
+        <WhenLoaded>
+          <AddFromBank lessonId={props.review.lesson.id} agenda={props.review.agenda} reload={props.reload} />
+        </WhenLoaded>
+      </Show>
+    </Show>
   );
 }
 
@@ -73,49 +95,53 @@ type RowProps = { item: AgendaItemView; lesson: Review["lesson"]; reload: () => 
 function AgendaRow(props: RowProps) {
   const [editing, setEditing] = createSignal(false);
   const isReading = () => props.item.kind === "reading";
+  const author = () => studentAuthor(props.item.authorName, props.lesson);
+  const takes = () => (props.item.takes.length > 0 ? count(props.item.takes.length, "take") : null);
 
   return (
     <ListItem>
-      <div class="row wrap">
-        <Show when={isReading()}>
-          <Badge tone="purple">Reading</Badge>
-        </Show>
-        <span class="muted">{props.item.authorName ?? ""}</span>
-        <Show when={props.item.isOwn && !editing()}>
-          <Button
-            variant="quiet"
-            size="small"
-            class="push-end"
-            aria-label={`Edit: ${props.item.text}`}
-            onClick={() => setEditing(true)}
-          >
-            Edit
-          </Button>
-        </Show>
-      </div>
       <Show
         when={!editing()}
         fallback={<AgendaEdit item={props.item} onClose={() => setEditing(false)} reload={props.reload} />}
       >
-        <Show
-          when={isReading()}
-          fallback={
-            <>
-              <p>{props.item.text}</p>
-              <TopicPractice {...props} />
-            </>
-          }
-        >
-          <details>
-            <summary>
-              <strong>{props.item.text}</strong>
-              <Show when={props.item.takes.length > 0}>
-                <span class="muted"> · {count(props.item.takes.length, "take")}</span>
-              </Show>
-            </summary>
-            <ReadingPractice {...props} />
-          </details>
-        </Show>
+        <div class="row align-start">
+          <div class="stack-sm grow">
+            <Show
+              when={isReading()}
+              fallback={
+                <>
+                  <p class={props.item.isOwn && styles.besideEdit}>
+                    {props.item.text}
+                    <Show when={author()}>
+                      {(name) => <span class="muted small-print"> · {name()}</span>}
+                    </Show>
+                  </p>
+                  <TopicPractice {...props} />
+                </>
+              }
+            >
+              <details>
+                <summary>
+                  {props.item.text}
+                  <span class="muted small-print">
+                    {["", "Reading", takes(), author()].filter((part) => part !== null).join(" · ")}
+                  </span>
+                </summary>
+                <ReadingPractice {...props} />
+              </details>
+            </Show>
+          </div>
+          <Show when={props.item.isOwn}>
+            <Button
+              variant="quiet"
+              size="small"
+              aria-label={`Edit: ${props.item.text}`}
+              onClick={() => setEditing(true)}
+            >
+              Edit
+            </Button>
+          </Show>
+        </div>
       </Show>
     </ListItem>
   );
@@ -159,7 +185,7 @@ function AgendaEdit(props: { item: AgendaItemView; onClose: () => void; reload: 
   );
 }
 
-function AgendaForm(props: { lessonId: string; reload: () => void }) {
+function AgendaForm(props: { lessonId: string; reload: () => void; onClose?: () => void }) {
   const [kind, setKind] = createSignal<AgendaKind>("topic");
   const [text, setText] = createSignal("");
   const [body, setBody] = createSignal("");
@@ -198,6 +224,13 @@ function AgendaForm(props: { lessonId: string; reload: () => void }) {
         <Button type="submit" variant="primary" size="small" disabled={adding.busy() || text().trim() === ""}>
           Add {kind()}
         </Button>
+        <Show when={props.onClose}>
+          {(close) => (
+            <Button variant="quiet" size="small" onClick={() => close()()}>
+              Done
+            </Button>
+          )}
+        </Show>
       </div>
       <ErrorText>{adding.error()}</ErrorText>
     </Panel>
