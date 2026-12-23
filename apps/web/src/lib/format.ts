@@ -39,6 +39,8 @@ export function formatDateTime(ms: number): string {
   });
 }
 
+export const firstName = (name: string) => name.split(" ")[0] ?? name;
+
 export function count(n: number, noun: string): string {
   return `${n} ${n === 1 ? noun : `${noun}s`}`;
 }

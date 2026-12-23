@@ -1,0 +1,91 @@
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-card);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .link:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+}
+
+.link[aria-current] {
+  background: var(--pressed);
+  color: var(--text);
+}
+
+/* The tab just tapped, while its page is on the way. */
+.link[data-pending] {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.icon {
+  flex: none;
+  color: var(--tone-text);
+}
+
+.count {
+  min-width: 1.125rem;
+  margin-left: auto;
+  padding: 0 var(--space-1);
+  border-radius: 999px;
+  background: var(--inverse);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.125rem;
+  color: var(--inverse-text);
+  text-align: center;
+}
+
+/* A scrolling row in the top bar. */
+@media (max-width: 48rem) {
+  .nav {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .link {
+    padding-inline: var(--space-2);
+  }
+}
+
+/* Equal tabs in the bar at the bottom, each an icon over its name. */
+@media (max-width: 40rem) {
+  .nav {
+    flex: 1;
+    overflow: visible;
+  }
+
+  .link {
+    position: relative;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: var(--space-1) 0;
+    font-size: var(--text-2xs);
+  }
+
+  .count {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 6px);
+    margin: 0;
+  }
+}

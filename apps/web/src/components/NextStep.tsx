@@ -1,7 +1,8 @@
 import { Match, Switch } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useAccount } from "../lib/account";
-import { firstName, SETUP } from "../setup/shared";
+import { firstName } from "../lib/format";
+import { SETUP } from "../setup/paths";
 import { RoomLink } from "./RoomLink";
 import { Button, LinkButton } from "../ui/Button";
 import { Panel } from "../ui/Panel";

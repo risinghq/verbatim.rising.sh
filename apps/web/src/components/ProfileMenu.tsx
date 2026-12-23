@@ -26,7 +26,7 @@ export function ProfileMenu() {
         </span>
         <ChevronsUpDown class={styles.chevron} size={14} aria-hidden="true" />
       </button>
-      <div id={MENU_ID} popover class={styles.menu} data-elevation="overlay" ref={menu}>
+      <div id={MENU_ID} popover class={styles.menu} ref={menu}>
         <p class={styles.account}>{me().email}</p>
         <a class={styles.item} href="/settings" onClick={() => menu?.hidePopover()}>
           <Settings size={16} aria-hidden="true" />

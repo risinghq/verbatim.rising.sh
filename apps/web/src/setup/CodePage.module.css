@@ -1,0 +1,7 @@
+.code {
+  width: 10em;
+  font-family: ui-monospace, monospace;
+  font-size: var(--text-lg);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}

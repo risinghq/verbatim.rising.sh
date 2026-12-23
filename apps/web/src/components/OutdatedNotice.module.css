@@ -1,0 +1,18 @@
+/* The body and every sticky top start below --notice-height, so the notice covers nothing. */
+:root:has(.notice) {
+  --notice-height: calc(var(--control) + var(--space-2) + env(safe-area-inset-top, 0px));
+}
+
+.notice {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: var(--layer-toast);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  height: var(--notice-height);
+  padding: env(safe-area-inset-top, 0px) var(--space-4) 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--overlay);
+}

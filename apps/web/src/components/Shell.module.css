@@ -1,0 +1,90 @@
+/* A sidebar on the board and the page as a white panel beside it. */
+.shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  min-height: calc(100dvh - var(--notice-height));
+}
+
+.sidebar {
+  position: sticky;
+  top: var(--notice-height);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  height: calc(100dvh - var(--notice-height));
+  padding: var(--space-2);
+}
+
+/* A page's title bar spans the panel and sticks at its top, so it reads these. */
+.page {
+  --page-pad: var(--space-6);
+  --page-top: var(--notice-height);
+  --page-radius: var(--radius-card);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  margin: var(--space-2) var(--space-2) var(--space-2) 0;
+  padding: 0 var(--page-pad) var(--space-8);
+  border: 1px solid var(--border);
+  border-radius: var(--page-radius);
+  background: var(--card);
+}
+
+/* The sidebar becomes a bar at the top. */
+@media (max-width: 48rem) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .sidebar {
+    z-index: calc(var(--layer-overlay) + 1);
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+    height: auto;
+    border-bottom: 1px solid var(--border);
+    background: var(--board);
+  }
+
+  .page {
+    --page-pad: var(--space-4);
+    --page-radius: 0;
+
+    margin: 0;
+    border: 0;
+  }
+}
+
+/* Under the top bar that a tablet gets. */
+@media (min-width: 40.01rem) and (max-width: 48rem) {
+  .page {
+    --page-top: calc(var(--notice-height) + var(--control) + var(--space-4) + 1px);
+  }
+}
+
+/* A phone cannot fit the five sections in a top row, so the bar goes to the
+   bottom, in thumb reach. The page title names the app's place. */
+@media (max-width: 40rem) {
+  .shell {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    position: fixed;
+    inset: auto 0 0;
+    padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--border);
+    border-bottom: 0;
+  }
+
+  .brand {
+    display: none;
+  }
+
+  .page {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+  }
+}

@@ -1,4 +1,4 @@
-import { createSignal, flush, For, Match, Show, Switch } from "solid-js";
+import { createSignal, flush, Match, Show, Switch } from "solid-js";
 import { useLocation } from "@solidjs/router";
 import { counted, formatDateTime, formatLength } from "../lib/format";
 import { createKeys } from "../lib/keys";
@@ -7,6 +7,7 @@ import { Badge } from "../ui/Badge";
 import { LinkButton } from "../ui/Button";
 import { ErrorText } from "../ui/ErrorText";
 import { Notice } from "../ui/Notice";
+import { Tabs } from "../ui/Tabs";
 import { InterviewPanel, type Span } from "./InterviewPanel";
 import { LessonHeader, type LessonViewProps } from "./LessonFrame";
 import type { Composer } from "./Notes";
@@ -110,21 +111,7 @@ export function LessonReview(props: LessonViewProps) {
           />
         </section>
         <aside class={["stack", styles.side]}>
-          <div class={styles.tabs} role="tablist">
-            <For each={panes.tabs()} keyed={(item) => item.id}>
-              {(item) => (
-                <button
-                  type="button"
-                  role="tab"
-                  class={styles.tab}
-                  aria-selected={panes.tab() === item().id ? "true" : "false"}
-                  onClick={() => panes.show(item().id)}
-                >
-                  {item().label}
-                </button>
-              )}
-            </For>
-          </div>
+          <Tabs class={styles.tabs} tabs={panes.tabs()} current={panes.tab()} onPick={panes.show} />
           <Switch>
             <Match when={panes.tab() === "notes"}>
               <Show when={analysis()}>

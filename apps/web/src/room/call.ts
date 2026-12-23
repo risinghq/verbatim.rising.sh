@@ -1,4 +1,5 @@
 import { type Accessor, createEffect, createSignal } from "solid-js";
+import { boardChannel } from "./boardChannel";
 import type { BoardChannel } from "./boardFeed";
 import { type Meeting, type SavePiece, startLiveLines } from "./liveLines";
 import styles from "./call.module.css";
@@ -80,34 +81,4 @@ async function mountMeeting(node: HTMLDivElement, call: Call): Promise<Meeting> 
   node.replaceChildren(grid, part("rtk-participants-audio"), controls);
   await meeting.join();
   return meeting;
-}
-
-const BOARD_MESSAGE = "board";
-
-/** The board's channel, plus `notify`, which tells this browser's board as well as the others'. */
-type RoomChannel = BoardChannel & { notify: () => void };
-
-function boardChannel(meeting: Meeting): RoomChannel {
-  const here = new Set<() => void>();
-  // A lost announcement costs one poll interval, so a failed send is not worth a message.
-  const announce = () => void meeting.participants.broadcastMessage(BOARD_MESSAGE, {}).catch(() => undefined);
-  return {
-    announce,
-    // A broadcast does not come back to its sender, so this browser's own changes go to `here`.
-    notify: () => {
-      for (const heard of here) heard();
-      announce();
-    },
-    listen: (heard) => {
-      const onMessage = ({ type }: { type: string }) => {
-        if (type === BOARD_MESSAGE) heard();
-      };
-      here.add(heard);
-      meeting.participants.on("broadcastedMessage", onMessage);
-      return () => {
-        here.delete(heard);
-        meeting.participants.off("broadcastedMessage", onMessage);
-      };
-    },
-  };
 }

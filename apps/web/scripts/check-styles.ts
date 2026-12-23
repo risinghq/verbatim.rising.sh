@@ -73,6 +73,16 @@ for (const sheet of ["styles/global.css", "styles/tokens.css"]) {
     problems.push(`${sheet}: ".${name}" belongs in its component's module`);
 }
 
+const everything = [
+  ...sources.map(({ code }) => code),
+  ...globSync("**/*.css", { cwd: root }).map(read),
+].join("\n");
+for (const [, token] of read("styles/tokens.css").matchAll(/^ +(--[\w-]+):/gm)) {
+  if (!new RegExp(`var\\(${token}[,)]`).test(everything)) {
+    problems.push(`styles/tokens.css: nothing reads ${token}`);
+  }
+}
+
 if (problems.length > 0) {
   console.error(problems.join("\n"));
   process.exit(1);
