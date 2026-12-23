@@ -101,6 +101,14 @@
     cursor: not-allowed;
   }
 
+  :where(a, button, summary):active:not(:disabled) {
+    opacity: 0.7;
+  }
+
+  strong {
+    font-weight: var(--weight-strong);
+  }
+
   code,
   kbd {
     font-family: ui-monospace, monospace;
@@ -131,6 +139,37 @@
 
   mark[data-tone] {
     background: var(--tone-bg);
+  }
+
+  /* One chevron after the words, in place of the marker each browser draws. */
+  summary {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    padding-block: var(--space-1);
+    padding-inline-end: var(--space-6);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary::after {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: var(--space-2);
+    width: 6px;
+    height: 6px;
+    border: solid var(--text-subtle);
+    border-width: 0 1.5px 1.5px 0;
+    content: "";
+    transform: translateY(-75%) rotate(45deg);
+  }
+
+  details[open] > summary::after {
+    transform: translateY(-25%) rotate(-135deg);
   }
 
   /* On touch the whole row of a summary is the target. */
@@ -166,6 +205,15 @@
 
   textarea {
     resize: vertical;
+  }
+
+  select {
+    padding-inline-end: var(--space-6);
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23888' stroke-width='1.5'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+    background-position: right var(--space-2) center;
+    background-size: 0.75rem;
+    background-repeat: no-repeat;
   }
 
   /* A tone colours what reads these two properties: a badge, a chip, a mark, ink. */

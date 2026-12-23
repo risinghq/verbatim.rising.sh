@@ -89,6 +89,16 @@ started. A mix that fails leaves the lesson with a transcript and no audio.
 The mix costs RealtimeKit's audio-only export rate per recorded minute, beyond
 the account's free minutes.
 
+## The call on the page
+
+[`call.ts`](../apps/web/src/room/call.ts) joins with RealtimeKit's core SDK, and
+[`CallPanel.tsx`](../apps/web/src/room/CallPanel.tsx) draws the call: a tile for
+each person, their sound, and the microphone and camera buttons.
+[`people.ts`](../apps/web/src/room/people.ts) turns the SDK's events into the
+list of people. While someone reconnects, the SDK lists them twice, and the page
+shows only the new entry. Someone who closes the tab stays for about ten
+seconds, the time the SDK gives them to come back.
+
 ## Session board
 
 The room page shows the call small and the lesson's questions large

@@ -18,16 +18,16 @@ const POLL_MS = 4000;
 export type LessonViewProps = { review: Review; reload: () => void };
 
 /** Loads the lesson the address names and keeps it fresh while the server works on it. */
-export function LessonFrame(props: { view: Component<LessonViewProps> }) {
+export function LessonFrame(props: { view: Component<LessonViewProps>; wide?: boolean }) {
   const params = useParams();
   return (
     <Show when={params.id} keyed>
-      {(id) => <Lesson id={id} view={props.view} />}
+      {(id) => <Lesson id={id} view={props.view} wide={props.wide} />}
     </Show>
   );
 }
 
-function Lesson(props: { id: string; view: Component<LessonViewProps> }) {
+function Lesson(props: { id: string; view: Component<LessonViewProps>; wide?: boolean }) {
   const review = createRead(() => loadReview(props.id));
   return (
     <Errored
@@ -46,7 +46,7 @@ function Lesson(props: { id: string; view: Component<LessonViewProps> }) {
       <Loading
         fallback={
           <>
-            <PageHeader title="Lesson" />
+            <PageHeader title="Lesson" wide={props.wide} />
             <p class="muted">Loading…</p>
           </>
         }
@@ -83,17 +83,21 @@ export function titleOf({ lesson }: Review): string {
 
 /** The lesson's title bar. Either side can rename the lesson from it. */
 export function LessonHeader(
-  props: LessonViewProps & { detail?: string; scrolls?: boolean; children?: JSX.Element },
+  props: LessonViewProps & { detail?: string; scrolls?: boolean; wide?: boolean; children?: JSX.Element },
 ) {
   const [renaming, setRenaming] = createSignal(false);
   return (
     <>
-      <PageHeader title={titleOf(props.review)} detail={props.detail} scrolls={props.scrolls}>
+      <PageHeader
+        title={titleOf(props.review)}
+        detail={props.detail}
+        scrolls={props.scrolls}
+        wide={props.wide}
+      >
         {props.children}
         <Show when={!props.review.lesson.readOnly && !renaming()}>
           <Button
             variant="quiet"
-            size="small"
             aria-label="Rename the lesson"
             title="Rename the lesson"
             onClick={() => setRenaming(true)}

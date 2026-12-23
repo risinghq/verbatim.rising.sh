@@ -12,7 +12,7 @@ import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Empty } from "../ui/Empty";
 import { ErrorText } from "../ui/ErrorText";
-import { List, ListLink, ListMain } from "../ui/List";
+import { List, ListDetail, ListLink, ListMain, ListTitle } from "../ui/List";
 import { PageHeader } from "../ui/PageHeader";
 import { Ready, WhenLoaded } from "../ui/Ready";
 import styles from "./index.module.css";
@@ -150,10 +150,10 @@ function LessonRow(props: { lesson: LessonSummary }) {
   return (
     <ListLink href={`/lessons/${props.lesson.id}`}>
       <ListMain>
-        <strong>{props.lesson.title ?? (planned() ? "Next lesson" : date())}</strong>
-        <span class="muted">{details()}</span>
+        <ListTitle>{props.lesson.title ?? (planned() ? "Next lesson" : date())}</ListTitle>
+        <ListDetail>{details()}</ListDetail>
         <Show when={props.lesson.agenda.length > 0}>
-          <span class={["muted", styles.agenda]}>{props.lesson.agenda.join(" · ")}</span>
+          <ListDetail class={styles.agenda}>{props.lesson.agenda.join(" · ")}</ListDetail>
         </Show>
       </ListMain>
       <Show when={unfinished()}>
@@ -184,11 +184,11 @@ function SearchResults(props: { query: string }) {
           {(hit) => (
             <ListLink href={`/lessons/${hit.lessonId}${hit.lineId ? `?line=${hit.lineId}` : ""}`}>
               <ListMain>
-                <span>{hit.text}</span>
-                <span class="muted">
+                <ListTitle>{hit.text}</ListTitle>
+                <ListDetail>
                   {hit.lessonTitle ? `${hit.lessonTitle} · ` : ""}
                   {formatDate(hit.lessonStartedAt)}
-                </span>
+                </ListDetail>
               </ListMain>
               <Badge tone={SEARCH_KIND[hit.kind].tone}>{SEARCH_KIND[hit.kind].label}</Badge>
             </ListLink>

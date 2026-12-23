@@ -54,10 +54,48 @@
     overflow-wrap: anywhere;
   }
 
+  .title {
+    font-weight: var(--weight-medium);
+  }
+
+  .detail {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .action {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    align-self: flex-start;
+    gap: var(--space-1);
+    min-height: var(--icon-button);
+    margin-block: calc((1lh - var(--icon-button)) / 2);
+  }
+
+  /* The margin gives back the padding, so its words start where other rows start theirs. */
+  .summary {
+    width: 100%;
+    margin-block: calc(-1 * var(--space-1));
+  }
+
   .item {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
     padding: var(--space-2) var(--space-3);
+  }
+
+  @media (pointer: coarse) {
+    .row,
+    .item {
+      padding-block: var(--space-3);
+    }
+
+    .summary {
+      margin-block: calc(-1 * var(--space-3));
+    }
   }
 }

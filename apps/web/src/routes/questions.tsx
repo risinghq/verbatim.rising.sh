@@ -10,7 +10,7 @@ import { Button } from "../ui/Button";
 import { Empty } from "../ui/Empty";
 import { ErrorText } from "../ui/ErrorText";
 import { Field } from "../ui/Field";
-import { List, ListMain, ListRow } from "../ui/List";
+import { List, ListAction, ListDetail, ListMain, ListRow, ListTitle } from "../ui/List";
 import { PageHeader } from "../ui/PageHeader";
 import { Panel } from "../ui/Panel";
 import { Ready } from "../ui/Ready";
@@ -111,12 +111,19 @@ function QuestionRow(props: { question: Question; onEdit: () => void }) {
   return (
     <ListRow align="start">
       <ListMain>
-        <span>{props.question.prompt}</span>
-        <span class="muted">{details()}</span>
+        <ListTitle>{props.question.prompt}</ListTitle>
+        <ListDetail>{details()}</ListDetail>
       </ListMain>
-      <Button variant="quiet" aria-label={`Edit: ${props.question.prompt}`} onClick={() => props.onEdit()}>
-        Edit
-      </Button>
+      <ListAction>
+        <Button
+          variant="quiet"
+          size="small"
+          aria-label={`Edit: ${props.question.prompt}`}
+          onClick={() => props.onEdit()}
+        >
+          Edit
+        </Button>
+      </ListAction>
     </ListRow>
   );
 }

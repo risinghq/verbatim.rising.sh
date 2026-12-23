@@ -54,9 +54,14 @@
   }
 
   /* A link inside small text, with a target taller than its line. */
+  .line-link {
+    display: inline-block;
+    margin-block: calc(-1 * var(--space-1));
+    padding-block: var(--space-1);
+  }
+
   @media (pointer: coarse) {
     .line-link {
-      display: inline-block;
       margin-block: calc(-1 * var(--space-3));
       padding-block: var(--space-3);
     }

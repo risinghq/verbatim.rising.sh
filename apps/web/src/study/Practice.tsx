@@ -9,7 +9,7 @@ import { createRecorder } from "../lib/recorder";
 import { Button } from "../ui/Button";
 import { Clip } from "../ui/Clip";
 import { ErrorText } from "../ui/ErrorText";
-import { List, ListMain, ListRow } from "../ui/List";
+import { List, ListAction, ListDetail, ListMain, ListRow, ListTitle } from "../ui/List";
 import { PageHeader } from "../ui/PageHeader";
 import { Ready } from "../ui/Ready";
 import { STARTER_QUESTIONS, type PracticeQuestion } from "./starters";
@@ -66,23 +66,28 @@ function QuestionList(props: { questions: PracticeQuestion[] }) {
 function QuestionRow(props: { question: PracticeQuestion; open: boolean; onToggle: () => void }) {
   return (
     <ListRow align="start">
-      <ListMain class={styles.question}>
-        <p class={styles.prompt}>{props.question.prompt}</p>
-        <p class="muted">
+      <ListMain>
+        <ListTitle>{props.question.prompt}</ListTitle>
+        <ListDetail>
           {TOPIC[props.question.topic].label} · {DIFFICULTY[props.question.difficulty].label}
-        </p>
+        </ListDetail>
         <Show when={props.open}>
-          <AnswerRecorder />
+          <div class={styles.answer}>
+            <AnswerRecorder />
+          </div>
         </Show>
       </ListMain>
-      <Button
-        size="small"
-        aria-expanded={props.open ? "true" : "false"}
-        aria-label={`${props.open ? "Close" : "Practise"}: ${props.question.prompt}`}
-        onClick={() => props.onToggle()}
-      >
-        {props.open ? "Close" : "Practise"}
-      </Button>
+      <ListAction>
+        <Button
+          variant="quiet"
+          size="small"
+          aria-expanded={props.open ? "true" : "false"}
+          aria-label={`${props.open ? "Close" : "Practise"}: ${props.question.prompt}`}
+          onClick={() => props.onToggle()}
+        >
+          {props.open ? "Close" : "Practise"}
+        </Button>
+      </ListAction>
     </ListRow>
   );
 }

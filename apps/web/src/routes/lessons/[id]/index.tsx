@@ -9,7 +9,7 @@ import { Button } from "../../../ui/Button";
 import { ErrorText } from "../../../ui/ErrorText";
 
 export default function LessonPage() {
-  return <LessonFrame view={LessonView} />;
+  return <LessonFrame view={LessonView} wide />;
 }
 
 function LessonView(props: LessonViewProps) {

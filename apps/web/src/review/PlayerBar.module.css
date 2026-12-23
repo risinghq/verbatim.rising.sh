@@ -8,11 +8,6 @@
   background: var(--card);
 }
 
-.position {
-  min-width: 3rem;
-  accent-color: var(--accent);
-}
-
 .time {
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
@@ -22,10 +17,4 @@
 /* As wide as "Follow", which takes its place, so the slider keeps its length. */
 .end {
   min-width: 4.5rem;
-}
-
-@media (pointer: coarse) {
-  .position {
-    height: var(--control);
-  }
 }

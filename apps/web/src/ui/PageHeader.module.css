@@ -1,5 +1,5 @@
 @layer ui {
-  /* The bar spans the page panel, whose edges App.module.css sets as --page-*. */
+  /* The bar spans the page panel, whose edges Shell.module.css sets as --page-*. */
   .header {
     position: sticky;
     top: var(--page-top);

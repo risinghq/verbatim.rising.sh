@@ -163,13 +163,14 @@ function HeldHeader(props: LessonViewProps) {
       review={props.review}
       reload={props.reload}
       scrolls
+      wide
       detail={[formatDateTime(lesson().startedAt), length()].filter(Boolean).join(" · ")}
     >
       <Show when={lesson().status !== "ready" && !isUnderway(lesson().status)}>
         <Badge tone={LESSON_STATUS[lesson().status].tone}>{LESSON_STATUS[lesson().status].label}</Badge>
       </Show>
       <Show when={!lesson().readOnly || props.review.agenda.length > 0}>
-        <LinkButton size="small" href={`/lessons/${lesson().id}/plan`}>
+        <LinkButton href={`/lessons/${lesson().id}/plan`}>
           {counted("Plan", props.review.agenda.length)}
         </LinkButton>
       </Show>

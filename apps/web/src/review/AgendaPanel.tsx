@@ -12,11 +12,10 @@ import { Button } from "../ui/Button";
 import { RadioChip } from "../ui/Chip";
 import { Empty } from "../ui/Empty";
 import { ErrorText } from "../ui/ErrorText";
-import { List, ListItem } from "../ui/List";
+import { List, ListAction, ListDetail, ListItem, ListSummary, ListTitle } from "../ui/List";
 import { Panel } from "../ui/Panel";
 import { WhenLoaded } from "../ui/Ready";
 import { ReadingPractice, TopicPractice } from "./AgendaTakes";
-import styles from "./AgendaPanel.module.css";
 
 const KINDS = ["topic", "reading"] as const;
 
@@ -110,36 +109,34 @@ function AgendaRow(props: RowProps) {
               when={isReading()}
               fallback={
                 <>
-                  <p class={props.item.isOwn && styles.besideEdit}>
-                    {props.item.text}
-                    <Show when={author()}>
-                      {(name) => <span class="muted small-print"> · {name()}</span>}
-                    </Show>
-                  </p>
+                  <div>
+                    <ListTitle>{props.item.text}</ListTitle>
+                    <Show when={author()}>{(name) => <ListDetail>{name()}</ListDetail>}</Show>
+                  </div>
                   <TopicPractice {...props} />
                 </>
               }
             >
               <details>
-                <summary>
-                  {props.item.text}
-                  <span class="muted small-print">
-                    {["", "Reading", takes(), author()].filter((part) => part !== null).join(" · ")}
-                  </span>
-                </summary>
+                <ListSummary>
+                  <ListTitle>{props.item.text}</ListTitle>
+                  <ListDetail>{["Reading", takes(), author()].filter(Boolean).join(" · ")}</ListDetail>
+                </ListSummary>
                 <ReadingPractice {...props} />
               </details>
             </Show>
           </div>
           <Show when={props.item.isOwn}>
-            <Button
-              variant="quiet"
-              size="small"
-              aria-label={`Edit: ${props.item.text}`}
-              onClick={() => setEditing(true)}
-            >
-              Edit
-            </Button>
+            <ListAction>
+              <Button
+                variant="quiet"
+                size="small"
+                aria-label={`Edit: ${props.item.text}`}
+                onClick={() => setEditing(true)}
+              >
+                Edit
+              </Button>
+            </ListAction>
           </Show>
         </div>
       </Show>

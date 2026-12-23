@@ -108,6 +108,17 @@ the component that renders it.
 - Styles in `styles/` and `ui/` sit in cascade layers, so a feature's own module
   wins over them without a longer selector.
 
+Pages share these parts, so that one thing looks the same everywhere:
+
+- `PageHeader` starts every page. Content sits in one centred column. A page
+  with two columns passes `wide` to use the whole width.
+- A row in a list is a `ListTitle` with a `ListDetail` under it. Its button goes
+  in a `ListAction` at the end, and a row that opens uses `ListSummary`.
+- `PlayButton` and `Seek` play every sound, from a word to a whole lesson.
+- A page has at most one `primary` button. Buttons in a page header keep the
+  default size.
+- A heading stands above its `Panel`, not inside it.
+
 `bun run lint` runs [`check-styles.ts`](../apps/web/scripts/check-styles.ts),
 which refuses a module read by another component, a class that does not exist or
 that nothing uses, a token that nothing reads, and a feature class in `styles/`.

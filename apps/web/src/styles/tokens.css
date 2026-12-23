@@ -49,6 +49,7 @@
   --menu-width: 14rem;
   --dialog-narrow-width: 26rem;
   --reading-width: 42rem;
+  --page-width: 48rem;
 
   /* Motion */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -98,6 +99,7 @@
   --text-accent: var(--accent-11);
   --text-danger: var(--danger-11);
   --text-on-solid: oklch(0.985 0 0);
+  --scrim: oklch(0.2 0 0 / 0.7);
 
   /* Surfaces. The app sits on --board; the page is a --card panel on it. */
   --board: light-dark(var(--neutral-2), oklch(0.16 0 0));
@@ -156,6 +158,7 @@
   :root {
     --control: 2.75rem;
     --icon-button: 2.75rem;
+    --header-height: 3.3125rem;
     --field: 2.75rem;
     --text-field: 1rem;
   }

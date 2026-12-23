@@ -7,6 +7,7 @@ import { PageHeader } from "../ui/PageHeader";
 import { RecMark } from "../ui/RecMark";
 import { Board } from "./Board";
 import { type Call, createCall } from "./call";
+import { CallPanel } from "./CallPanel";
 import { createEnd, EndButton } from "./leave";
 import { createRecording } from "./recording";
 import { roomTitle } from "./title";
@@ -40,16 +41,21 @@ export function VideoRoom(props: { entry: Entry }) {
 
   return (
     <>
-      <PageHeader title={roomTitle(me().partner)}>
+      <PageHeader title={roomTitle(me().partner)} wide>
         <Show when={recording.on()}>
           <RecMark title="This room is being recorded" />
         </Show>
-        <CopyRoomLink />
-        <GuestLink lessonId={props.entry.lessonId} />
         <EndButton busy={ending.busy()} onEnd={end} />
       </PageHeader>
       <ErrorText>{ending.error() ?? call.error() ?? recording.error()}</ErrorText>
-      <RoomLayout stage={call.setStage} joining={call.joining()}>
+      <RoomLayout
+        call={
+          <CallPanel meeting={call.meeting()} joining={call.joining()}>
+            <CopyRoomLink variant="quiet" />
+            <GuestLink lessonId={props.entry.lessonId} />
+          </CallPanel>
+        }
+      >
         <Board lessonId={props.entry.lessonId} channel={call.channel()} onEnded={follow} />
       </RoomLayout>
     </>

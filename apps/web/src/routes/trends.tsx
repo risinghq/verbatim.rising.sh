@@ -6,7 +6,7 @@ import { count, formatDate, formatDay } from "../lib/format";
 import { NOTE_TYPES } from "../lib/labels";
 import { Badge } from "../ui/Badge";
 import { Empty } from "../ui/Empty";
-import { List, ListRow } from "../ui/List";
+import { List, ListAction, ListDetail, ListRow, ListSummary, ListTitle } from "../ui/List";
 import { PageHeader } from "../ui/PageHeader";
 import { Ready } from "../ui/Ready";
 import styles from "./trends.module.css";
@@ -115,13 +115,13 @@ function Term(props: { term: RecurringTerm }) {
   return (
     <ListRow align="start" class={styles.term}>
       <details class={styles.places}>
-        <summary>
-          <strong>{props.term.term}</strong>{" "}
-          <span class="muted">
+        <ListSummary>
+          <ListTitle>{props.term.term}</ListTitle>
+          <ListDetail>
             {count(props.term.count, "note")} in {count(props.term.lessonCount, "lesson")}, last{" "}
             {formatDate(props.term.lastSeenAt)}
-          </span>
-        </summary>
+          </ListDetail>
+        </ListSummary>
         <ul class={["stack-sm", styles.occurrences]}>
           <For each={props.term.occurrences}>
             {(occurrence) => (
@@ -140,11 +140,11 @@ function Term(props: { term: RecurringTerm }) {
           </For>
         </ul>
       </details>
-      <span class={["row wrap", styles.types]}>
+      <ListAction class={styles.types}>
         <For each={props.term.types}>
           {(type) => <Badge tone={NOTE_TYPES[type].tone}>{NOTE_TYPES[type].label}</Badge>}
         </For>
-      </span>
+      </ListAction>
     </ListRow>
   );
 }
