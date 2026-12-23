@@ -22,12 +22,12 @@ export function RoomLink() {
 }
 
 /** The room's address for the tutor to send. It works for their student only, who signs in on the way. */
-export function CopyRoomLink() {
+export function CopyRoomLink(props: { variant?: "quiet" }) {
   const { me } = useAccount();
   const { copied, copy } = createCopy();
   return (
     <Show when={me().role === "tutor"}>
-      <Button onClick={() => void copy(location.origin + ROOM)}>
+      <Button variant={props.variant} onClick={() => void copy(location.origin + ROOM)}>
         {copied() ? "Copied" : "Copy room link"}
       </Button>
     </Show>
@@ -45,7 +45,7 @@ export function GuestLink(props: { lessonId: string }) {
   };
   return (
     <Show when={me().role === "tutor"}>
-      <Button disabled={copying.busy()} onClick={copyLink}>
+      <Button variant="quiet" disabled={copying.busy()} onClick={copyLink}>
         {copied() ? "Copied" : "Copy guest link"}
       </Button>
       <ErrorText>{copying.error()}</ErrorText>

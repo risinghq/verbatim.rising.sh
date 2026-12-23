@@ -7,10 +7,12 @@ import { errorMessage, saveGuestPiece } from "../../lib/api";
 import { createRead, createTask } from "../../lib/data";
 import { type Call, createCall } from "../../room/call";
 import { createBoardFeed } from "../../room/boardFeed";
+import { CallPanel } from "../../room/CallPanel";
 import { Button } from "../../ui/Button";
 import { DocumentShell } from "../../ui/DocumentShell";
 import { ErrorText } from "../../ui/ErrorText";
 import { Field } from "../../ui/Field";
+import { PageHeader } from "../../ui/PageHeader";
 import { Ready } from "../../ui/Ready";
 import { RecMark } from "../../ui/RecMark";
 import { BoardIdle, BoardPanel, BoardQuestion } from "../../room/BoardPanel";
@@ -140,14 +142,13 @@ function GuestRoom(props: { entry: Entry; tutorName: string; onEnded: () => void
   );
   return (
     <>
-      <header class="row">
-        <h1>{props.tutorName}’s lesson</h1>
+      <PageHeader title={`${props.tutorName}’s lesson`}>
         <Show when={room().recording}>
           <RecMark title="This room is being recorded" />
         </Show>
-      </header>
+      </PageHeader>
       <ErrorText>{call.error()}</ErrorText>
-      <RoomLayout stage={call.setStage} joining={call.joining()}>
+      <RoomLayout call={<CallPanel meeting={call.meeting()} joining={call.joining()} />}>
         <Ready>
           <BoardPanel live>
             <Show
