@@ -17,7 +17,7 @@ import { pendingInvite } from "./lib/invite";
 import { Router } from "./router";
 import { SETUP } from "./setup/paths";
 import { Setup } from "./setup/Setup";
-import { ErrorText } from "./ui/ErrorText";
+import { Empty } from "./ui/Empty";
 import { Reload } from "./ui/Ready";
 import styles from "./App.module.css";
 
@@ -80,9 +80,10 @@ function SignedIn(props: { children: JSX.Element }) {
 function SiteFailed(props: { cause: unknown }) {
   return (
     <main class={styles.center}>
-      <div class="stack">
-        <ErrorText>{errorMessage(props.cause)}</ErrorText>
-        <Reload />
+      <div role="alert">
+        <Empty title={errorMessage(props.cause)}>
+          <Reload />
+        </Empty>
       </div>
     </main>
   );

@@ -13,7 +13,7 @@ import { Ready } from "../ui/Ready";
 import { type BoardChannel, createBoardFeed } from "./boardFeed";
 import { DrillAnswer, DrillFront, DrillGrades } from "./Drill";
 import { Said } from "./Said";
-import { BoardHeading, BoardIdle, BoardPanel, BoardQuestion } from "./BoardPanel";
+import { BoardIdle, BoardPanel, BoardQuestion } from "./BoardPanel";
 import styles from "./Board.module.css";
 
 type Props = { lessonId: string; channel: BoardChannel | undefined; onEnded: (lessonId: string) => void };
@@ -160,7 +160,7 @@ function Agenda(props: PartProps) {
 
   return (
     <section class="stack-sm">
-      <BoardHeading>Questions</BoardHeading>
+      <h2>Questions</h2>
       <Show when={props.board.agenda.length > 0}>
         <List>
           <For each={props.board.agenda} keyed={(entry) => entry.id}>

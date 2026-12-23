@@ -3,8 +3,8 @@ import { useLocation, useNavigate } from "@solidjs/router";
 import type { Me } from "../shared/people";
 import { useAccount } from "../lib/account";
 import { pendingInvite } from "../lib/invite";
-import { Brand } from "../ui/Brand";
 import { Button } from "../ui/Button";
+import { DocumentColumn, DocumentShell } from "../ui/DocumentShell";
 import { AcceptPage } from "./AcceptPage";
 import { CodePage } from "./CodePage";
 import { InvitePage } from "./InvitePage";
@@ -48,18 +48,18 @@ export function Setup() {
   );
 
   return (
-    <div class={styles.setup}>
-      <header class={styles.bar}>
-        <Brand href="/" />
+    <DocumentShell
+      aside={
         <form method="post" action="/logout" class={styles.account}>
           <span class={["muted small-print", styles.email]}>{me().email}</span>
           <Button type="submit" variant="quiet" size="small">
             Sign out
           </Button>
         </form>
-      </header>
-      <main class={styles.main}>
-        <div class={["stack-lg", styles.page]}>
+      }
+    >
+      <main>
+        <DocumentColumn class="stack-lg">
           <Switch>
             <Match when={page() === "accept"}>
               <Show when={pendingInvite()} keyed>
@@ -79,8 +79,8 @@ export function Setup() {
               <InvitePage />
             </Match>
           </Switch>
-        </div>
+        </DocumentColumn>
       </main>
-    </div>
+    </DocumentShell>
   );
 }

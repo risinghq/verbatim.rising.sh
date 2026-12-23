@@ -24,18 +24,20 @@ export default function DataPage() {
 
 function YourData() {
   return (
-    <Panel as="section" class="stack-sm">
-      <h2>Your data</h2>
-      <p class="muted">
-        One JSON file with your lessons, their agendas, transcripts and notes, your review cards and your
-        takes. Recordings stay on the site to play.
-      </p>
-      <div>
-        <LinkButton href={EXPORT_URL} download>
-          Download your data
-        </LinkButton>
-      </div>
-    </Panel>
+    <section class="stack-sm">
+      <h2>Download a copy</h2>
+      <Panel class="stack-sm">
+        <p class="muted">
+          One JSON file with your lessons, their agendas, transcripts and notes, your review cards and your
+          takes. Recordings stay on the site to play.
+        </p>
+        <div>
+          <LinkButton href={EXPORT_URL} download>
+            Download your data
+          </LinkButton>
+        </div>
+      </Panel>
+    </section>
   );
 }
 
@@ -54,32 +56,34 @@ function DeleteAccount() {
   };
 
   return (
-    <Panel as="section" tone="danger" class="stack-sm">
+    <section class="stack-sm">
       <h2>Delete account</h2>
-      <p class="muted">
-        This deletes your account now and cannot be undone. Your review cards, takes and model recordings go
-        with it.
-        {me().partner || me().hasLessons
-          ? ` Lessons you had with a partner stay with them, with your name shown as “Former ${me().role ?? "member"}”. Download your data first if you want a copy.`
-          : ""}
-      </p>
-      <form class="stack-sm" onSubmit={submit}>
-        <Field label={`Type ${me().email} to confirm`}>
-          <input
-            type="email"
-            value={typed()}
-            autocomplete="off"
-            spellcheck="false"
-            onInput={(event) => setTyped(event.currentTarget.value)}
-          />
-        </Field>
-        <ErrorText>{deleting.error()}</ErrorText>
-        <div class="row">
-          <Button type="submit" variant="danger" disabled={deleting.busy() || !matches()}>
-            Delete my account
-          </Button>
-        </div>
-      </form>
-    </Panel>
+      <Panel tone="danger" class="stack-sm">
+        <p class="muted">
+          This deletes your account now and cannot be undone. Your review cards, takes and model recordings go
+          with it.
+          {me().partner || me().hasLessons
+            ? ` Lessons you had with a partner stay with them, with your name shown as “Former ${me().role ?? "member"}”. Download your data first if you want a copy.`
+            : ""}
+        </p>
+        <form class="stack-sm" onSubmit={submit}>
+          <Field label={`Type ${me().email} to confirm`}>
+            <input
+              type="email"
+              value={typed()}
+              autocomplete="off"
+              spellcheck="false"
+              onInput={(event) => setTyped(event.currentTarget.value)}
+            />
+          </Field>
+          <ErrorText>{deleting.error()}</ErrorText>
+          <div class="row">
+            <Button type="submit" variant="danger" disabled={deleting.busy() || !matches()}>
+              Delete my account
+            </Button>
+          </div>
+        </form>
+      </Panel>
+    </section>
   );
 }

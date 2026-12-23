@@ -1,8 +1,13 @@
-/* Two people fit side by side on a phone, and stack in the narrow column beside the board. */
+/* Two people fit side by side on a phone, and stack in the narrow column beside the board.
+   With a guest they pair up there, so the controls under them stay on the screen. */
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
   gap: var(--space-2);
+}
+
+.tiles:has(> :nth-child(3)) {
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
 }
 
 .tile {

@@ -7,6 +7,7 @@ import type { Player } from "../lib/player";
 import type { Picked } from "../lib/textRange";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
+import { Empty } from "../ui/Empty";
 import { Ink } from "../marks/Ink";
 import type { Span } from "./InterviewPanel";
 import { type Composer, type Highlight, LineText, NoteComposer, noteHighlights } from "../marks/Notes";
@@ -56,9 +57,9 @@ export function Transcript(props: TranscriptProps) {
     <Show
       when={props.review.lines.length > 0}
       fallback={
-        <p class="muted">
-          {isUnderway(props.review.lesson.status) ? "No lines yet." : "This lesson has no transcript."}
-        </p>
+        <Empty
+          title={isUnderway(props.review.lesson.status) ? "No lines yet" : "This lesson has no transcript"}
+        />
       }
     >
       <Ink

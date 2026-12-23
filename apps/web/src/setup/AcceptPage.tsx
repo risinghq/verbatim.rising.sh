@@ -35,7 +35,10 @@ export function AcceptPage(props: { code: string }) {
     <Errored
       fallback={(cause) => (
         <>
-          <ErrorText>{errorMessage(cause())}</ErrorText>
+          <div class="stack-sm">
+            <h1>This invite did not open</h1>
+            <ErrorText>{errorMessage(cause())}</ErrorText>
+          </div>
           <div>
             <Button onClick={skip}>Continue without the invite</Button>
           </div>

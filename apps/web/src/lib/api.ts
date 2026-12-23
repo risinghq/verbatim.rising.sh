@@ -103,6 +103,10 @@ export const heardWords = (url: string) => request<HeardWord[]>(url);
 /** A plain link downloads it: the response is a JSON attachment. */
 export const EXPORT_URL = "/api/me/export";
 
+/** Whether a call was refused because the thing it names is not there. */
+export const isNotFound = (cause: unknown): boolean =>
+  typeof cause === "object" && cause !== null && "status" in cause && cause.status === 404;
+
 /**
  * Turns a thrown value into a sentence for the screen. A server function that
  * refuses a call throws a plain `{ message, status }`, not an Error.
