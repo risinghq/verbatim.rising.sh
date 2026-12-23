@@ -36,7 +36,7 @@ The Worker reads its secrets from `apps/web/.dev.vars`, which git ignores.
 | `SESSION_SECRET`                                                 | Signing the session cookie. Any long random string.                                           |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                       | Sign-in. The OAuth client must list `http://localhost:5173/auth/google/callback` as redirect. |
 | `REPLICATE_API_TOKEN`, `SCORING_CALLBACK_SECRET`                 | Lesson analysis ([scoring](scoring.md#setup)).                                                |
-| `OPENPRONOUNCE_URL`, `OPENPRONOUNCE_KEY`, `OPENPRONOUNCE_SECRET` | Take scoring ([scoring](scoring.md#setup)).                                                   |
+| `PRONUNCIATION_URL`, `PRONUNCIATION_KEY`, `PRONUNCIATION_SECRET` | Take scoring ([scoring](scoring.md#setup)).                                                   |
 | `RTK_API_TOKEN`                                                  | Lesson rooms ([rooms](rooms.md#configuration)). Without it, entering a room answers 409.      |
 | `BOT_URL`, `BOT_SECRET`                                          | The notes bot in Google Meet ([rooms](rooms.md#configuration)).                               |
 
@@ -89,14 +89,18 @@ Edit [`src/server/db/schema.ts`](../apps/web/src/server/db/schema.ts), then run
 `bun run db:generate` in `apps/web` and commit the new file in
 `apps/web/drizzle/`. Never edit a migration by hand.
 
+CI applies a migration before it deploys, so the old Worker runs on the new
+schema for a moment. A migration may only add. Drop or rename a column in a
+later deploy, once no running code reads it.
+
 ## Tests
 
 The Worker tests in `apps/web/test` run inside workerd through
 `@cloudflare/vitest-plugin`, against a real local D1, R2 and Queue. Each test
 starts from an empty database and a fixed clock
-([`test/setup.ts`](../apps/web/test/setup.ts)). Replicate, OpenPronounce and
-Google are faked by stubbing `fetch`. Workers AI has no local runtime, so the
-tests run without remote bindings and stub `env.AI.run`.
+([`test/setup.ts`](../apps/web/test/setup.ts)). Replicate, the scorer and Google
+are faked by stubbing `fetch`. Workers AI has no local runtime, so the tests run
+without remote bindings and stub `env.AI.run`.
 
 Jobs go to a queue nothing consumes, so a test runs each job through the queue
 handler itself ([`vitest.config.ts`](../apps/web/vitest.config.ts)). RealtimeKit

@@ -1,9 +1,15 @@
 # Deploy
 
-A push to `master` deploys once `bun run check` passes. The `deploy` job in
-[`ci.yml`](../.github/workflows/ci.yml) applies new migrations, then runs
-`bun run deploy` in `apps/web`. It reads `CLOUDFLARE_API_TOKEN` and
-`CLOUDFLARE_ACCOUNT_ID` from the repository's Actions secrets.
+A push to `master` deploys once `bun run check` passes. Nothing is deployed by
+hand. [`ci.yml`](../.github/workflows/ci.yml) has two deploy jobs:
+
+- `deploy` applies new migrations, runs `bun run deploy` in `apps/web`, then
+  checks that the site answers. It uses the Actions secrets
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+- `deploy-scorer` runs `bun run deploy` in `apps/scorer`. It uses
+  `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`, a Modal API token.
+
+A later push waits for a running deploy and never cancels it.
 
 The Worker serves `verbatim.rising.sh` as a custom domain.
 [`cloudflare.config.ts`](../apps/web/cloudflare.config.ts) binds its D1
