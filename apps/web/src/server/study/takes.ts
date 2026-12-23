@@ -115,16 +115,22 @@ export async function saveTake(
 
 /** A take is as private as the lesson its card or agenda item belongs to. */
 async function memberTake(db: Db, user: User, takeId: string) {
-  const row = await db
-    .select({ take: takes, itemLessonId: agendaItems.lessonId })
+  const take = await db
+    .select({
+      id: takes.id,
+      cardId: takes.cardId,
+      recordedBy: takes.recordedBy,
+      audioKey: takes.audioKey,
+      itemLessonId: agendaItems.lessonId,
+    })
     .from(takes)
     .leftJoin(agendaItems, eq(agendaItems.id, takes.agendaItemId))
     .where(eq(takes.id, takeId))
     .get();
-  if (!row) throw notFound("That take was not found");
-  if (row.take.cardId !== null) await ownCard(db, user, row.take.cardId);
-  else await ownLesson(db, user, row.itemLessonId!);
-  return row.take;
+  if (!take) throw notFound("That take was not found");
+  if (take.cardId !== null) await ownCard(db, user, take.cardId);
+  else await ownLesson(db, user, take.itemLessonId!);
+  return take;
 }
 
 export async function serveTake(db: Db, bucket: R2Bucket, user: User, takeId: string, request: Request) {
@@ -156,23 +162,29 @@ export async function takesOn(
   ids: SQLWrapper | string[],
 ): Promise<Map<string, TakeView[]>> {
   const byTarget = new Map<string, TakeView[]>();
-  const rows = await db.select().from(takes).where(inArray(takes[target], ids)).orderBy(asc(takes.createdAt));
-  for (const take of rows) {
+  const rows = await db
+    .select({
+      on: takes[target],
+      id: takes.id,
+      expectedText: takes.expectedText,
+      durationMs: takes.durationMs,
+      recordedBy: takes.recordedBy,
+      createdAt: takes.createdAt,
+      status: takes.scoreStatus,
+      score: takes.score,
+      misses: takes.misses,
+      error: takes.error,
+    })
+    .from(takes)
+    .where(inArray(takes[target], ids))
+    .orderBy(asc(takes.createdAt));
+  for (const { on, status, score, misses, error, ...take } of rows) {
     const view: TakeView = {
-      id: take.id,
+      ...take,
       url: `/api/takes/${take.id}/audio`,
-      expectedText: take.expectedText,
-      durationMs: take.durationMs,
-      recordedBy: take.recordedBy,
-      createdAt: take.createdAt,
-      score: take.scoreStatus && {
-        status: take.scoreStatus,
-        score: take.score,
-        misses: take.misses ?? [],
-        error: take.error,
-      },
+      score: status && { status, score, misses: misses ?? [], error },
     };
-    byTarget.set(take[target]!, [...(byTarget.get(take[target]!) ?? []), view]);
+    byTarget.set(on!, [...(byTarget.get(on!) ?? []), view]);
   }
   return byTarget;
 }
@@ -181,8 +193,12 @@ export async function takesOn(
 export async function scoreTake(env: Env, db: Db, takeId: string, lastAttempt: boolean): Promise<void> {
   const base = env.PRONUNCIATION_URL;
   if (!base) return;
-  const take = await db.select().from(takes).where(eq(takes.id, takeId)).get();
-  if (!take || take.scoreStatus !== "scoring" || take.expectedText === null) return;
+  const take = await db
+    .select({ status: takes.scoreStatus, audioKey: takes.audioKey, expectedText: takes.expectedText })
+    .from(takes)
+    .where(eq(takes.id, takeId))
+    .get();
+  if (!take || take.status !== "scoring" || take.expectedText === null) return;
   const { status, ...fields } = await readPronunciation(
     env,
     base,

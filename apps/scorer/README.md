@@ -42,6 +42,11 @@ The score is the mean of the marks each sound earns. On speechocean762 the takes
 its raters gave 10 out of 10 get a median of 97, and those they gave 5 or less
 get 64. Its speakers are Mandarin speakers; no other accent has been measured.
 
+A miss is a hint, not a verdict. The bar for one marks half of the words the
+raters marked down, and one in twelve of the words they gave full marks. It
+finds a wrong consonant far more often than a wrong vowel: "ship" said as
+"sheep" lowers the score but is seldom named.
+
 A dropped r, a tapped t and the weak vowels of words such as "the" are not
 mistakes. `ALSO_RIGHT` and `WEAK` in `scorer.py` list them.
 
