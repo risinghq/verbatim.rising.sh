@@ -1,9 +1,8 @@
-import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import { review } from "../src/data/lessons";
 import { endRoom, enterRoom, openLinkedCall, startCall, sessionBoard } from "../src/data/rooms";
 import { me } from "../src/data/account";
-import { type Client, heard, ok, ORIGIN, pair, refusal, segment, send, webm } from "./helpers";
+import { type Client, heard, mockWhisper, ok, ORIGIN, pair, refusal, segment, send, webm } from "./helpers";
 
 const CALL = "https://meet.google.com/abc-defg-hij";
 const BOT = { authorization: "Bearer test-bot-secret" };
@@ -29,7 +28,7 @@ function fakeBot(status = 202) {
 /** A second later, the bot sends a piece of one person's audio, and Whisper hears these words in it. */
 function botSays(lessonId: string, speaker: string, ...words: [string, number, number][]) {
   vi.setSystemTime(Date.now() + 1000);
-  vi.spyOn(env.AI, "run").mockResolvedValueOnce(heard(segment(-0.2, ...words)) as never);
+  mockWhisper().mockResolvedValueOnce(heard(segment(-0.2, ...words)));
   return botPiece(lessonId, speaker, BOT);
 }
 
@@ -125,7 +124,7 @@ describe("the Meet notes bot", () => {
 /** A second later, this person's browser sends a piece of one voice of the call. */
 const voicePiece = (sender: Client, lessonId: string, voice: string, word = "Hi!") => {
   vi.setSystemTime(Date.now() + 1000);
-  vi.spyOn(env.AI, "run").mockResolvedValueOnce(heard(segment(-0.2, [word, 0, 0.4])) as never);
+  mockWhisper().mockResolvedValueOnce(heard(segment(-0.2, [word, 0, 0.4])));
   return sender.send(`/api/lessons/${lessonId}/live?agoMs=0&voice=${voice}`, {
     method: "POST",
     raw: { body: webm(1), type: "audio/webm" },

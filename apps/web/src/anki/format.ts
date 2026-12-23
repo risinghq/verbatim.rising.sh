@@ -4,7 +4,7 @@ import { CARD_PROMPTS, NOTE_TYPES } from "../lib/labels";
 export const DEFAULT_ANKI_DECK = "Verbatim";
 
 export type AnkiFormatOptions = {
-  /** Root deck name in Anki. Defaults to "Verbatim". */
+  /** Root deck name in Anki. */
   deckName?: string;
   /** Put each lesson in a subdeck ("Verbatim::2026-12-15 Title"). */
   groupByLesson?: boolean;

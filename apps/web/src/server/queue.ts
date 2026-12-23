@@ -15,9 +15,7 @@ export type TranscribePiece = {
   /** The transcript attempt this piece belongs to; see transcribe.ts. */
   runId: string;
   audioKey: string;
-  /** The one person on this track, or null for a participant who is not in the lesson. */
   speakerId: string | null;
-  /** Where the track starts, in milliseconds after the lesson started. */
   offsetMs: number;
   /** The piece's place among the pieces of every track in the run. */
   index: number;

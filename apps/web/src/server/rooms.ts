@@ -13,9 +13,7 @@ import { agreeToRecording, type User } from "./users";
 
 /**
  * Puts the user in the pair's room. The first of the two to enter starts the
- * lesson and its meeting; the second joins the same one. A first entry must
- * come from the room notice, since entering is the person's agreement to
- * being recorded.
+ * lesson and its meeting; the second joins the same one.
  */
 export async function enterRoom(
   env: Env,

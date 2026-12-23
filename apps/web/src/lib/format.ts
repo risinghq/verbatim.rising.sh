@@ -52,7 +52,6 @@ export function formatTime(ms: number): string {
 
 const DAY_MS = 86_400_000;
 
-/** Says when a card comes back. */
 export function formatDueIn(dueAt: number, now: number): string {
   const ms = dueAt - now;
   if (ms <= 0) return "now";

@@ -11,10 +11,8 @@ import { type Entry, VideoRoom } from "../../room/VideoRoom";
 import { ErrorText, PageHeader, Ready } from "../../ui";
 
 /**
- * The pair's lesson room. The lesson runs here, where the room records each
- * person's audio on its own track; in Google Meet, where a notes bot hears the
- * call; or in Zoom, where the tutor's browser does. The board holds the page in
- * all three.
+ * The pair's lesson room. The board holds the page whether the call runs here, in
+ * Google Meet or in Zoom.
  */
 export default function RoomPage() {
   const { me } = useAccount();

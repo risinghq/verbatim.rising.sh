@@ -14,7 +14,6 @@ const PIECE_BYTES = 2_000_000;
 /** A WebM writes a cluster about every 20 KB, so a window this size holds the three a cut needs. */
 const WINDOW_BYTES = 131_072;
 
-/** One person's recording in a room lesson. A null speaker matched no member of the lesson. */
 export type Track = { audioKey: string; speakerId: string | null; offsetMs: number };
 
 /**

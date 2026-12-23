@@ -17,8 +17,8 @@ type Guest = typeof guests.$inferSelect;
 export const isOpen = (lesson: Lesson) => lesson.status === "recording" && lesson.meetingId !== null;
 
 /**
- * The code in an open lesson's guest link, made on first request. Two first
- * requests at once both return the code that was stored.
+ * The code in an open lesson's guest link, made on first request. Racing
+ * requests get the same code.
  */
 export async function guestCode(db: Db, user: User, lessonId: string): Promise<string> {
   requireTutor(user);

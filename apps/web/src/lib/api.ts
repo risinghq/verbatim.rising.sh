@@ -84,10 +84,7 @@ export const savePractice = (itemId: string, take: Blob, durationMs: number, par
     part === undefined ? { durationMs } : { durationMs, part },
   );
 
-/**
- * agoMs is how long before this call the piece started. The tutor also sends
- * their partner's voice in a Zoom lesson.
- */
+/** agoMs is how long before this call the piece started. */
 export const saveLivePiece = (
   lessonId: string,
   piece: Blob,
@@ -107,16 +104,16 @@ export const EXPORT_URL = "/api/me/export";
 
 /**
  * Turns a thrown value into a sentence for the screen. A server function that
- * refuses a call throws a plain `{ message, status }`, not an Error. A page
- * whose code did not arrive throws a TypeError that names the module. A tab
- * opened before a deploy or a secret change calls functions the new version
- * does not know, and Solid marks that error `unknownFunction`. The app does not
- * reload on its own, since a reload drops a take being recorded.
+ * refuses a call throws a plain `{ message, status }`, not an Error.
  */
 export function errorMessage(cause: unknown): string {
+  // Solid's mark on a call the running version does not know, from a tab opened
+  // before a deploy or a secret change. A reload would drop a take being recorded,
+  // so the person chooses when.
   if (typeof cause === "object" && cause !== null && "unknownFunction" in cause) {
     return "Verbatim was updated. Reload the page and try again.";
   }
+  // A page whose code did not arrive.
   if (cause instanceof TypeError && /module|import/i.test(cause.message)) return NO_CONNECTION;
   if (CODE_ERRORS.some((kind) => cause instanceof kind)) return UNEXPECTED;
   if (

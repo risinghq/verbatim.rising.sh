@@ -154,6 +154,9 @@ export const segment = (avg_logprob: number, ...words: [string, number, number][
   words: words.map(([word, start, end]) => ({ word, start, end })),
 });
 
+/** Stands in for Whisper. The binding's type covers every model, so its own mock takes no reply. */
+export const mockWhisper = () => vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
+
 /** The JSON of a response that must have succeeded. */
 export async function ok<T>(sent: Promise<Response>): Promise<T> {
   const res = await sent;

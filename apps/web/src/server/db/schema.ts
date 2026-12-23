@@ -75,8 +75,7 @@ export const lessons = sqliteTable(
     /** The RealtimeKit composite recording of a room lesson: everyone mixed into one audio file. */
     mixRecordingId: text("mix_recording_id"),
     /**
-     * The Google Meet or Zoom call a lesson runs in. The notes bot hears a Meet
-     * call, and the tutor's browser hears a Zoom call. Such a lesson has no
+     * The Google Meet or Zoom call a lesson runs in. Such a lesson has no
      * RealtimeKit meeting: its live lines are its transcript.
      */
     meetUrl: text("meet_url"),
@@ -116,9 +115,7 @@ export const agendaItems = sqliteTable(
       .notNull()
       .references(() => users.id),
     kind: text().$type<AgendaKind>().notNull(),
-    /** The topic, or the reading's title. */
     text: text().notNull(),
-    /** The reading passage; null for a topic. */
     body: text(),
     /**
      * The bank question this topic copied. `removeQuestion` clears it, and the
@@ -151,7 +148,6 @@ export const turns = sqliteTable(
       .notNull()
       .references(() => users.id),
     startedAt: integer("started_at").notNull(),
-    /** Null while the pair is on it. */
     endedAt: integer("ended_at"),
   },
   (table) => [
@@ -213,7 +209,6 @@ export const annotations = sqliteTable(
       .references(() => lines.id, { onDelete: "cascade" }),
     type: text().$type<AnnotationType>().notNull(),
     note: text().notNull(),
-    /** The wording the student should have said instead of the noted words. */
     correction: text(),
     /** A pronunciation note's syllables in the contract's stored form, such as "li·ˈbrar·y". */
     syllables: text(),
