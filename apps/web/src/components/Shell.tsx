@@ -2,13 +2,10 @@ import { Errored, onSettled } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useLocation, useNavigate } from "@solidjs/router";
 import { useAccount } from "../lib/account";
-import { errorMessage } from "../lib/api";
 import { clearInvite, isJoinPath } from "../lib/invite";
 import { Brand } from "../ui/Brand";
-import { ErrorText } from "../ui/ErrorText";
-import { PageHeader } from "../ui/PageHeader";
-import { Reload } from "../ui/Ready";
 import { MainNav } from "./MainNav";
+import { PageFailed } from "./PageFailed";
 import { ProfileMenu } from "./ProfileMenu";
 import styles from "./Shell.module.css";
 
@@ -31,19 +28,10 @@ export function Shell(props: { children: JSX.Element }) {
         <ProfileMenu />
       </aside>
       <main class={styles.page}>
-        <Errored fallback={(cause) => <PageFailed cause={cause()} />}>{props.children}</Errored>
+        <Errored fallback={(cause) => <PageFailed title="This page did not open" cause={cause()} />}>
+          {props.children}
+        </Errored>
       </main>
-    </div>
-  );
-}
-
-/** Stands in for one page, so the menu still leads to the others. */
-function PageFailed(props: { cause: unknown }) {
-  return (
-    <div class="stack">
-      <PageHeader title="This page did not open" />
-      <ErrorText>{errorMessage(props.cause)}</ErrorText>
-      <Reload />
     </div>
   );
 }

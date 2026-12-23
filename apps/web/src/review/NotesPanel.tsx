@@ -21,7 +21,7 @@ export function NotesPanel(props: { review: Review; onJump: (lineId: string) => 
       when={notes().length > 0}
       fallback={
         <Empty title="No notes yet">
-          <Show when={!props.review.lesson.readOnly}>
+          <Show when={!props.review.lesson.readOnly && props.review.lines.length > 0}>
             <p class="muted">Select words in the transcript to note what to practise.</p>
           </Show>
         </Empty>

@@ -72,7 +72,7 @@
   }
 
   h1 {
-    font-size: var(--text-xl);
+    font-size: var(--text-title);
     font-weight: var(--weight-strong);
     line-height: var(--leading-tight);
   }

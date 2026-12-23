@@ -77,8 +77,15 @@
 
   /* The margin gives back the padding, so its words start where other rows start theirs. */
   .summary {
+    --summary-pad: var(--space-1);
+
     width: 100%;
-    margin-block: calc(-1 * var(--space-1));
+    margin-block: calc(-1 * var(--summary-pad));
+  }
+
+  /* Level with the title, as an action beside it is. */
+  .summary::after {
+    inset-block-start: calc(var(--summary-pad) + 0.5lh);
   }
 
   .item {
@@ -95,7 +102,7 @@
     }
 
     .summary {
-      margin-block: calc(-1 * var(--space-3));
+      --summary-pad: var(--space-3);
     }
   }
 

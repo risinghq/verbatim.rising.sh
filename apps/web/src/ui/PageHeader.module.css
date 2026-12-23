@@ -20,6 +20,14 @@
     font-size: var(--text-lg);
   }
 
+  /* Its arrow stands on the content's edge, and the target reaches past it. */
+  .back {
+    --button-pad: 0;
+
+    width: var(--control);
+    margin-inline: calc((1rem - var(--control)) / 2) calc(-1 * var(--space-3));
+  }
+
   .title {
     display: flex;
     flex-wrap: wrap;

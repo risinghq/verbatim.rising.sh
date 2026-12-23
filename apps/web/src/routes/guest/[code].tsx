@@ -9,7 +9,7 @@ import { type Call, createCall } from "../../room/call";
 import { createBoardFeed } from "../../room/boardFeed";
 import { CallPanel } from "../../room/CallPanel";
 import { Button } from "../../ui/Button";
-import { DocumentShell } from "../../ui/DocumentShell";
+import { DocumentColumn, DocumentShell } from "../../ui/DocumentShell";
 import { ErrorText } from "../../ui/ErrorText";
 import { Field } from "../../ui/Field";
 import { PageHeader } from "../../ui/PageHeader";
@@ -29,7 +29,7 @@ export default function GuestPage() {
   const params = useParams();
   return (
     <DocumentShell>
-      <main class={styles.page}>
+      <main>
         <Ready>
           <Errored
             fallback={(cause) => (
@@ -53,10 +53,10 @@ export default function GuestPage() {
 
 function Notice(props: { title: string; children: JSX.Element }) {
   return (
-    <section class={["stack", styles.notice]}>
+    <DocumentColumn class="stack">
       <h1>{props.title}</h1>
       {props.children}
-    </section>
+    </DocumentColumn>
   );
 }
 
@@ -141,7 +141,7 @@ function GuestRoom(props: { entry: Entry; tutorName: string; onEnded: () => void
     },
   );
   return (
-    <>
+    <div class={styles.room}>
       <PageHeader title={`${props.tutorName}’s lesson`}>
         <Show when={room().recording}>
           <RecMark title="This room is being recorded" />
@@ -160,6 +160,6 @@ function GuestRoom(props: { entry: Entry; tutorName: string; onEnded: () => void
           </BoardPanel>
         </Ready>
       </RoomLayout>
-    </>
+    </div>
   );
 }

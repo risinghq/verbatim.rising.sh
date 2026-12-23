@@ -22,6 +22,7 @@ export function PageHeader(props: {
         {(back) => (
           <LinkButton
             variant="quiet"
+            class={styles.back}
             href={back().href}
             aria-label={`Back to ${back().label}`}
             title={`Back to ${back().label}`}

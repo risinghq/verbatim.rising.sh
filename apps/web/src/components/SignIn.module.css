@@ -10,8 +10,6 @@
 }
 
 .title {
-  font-size: var(--text-title);
-  line-height: var(--leading-tight);
   text-wrap: balance;
 }
 

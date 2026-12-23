@@ -13,7 +13,7 @@
   --text-base: 0.875rem;
   /* A page's name, and words the student reads or says. */
   --text-lg: 1rem;
-  --text-xl: 1.25rem;
+  /* The title of a page outside the app's menu. */
   --text-title: 1.5rem;
   /* The question on the room's board, read from across a call. */
   --text-display: clamp(1.5rem, 1rem + 2vw, 2.25rem);
@@ -38,7 +38,6 @@
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-card: 8px;
-  --radius-lg: 12px;
   --radius-list: 8px;
   --radius-overlay: 12px;
   --radius-full: 9999px;

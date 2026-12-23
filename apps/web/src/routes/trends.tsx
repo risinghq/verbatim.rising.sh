@@ -4,9 +4,8 @@ import { trends as loadTrends } from "../data/lessons";
 import { createRead } from "../lib/data";
 import { count, formatDate, formatDay } from "../lib/format";
 import { NOTE_TYPES } from "../lib/labels";
-import { Badge } from "../ui/Badge";
 import { Empty } from "../ui/Empty";
-import { List, ListAction, ListDetail, ListRow, ListSummary, ListTitle } from "../ui/List";
+import { List, ListDetail, ListItem, ListSummary, ListTitle } from "../ui/List";
 import { PageHeader } from "../ui/PageHeader";
 import { Ready } from "../ui/Ready";
 import styles from "./trends.module.css";
@@ -113,38 +112,34 @@ function Recurring(props: { terms: RecurringTerm[] }) {
 
 function Term(props: { term: RecurringTerm }) {
   return (
-    <ListRow align="start" class={styles.term}>
-      <details class={styles.places}>
+    <ListItem>
+      <details>
         <ListSummary>
           <ListTitle>{props.term.term}</ListTitle>
           <ListDetail>
+            {props.term.types.map((type) => NOTE_TYPES[type].label).join(", ")} ·{" "}
             {count(props.term.count, "note")} in {count(props.term.lessonCount, "lesson")}, last{" "}
             {formatDate(props.term.lastSeenAt)}
           </ListDetail>
         </ListSummary>
-        <ul class={["stack-sm", styles.occurrences]}>
+        <ul class={["stack", styles.occurrences]}>
           <For each={props.term.occurrences}>
             {(occurrence) => (
               <li>
-                <a class="line-link" href={`/lessons/${occurrence.lessonId}`}>
-                  {formatDate(occurrence.lessonStartedAt)}
-                </a>
                 <Show when={occurrence.lineText}>
-                  <q class="muted"> {occurrence.lineText}</q>
+                  <p>{occurrence.lineText}</p>
                 </Show>
                 <Show when={occurrence.note}>
-                  <p>{occurrence.note}</p>
+                  <p class="muted">{occurrence.note}</p>
                 </Show>
+                <a class="line-link small-print" href={`/lessons/${occurrence.lessonId}`}>
+                  {formatDate(occurrence.lessonStartedAt)}
+                </a>
               </li>
             )}
           </For>
         </ul>
       </details>
-      <ListAction class={styles.types}>
-        <For each={props.term.types}>
-          {(type) => <Badge tone={NOTE_TYPES[type].tone}>{NOTE_TYPES[type].label}</Badge>}
-        </For>
-      </ListAction>
-    </ListRow>
+    </ListItem>
   );
 }

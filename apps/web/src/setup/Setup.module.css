@@ -1,18 +1,3 @@
-.setup {
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
-}
-
-.bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-3) var(--space-6);
-  border-bottom: 1px solid var(--line);
-}
-
 .account {
   display: flex;
   align-items: center;
@@ -25,32 +10,4 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.main {
-  display: flex;
-  justify-content: center;
-  padding: var(--space-12) var(--space-6);
-}
-
-.page {
-  width: min(100%, 30rem);
-}
-
-.page h1 {
-  font-size: var(--text-title);
-}
-
-.page p {
-  font-size: var(--text-base);
-}
-
-@media (width < 40rem) {
-  .bar {
-    padding: var(--space-3) var(--space-4);
-  }
-
-  .main {
-    padding: var(--space-8) var(--space-4);
-  }
 }

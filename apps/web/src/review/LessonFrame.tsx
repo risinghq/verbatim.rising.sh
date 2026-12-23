@@ -5,12 +5,12 @@ import { Pencil } from "@lucide/solid";
 import { MAX_TITLE_LENGTH } from "../shared/lesson";
 import type { Review } from "../shared/review";
 import { renameLesson, review as loadReview } from "../data/lessons";
-import { errorMessage } from "../lib/api";
 import { createPoll, createRead, createTask } from "../lib/data";
 import { isRunActive, isUnderway } from "../lib/labels";
 import { Button } from "../ui/Button";
 import { ErrorText } from "../ui/ErrorText";
 import { PageHeader } from "../ui/PageHeader";
+import { PageFailed } from "../components/PageFailed";
 import { isScoring } from "../components/Takes";
 
 const POLL_MS = 4000;
@@ -30,19 +30,7 @@ export function LessonFrame(props: { view: Component<LessonViewProps>; wide?: bo
 function Lesson(props: { id: string; view: Component<LessonViewProps>; wide?: boolean }) {
   const review = createRead(() => loadReview(props.id));
   return (
-    <Errored
-      fallback={(cause) => (
-        <>
-          <PageHeader title="Lesson" />
-          <ErrorText>{errorMessage(cause())}</ErrorText>
-          <p>
-            <a class="line-link" href="/">
-              Go to your lessons
-            </a>
-          </p>
-        </>
-      )}
-    >
+    <Errored fallback={(cause) => <PageFailed title="Lesson" cause={cause()} />}>
       <Loading
         fallback={
           <>
