@@ -9,11 +9,13 @@ export function PlayButton(props: {
   /** What it plays, for a screen reader: "take" is read as "Play the take". */
   name: string;
   disabled?: boolean;
+  quiet?: boolean;
   onClick: () => void;
   children?: JSX.Element;
 }) {
   return (
     <Button
+      variant={props.quiet ? "quiet" : undefined}
       disabled={props.disabled}
       aria-label={`${props.playing ? "Pause" : "Play"} the ${props.name}`}
       onClick={() => props.onClick()}

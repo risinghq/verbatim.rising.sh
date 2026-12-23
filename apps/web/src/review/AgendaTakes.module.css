@@ -1,5 +1,17 @@
+.parts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
 .part {
-  padding-left: var(--space-3);
-  border-left: 2px solid var(--border-control);
-  line-height: var(--leading);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* What the student reads aloud, so it is the largest thing in its row. */
+.passage {
+  max-width: var(--reading-width);
+  font-size: var(--text-lg);
 }

@@ -17,7 +17,7 @@
   }
 
   .header h1 {
-    font-size: var(--text-base);
+    font-size: var(--text-lg);
   }
 
   .title {

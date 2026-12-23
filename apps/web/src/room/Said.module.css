@@ -11,7 +11,7 @@
   gap: var(--space-2);
   padding: 0;
   list-style: none;
-  font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+  font-size: var(--text-title);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -68,7 +68,7 @@
 
 .speaker {
   margin-top: var(--space-2);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   font-weight: var(--weight-strong);
   color: var(--text-muted);
 }

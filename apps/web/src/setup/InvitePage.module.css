@@ -1,6 +1,6 @@
 .spoken {
   font-family: ui-monospace, monospace;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   font-weight: var(--weight-strong);
   letter-spacing: 0.2em;
   color: var(--text);

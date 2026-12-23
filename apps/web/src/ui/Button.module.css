@@ -84,6 +84,13 @@
     }
   }
 
+  /* On touch it is as tall as the others, so its words are as large too. */
+  @media (pointer: coarse) {
+    .button.small {
+      font-size: var(--text-base);
+    }
+  }
+
   .button.large {
     min-height: var(--field);
     font-size: var(--text-base);

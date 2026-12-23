@@ -46,7 +46,7 @@
   padding: 0 var(--space-1);
   border-radius: 999px;
   background: var(--inverse);
-  font-size: var(--text-2xs);
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   line-height: 1.125rem;
   color: var(--inverse-text);
@@ -79,7 +79,7 @@
     gap: 2px;
     min-width: 0;
     padding: var(--space-1) 0;
-    font-size: var(--text-2xs);
+    font-size: var(--text-xs);
   }
 
   .count {

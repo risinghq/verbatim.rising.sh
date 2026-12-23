@@ -25,7 +25,3 @@
   padding-left: var(--space-6);
   list-style: disc;
 }
-
-.document code {
-  font-size: 0.9em;
-}

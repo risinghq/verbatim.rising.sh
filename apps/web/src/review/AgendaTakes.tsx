@@ -24,26 +24,26 @@ export function ReadingPractice(props: PracticeProps) {
     );
   });
   return (
-    <div class="stack">
+    <div class={styles.parts}>
       <For each={parts()} keyed={false}>
-        {(part, index) => (
-          <section class="stack-sm">
-            <p class={styles.part}>{part()}</p>
-            <Show when={canPractise(props.lesson)}>
-              <TakeRecorder
-                label={parts().length === 1 ? "Read it aloud" : "Read this part aloud"}
-                maxMs={MAX_PRACTICE_MS}
-                save={(blob, durationMs) => saveAgendaTake(props.item.id, blob, durationMs, index)}
-                onSaved={props.reload}
-              />
-            </Show>
-            <Takes
-              takes={props.item.takes.filter((take) => take.expectedText === part())}
-              viewerId={props.lesson.viewerId}
-              reload={props.reload}
-            />
-          </section>
-        )}
+        {(part, index) => {
+          const takes = () => props.item.takes.filter((take) => take.expectedText === part());
+          return (
+            <section class={styles.part}>
+              <p class={styles.passage}>{part()}</p>
+              <Takes takes={takes()} viewerId={props.lesson.viewerId} reload={props.reload} />
+              <Show when={canPractise(props.lesson)}>
+                <TakeRecorder
+                  label={takes().length > 0 ? "Read it again" : "Read it aloud"}
+                  subject={parts().length > 1 ? `part ${index + 1}` : undefined}
+                  maxMs={MAX_PRACTICE_MS}
+                  save={(blob, durationMs) => saveAgendaTake(props.item.id, blob, durationMs, index)}
+                  onSaved={props.reload}
+                />
+              </Show>
+            </section>
+          );
+        }}
       </For>
       <Show when={earlier().length > 0}>
         <details>
@@ -59,16 +59,16 @@ export function ReadingPractice(props: PracticeProps) {
 export function TopicPractice(props: PracticeProps) {
   return (
     <>
+      <Takes takes={props.item.takes} viewerId={props.lesson.viewerId} reload={props.reload} />
       <Show when={canPractise(props.lesson)}>
         <TakeRecorder
-          label="Record"
+          label={props.item.takes.length > 0 ? "Record again" : "Record"}
           subject={props.item.text}
           maxMs={MAX_PRACTICE_MS}
           save={(blob, durationMs) => saveAgendaTake(props.item.id, blob, durationMs)}
           onSaved={props.reload}
         />
       </Show>
-      <Takes takes={props.item.takes} viewerId={props.lesson.viewerId} reload={props.reload} />
     </>
   );
 }
