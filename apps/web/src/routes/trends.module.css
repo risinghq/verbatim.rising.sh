@@ -1,5 +1,5 @@
 .scroll {
-  overflow-x: auto;
+  overflow: auto hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-list);
   background: var(--card);
