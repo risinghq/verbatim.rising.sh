@@ -122,11 +122,15 @@ async function openQuestion(db: Db, lessonId: string): Promise<string | null> {
   return item?.text ?? null;
 }
 
-/** What a guest sees next to the call: the question being answered, and nothing the pair wrote. */
+/** What a guest sees next to the call: the recording's state and the question being answered, and nothing the pair wrote. */
 export async function guestRoom(env: Env, db: Db, pass: string): Promise<GuestRoom> {
   const { lesson } = await requirePass(env, db, pass);
-  if (!isOpen(lesson)) return { open: false, question: null };
-  return { open: true, question: await openQuestion(db, lesson.id) };
+  if (!isOpen(lesson)) return { open: false, recording: false, question: null };
+  return {
+    open: true,
+    recording: lesson.recordingId !== null,
+    question: await openQuestion(db, lesson.id),
+  };
 }
 
 export async function lessonGuests(db: Db, lessonId: string): Promise<{ id: string; name: string }[]> {

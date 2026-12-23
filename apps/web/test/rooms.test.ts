@@ -741,7 +741,7 @@ describe("guests by link", () => {
     await tutor.run(endRoom, lessonId);
     expect(await anyone(guestInvite, code)).toMatchObject({ open: false });
     expect(await refusal(anyone(joinAsGuest, code, "Gala Guest", pass))).toBe(409);
-    expect(await anyone(guestRoom, pass)).toEqual({ open: false, question: null });
+    expect(await anyone(guestRoom, pass)).toEqual({ open: false, recording: false, question: null });
     expect((await sendGuestPiece(pass)).status).toBe(409);
     const planned = await tutor.run(planLesson, "Later");
     expect(await tutor.refused(guestCode, planned.id)).toBe(409);
@@ -791,9 +791,16 @@ describe("guests by link", () => {
   it("shows a guest the open question, but never a line from the student's review cards", async () => {
     const { tutor, student, lessonId, ask } = await openRoom();
     const { pass } = await anyone(joinAsGuest, await tutor.run(guestCode, lessonId), "Gala Guest", null);
-    expect(await anyone(guestRoom, pass)).toEqual({ open: true, question: null });
+    expect(await anyone(guestRoom, pass)).toEqual({ open: true, recording: false, question: null });
     await tutor.run(startTurn, lessonId, await ask("Why this company?"));
-    expect(await anyone(guestRoom, pass)).toEqual({ open: true, question: "Why this company?" });
+    expect(await anyone(guestRoom, pass)).toEqual({
+      open: true,
+      recording: false,
+      question: "Why this company?",
+    });
+
+    await tutor.run(startRoomRecording, lessonId);
+    expect(await anyone(guestRoom, pass)).toMatchObject({ recording: true });
 
     later(5000);
     await ok(say(student, lessonId, 1000, ["I", 0, 0.2], ["go", 0.2, 0.4], ["yesterday.", 0.4, 0.9]));
@@ -809,6 +816,6 @@ describe("guests by link", () => {
     const { due } = await tutor.run(sessionBoard, lessonId);
     const { id: drill } = await tutor.run(addCard, lessonId, due[0]!.id);
     await tutor.run(startTurn, lessonId, drill);
-    expect(await anyone(guestRoom, pass)).toEqual({ open: true, question: null });
+    expect(await anyone(guestRoom, pass)).toEqual({ open: true, recording: true, question: null });
   });
 });

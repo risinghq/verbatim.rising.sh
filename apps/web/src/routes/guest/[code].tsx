@@ -142,10 +142,12 @@ function GuestRoom(props: { entry: Entry; tutorName: string; onEnded: () => void
     <>
       <header class="row">
         <h1>{props.tutorName}’s lesson</h1>
-        <RecMark title="This room is being recorded" />
+        <Show when={room().recording}>
+          <RecMark title="This room is being recorded" />
+        </Show>
       </header>
       <ErrorText>{call.error()}</ErrorText>
-      <RoomLayout stage={call.setStage}>
+      <RoomLayout stage={call.setStage} joining={call.joining()}>
         <Ready>
           <BoardPanel live>
             <Show

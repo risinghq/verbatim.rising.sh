@@ -269,10 +269,11 @@ The guest reads the room notice, types a name and joins. `joinAsGuest` in
 ([auth.md](auth.md#guest-pass)). The tab keeps the pass, so a guest who reloads
 gives a name again and stays the same speaker. A lesson takes 8 guests.
 
-A guest sees the call and the question on now. The transcript, the notes and the
-question list stay with the pair, and a question that comes from a review card
-is not shown. The page follows the current question the way the session board
-follows its changes.
+A guest sees the call, the question on now, and **REC** once the recording has
+started. Only the pair's pages start it, so nothing records a guest who joins
+before them. The transcript, the notes and the question list stay with the pair,
+and a question that comes from a review card is not shown. The page follows the
+current question the way the session board follows its changes.
 
 Guests are recorded and transcribed like the pair, under the name they typed.
 The link stops working when the lesson ends. There is no other way to revoke it.

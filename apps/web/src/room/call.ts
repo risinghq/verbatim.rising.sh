@@ -15,6 +15,7 @@ export function createCall(call: Accessor<Call | null>) {
   const [stage, setStage] = createSignal<HTMLDivElement>();
   const [channel, setChannel] = createSignal<BoardChannel>();
   const [error, setError] = createSignal<string>();
+  const joining = () => !channel() && !error();
 
   // The SDK touches the camera and the DOM, so it loads only in the browser,
   // once there is a node to mount the meeting in.
@@ -49,7 +50,7 @@ export function createCall(call: Accessor<Call | null>) {
     },
   );
 
-  return { setStage, channel, error };
+  return { setStage, channel, joining, error };
 }
 
 /**
