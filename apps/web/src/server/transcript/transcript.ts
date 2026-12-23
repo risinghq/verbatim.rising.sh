@@ -1,8 +1,8 @@
-import { and, eq, inArray, notLike, sql } from "drizzle-orm";
+import { and, eq, inArray, notLike, or, sql } from "drizzle-orm";
 import { align, words as textWords } from "../../lib/align";
 import type { Lesson } from "../people/access";
-import { batch, type Db } from "../db/client";
-import { annotations, inkStrokes, lessonTracks, lines, segments, users } from "../db/schema";
+import { batch, type Db, isNullViolation, type Statement } from "../db/client";
+import { annotations, inkStrokes, lessons, lessonTracks, lines, segments, users } from "../db/schema";
 import { lessonGuests } from "../lesson/guests";
 import { moveLine, moveNote, moveWords, type Span } from "./reanchor";
 import type { Word } from "./whisper";
@@ -15,6 +15,8 @@ const LINE_MAX_MS = 15_000;
 const LIVE_DRIFT_MS = 2000;
 /** A multi-row insert stays under D1's 100 bound parameters: 8 columns × 12 rows. */
 const ROWS_PER_INSERT = 12;
+/** How often the swap reads the marks again when someone adds one meanwhile. */
+const SWAP_TRIES = 5;
 
 /** The words heard in one piece of a speaker's track. */
 export type Heard = { speakerId: string | null; words: Word[] };
@@ -108,8 +110,27 @@ function unrecordedPart(line: LineText, tracks: TrackStart[], parts: Heard[]): L
 }
 
 /**
+ * Fails its batch when the lesson has a mark that is not in `seen`, by setting
+ * the status, which cannot be null, to null. Nothing else in a batch can stop it.
+ */
+function refuseUnseen(db: Db, lessonId: string, seen: { id: string }[]) {
+  const ids = JSON.stringify(seen.map((mark) => mark.id));
+  const unseen = [annotations, inkStrokes, segments].map(
+    (marks) => sql`exists (
+      select 1 from ${marks}
+      where ${marks.lessonId} = ${lessonId} and ${marks.id} not in (select value from json_each(${ids}))
+    )`,
+  );
+  return db
+    .update(lessons)
+    .set({ status: sql`null` })
+    .where(and(eq(lessons.id, lessonId), or(...unseen)));
+}
+
+/**
  * The updates that put each note, answer tag and ink stroke on the new line
  * that holds its words. A stroke whose words are gone goes with its old line.
+ * A mark added after this read fails the batch, or it would go with its line too.
  */
 async function markMoves(db: Db, lessonId: string, old: Span[], next: Span[]) {
   const [notes, tags, strokes] = await Promise.all([
@@ -137,7 +158,7 @@ async function markMoves(db: Db, lessonId: string, old: Span[], next: Span[]) {
       .where(eq(inkStrokes.lessonId, lessonId)),
   ]);
   const byId = new Map(old.map((line) => [line.id, line]));
-  const updates = [];
+  const updates: Statement[] = [refuseUnseen(db, lessonId, [...notes, ...tags, ...strokes])];
   for (const note of notes) {
     const line = byId.get(note.lineId);
     const anchor = line && moveNote(line, note, next);
@@ -187,7 +208,7 @@ export async function replaceLines(
   lesson: Lesson,
   runId: string,
   parts: Heard[],
-  finish: Parameters<typeof batch>[1][number],
+  finish: Statement,
 ): Promise<void> {
   const prefix = `${runId}-`;
   const fromBefore = and(eq(lines.lessonId, lesson.id), notLike(lines.id, `${prefix}%`));
@@ -215,7 +236,7 @@ export async function replaceLines(
       startMs,
       endMs,
     }));
-  const inserts = [];
+  const inserts: Statement[] = [];
   for (let i = 0; i < rows.length; i += ROWS_PER_INSERT) {
     inserts.push(
       db
@@ -225,16 +246,25 @@ export async function replaceLines(
     );
   }
 
-  await batch(db, [
-    // An order is unique in a lesson, so the old lines step aside for the new ones.
-    db
-      .update(lines)
-      .set({ ord: sql`-${lines.ord} - 1` })
-      .where(fromBefore),
-    ...inserts,
-    // Deleting a line deletes its notes, cards and strokes, so they move first.
-    ...(await markMoves(db, lesson.id, before, rows)),
-    db.delete(lines).where(fromBefore),
-    finish,
-  ]);
+  const swap = async () =>
+    batch(db, [
+      // An order is unique in a lesson, so the old lines step aside for the new ones.
+      db
+        .update(lines)
+        .set({ ord: sql`-${lines.ord} - 1` })
+        .where(fromBefore),
+      ...inserts,
+      // Deleting a line deletes its notes, cards and strokes, so they move first.
+      ...(await markMoves(db, lesson.id, before, rows)),
+      db.delete(lines).where(fromBefore),
+      finish,
+    ]);
+  for (let tries = 1; ; tries += 1) {
+    try {
+      await swap();
+      return;
+    } catch (error) {
+      if (!isNullViolation(error) || tries === SWAP_TRIES) throw error;
+    }
+  }
 }

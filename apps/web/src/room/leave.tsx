@@ -5,6 +5,9 @@ import { useAccount } from "../lib/account";
 import { createTask } from "../lib/data";
 import { Button } from "../ui/Button";
 
+/** How long the last words may hold up the end of a lesson. */
+const LAST_WORDS_MS = 10_000;
+
 /**
  * Leaving a lesson for its page: `end` ends it first and tells the other
  * browser; `follow` leaves a lesson that someone else, or the bot, ended.
@@ -25,7 +28,8 @@ export function createEnd(
     const lesson = lessonId();
     void ending.run(
       async () => {
-        await before?.();
+        const late = new Promise<void>((resolve) => setTimeout(resolve, LAST_WORDS_MS));
+        await Promise.race([before?.(), late]);
         return endRoom(lesson);
       },
       () => {

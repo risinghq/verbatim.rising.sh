@@ -33,7 +33,7 @@ type AudioUpdate = { audioEnabled: boolean; audioTrack: MediaStreamTrack };
 export type PieceSender = {
   /** The track to hear from now on, or none while the voice is muted. */
   use: (track: MediaStreamTrack | undefined) => void;
-  /** Sends what was said up to now and waits until every piece has left. */
+  /** Sends what was said up to now, waits until every piece has left, and goes on hearing. */
   flush: () => Promise<void>;
   /** Stops at once. Pieces that have not left are dropped. */
   stop: () => void;
@@ -115,9 +115,10 @@ export function sendPieces(save: SavePiece, saved: () => void): PieceSender {
     if (current) await finish(current, blind() || current.voiceMs >= MIN_VOICE_MS);
   };
 
-  const cut = () => {
-    void close();
+  const cut = async () => {
+    const closed = close();
     if (!stopped) begin();
+    await closed;
   };
 
   const tick = () => {
@@ -125,7 +126,7 @@ export function sendPieces(save: SavePiece, saved: () => void): PieceSender {
     if (!current) return;
     const age = Date.now() - current.startedAt;
     if (blind()) {
-      if (age >= BLIND_PIECE_MS) cut();
+      if (age >= BLIND_PIECE_MS) void cut();
       return;
     }
     analyser.getFloatTimeDomainData(samples);
@@ -136,7 +137,7 @@ export function sendPieces(save: SavePiece, saved: () => void): PieceSender {
       current.quietMs += TICK_MS;
     }
     // A silent piece restarts too, so the next one does not open on a long silence.
-    if (age >= MAX_PIECE_MS || (age >= MIN_PIECE_MS && current.quietMs >= PAUSE_MS)) cut();
+    if (age >= MAX_PIECE_MS || (age >= MIN_PIECE_MS && current.quietMs >= PAUSE_MS)) void cut();
   };
 
   const use = (next: MediaStreamTrack | undefined) => {
@@ -152,7 +153,7 @@ export function sendPieces(save: SavePiece, saved: () => void): PieceSender {
   };
 
   const flush = async () => {
-    await close();
+    await cut();
     await uploads;
   };
 
@@ -176,15 +177,20 @@ export function sendPieces(save: SavePiece, saved: () => void): PieceSender {
   return { use, flush, stop };
 }
 
-/** Sends this person's microphone in our room while it is on. Returns the stop. */
-export function startLiveLines(meeting: Meeting, save: SavePiece, saved: () => void): () => void {
+/** Sends this person's microphone in our room while it is on. */
+export function startLiveLines(
+  meeting: Meeting,
+  save: SavePiece,
+  saved: () => void,
+): Pick<PieceSender, "flush" | "stop"> {
   const sender = sendPieces(save, saved);
   const onAudio = ({ audioEnabled, audioTrack }: AudioUpdate) =>
     sender.use(audioEnabled ? audioTrack : undefined);
   meeting.self.on("audioUpdate", onAudio);
   sender.use(meeting.self.audioEnabled ? meeting.self.audioTrack : undefined);
-  return () => {
+  const stop = () => {
     meeting.self.off("audioUpdate", onAudio);
     sender.stop();
   };
+  return { flush: sender.flush, stop };
 }
