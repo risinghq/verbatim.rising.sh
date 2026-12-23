@@ -10,8 +10,10 @@ import {
   type ReadWord,
   type SpokenLine,
 } from "../lib/reading";
-import { Empty } from "../ui";
+import { Button } from "../ui/Button";
+import { Empty } from "../ui/Empty";
 import type { Composer } from "./Notes";
+import styles from "./ReadingPanel.module.css";
 
 type PanelProps = {
   review: Review;
@@ -115,7 +117,7 @@ function PassageReview(props: {
   const source = (): Source => (props.heard === null ? "transcript" : "recording");
 
   return (
-    <section class="note stack-sm" aria-label={props.item.text}>
+    <section class={["stack-sm", styles.passage]} aria-label={props.item.text}>
       <strong>{props.item.text}</strong>
       <Show
         when={reading().found}
@@ -125,18 +127,18 @@ function PassageReview(props: {
               {source() === "transcript" ? "The transcript does not hold" : "The recording does not hold"}{" "}
               this passage, so it was likely not read in this lesson.
             </p>
-            <p class="reading-body">{props.item.body}</p>
+            <p class={styles.body}>{props.item.body}</p>
           </>
         }
       >
         <p class="muted">
           {reading().heard} of {reading().total} words heard as written ·{" "}
           <Show when={props.heard !== null}>
-            <span class="read-word unclear">unclear</span> ·{" "}
+            <span class={styles.unclear}>unclear</span> ·{" "}
           </Show>
-          <span class="read-word misheard">misheard</span> · <span class="read-word missed">missed</span>
+          <span class={styles.misheard}>misheard</span> · <span class={styles.missed}>missed</span>
         </p>
-        <ol class="read-sentences">
+        <ol class={styles.sentences}>
           <For each={reading().sentences} keyed={false}>
             {(sentence, index) => (
               <SentenceRow
@@ -172,24 +174,24 @@ function SentenceRow(props: {
     playing() ? props.player.stop() : props.player.play(props.clipKey, span);
 
   return (
-    <li class="read-sentence stack-sm">
+    <li class="stack-sm">
       <p>
         <SentenceText sentence={props.sentence} source={props.source} />
       </p>
       <div class="row">
         <Show when={playable()}>
           {(span) => (
-            <button type="button" class="button quiet small" onClick={() => toggle(span())}>
+            <Button variant="quiet" size="small" onClick={() => toggle(span())}>
               {playing() ? "Stop" : "Play"}
-            </button>
+            </Button>
           )}
         </Show>
         <Show when={props.sentence.anchor}>
           {(anchor) => (
             <>
-              <button
-                type="button"
-                class="button quiet small"
+              <Button
+                variant="quiet"
+                size="small"
                 onClick={() =>
                   props.onNote({
                     lineId: anchor().lineId,
@@ -200,10 +202,10 @@ function SentenceRow(props: {
                 }
               >
                 Note
-              </button>
-              <button type="button" class="button quiet small" onClick={() => props.onJump(anchor().lineId)}>
+              </Button>
+              <Button variant="quiet" size="small" onClick={() => props.onJump(anchor().lineId)}>
                 Show line
-              </button>
+              </Button>
             </>
           )}
         </Show>
@@ -237,7 +239,7 @@ function SentenceText(props: { sentence: ReadSentence; source: Source }) {
     <For each={markedPieces(props.sentence)}>
       {(piece) =>
         piece.word ? (
-          <span class={`read-word ${piece.word.mark}`} title={wordTitle(piece.word, props.source)}>
+          <span class={styles[piece.word.mark]} title={wordTitle(piece.word, props.source)}>
             {piece.text}
           </span>
         ) : (

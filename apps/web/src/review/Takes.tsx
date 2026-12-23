@@ -4,7 +4,11 @@ import { createTask } from "../lib/data";
 import { formatDuration } from "../lib/format";
 import { scoreTone } from "../lib/labels";
 import { createRecorder, MAX_TAKE_MS } from "../lib/recorder";
-import { Badge, ErrorText } from "../ui";
+import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
+import { ErrorText } from "../ui/ErrorText";
+import { ListMain, ListRow } from "../ui/List";
+import styles from "./Takes.module.css";
 
 /** A saved recording of the student: a retry of a note or a practice take on the agenda. */
 export type SavedTake = {
@@ -39,36 +43,28 @@ export function TakeRecorder(props: {
           when={recorder.take()}
           fallback={
             <div class="row">
-              <button
-                type="button"
-                class="button"
-                data-recording={recorder.recording()}
+              <Button
+                variant={recorder.recording() ? "recording" : undefined}
                 onClick={() => recorder.toggle()}
               >
                 {recorder.recording() ? `Stop · ${formatDuration(recorder.elapsedMs())}` : props.label}
-              </button>
+              </Button>
             </div>
           }
         >
           {(take) => (
             <div class="row wrap">
-              <audio src={take().url} controls />
-              <button
-                type="button"
-                class="button primary"
+              <audio class={styles.audio} src={take().url} controls />
+              <Button
+                variant="primary"
                 disabled={saving.busy()}
                 onClick={() => void saving.run(() => props.save(take().blob, take().durationMs), saved)}
               >
                 Keep take
-              </button>
-              <button
-                type="button"
-                class="button quiet"
-                disabled={saving.busy()}
-                onClick={() => recorder.discard()}
-              >
+              </Button>
+              <Button variant="quiet" disabled={saving.busy()} onClick={() => recorder.discard()}>
                 Discard
-              </button>
+              </Button>
             </div>
           )}
         </Show>
@@ -89,9 +85,9 @@ export function TakeRow(props: {
   const complete = () => (props.take.score?.status === "complete" ? props.take.score : null);
 
   return (
-    <li class="list-row align-start">
-      <span class="list-main">
-        <audio src={props.take.url} controls preload="none" />
+    <ListRow align="start" class={styles.row}>
+      <ListMain class={styles.main}>
+        <audio class={styles.audio} src={props.take.url} controls preload="none" />
         <Show when={props.take.score?.status === "scoring"}>
           <span class="muted">Scoring the take…</span>
         </Show>
@@ -102,10 +98,10 @@ export function TakeRow(props: {
           {(transcript) => <span class="muted">Heard: {transcript()}</span>}
         </Show>
         <Show when={complete()?.words.length}>
-          <span class="misses">
+          <span class={styles.misses}>
             <For each={complete()?.words}>
               {(word) => (
-                <span class="miss">
+                <span class={styles.miss}>
                   {word.expected} → {word.heard || "nothing"}
                 </span>
               )}
@@ -113,7 +109,7 @@ export function TakeRow(props: {
           </span>
         </Show>
         <ErrorText>{removing.error()}</ErrorText>
-      </span>
+      </ListMain>
       <span class="row">
         {/* A score of 0 still shows. */}
         <Show when={typeof complete()?.score === "number"}>
@@ -121,9 +117,8 @@ export function TakeRow(props: {
         </Show>
         <span class="muted">{formatDuration(props.take.durationMs)}</span>
         <Show when={props.canDelete}>
-          <button
-            type="button"
-            class="button quiet danger"
+          <Button
+            variant="quiet-danger"
             disabled={removing.busy()}
             onClick={() =>
               void removing.run(
@@ -133,10 +128,10 @@ export function TakeRow(props: {
             }
           >
             Delete
-          </button>
+          </Button>
         </Show>
       </span>
-    </li>
+    </ListRow>
   );
 }
 

@@ -1,0 +1,55 @@
+/* The draw tools stay one row on a phone, and the colours scroll sideways. */
+@media (max-width: 40rem) {
+  .tools {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .colours {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  .tool {
+    flex: none;
+  }
+}
+
+.surface {
+  position: relative;
+}
+
+/* Text selection works under the layer until Draw is on. */
+.ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ink path {
+  fill: var(--tone-text);
+  opacity: 0.85;
+}
+
+.surface[data-ink="draw"] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.surface[data-ink="draw"] .ink {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* A wide invisible edge makes a thin mark easy to tap. */
+.surface[data-ink="erase"] .ink path[data-own] {
+  pointer-events: all;
+  stroke: transparent;
+  stroke-width: 16px;
+  cursor: pointer;
+}

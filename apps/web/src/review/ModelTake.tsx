@@ -6,14 +6,16 @@ import { saveModelTake } from "../lib/api";
 import { createTask } from "../lib/data";
 import { formatDuration } from "../lib/format";
 import { createRecorder } from "../lib/recorder";
-import { ErrorText } from "../ui";
+import { Button } from "../ui/Button";
+import { ErrorText } from "../ui/ErrorText";
+import styles from "./ModelTake.module.css";
 
 /** The saved recording of how the note's words should sound, for both people. */
 export function ModelPlayer(props: { note: Pick<AnnotationView, "model" | "authorName">; intro?: string }) {
   return (
     <Show when={props.note.model}>
       {(model) => (
-        <div class="row wrap model-take">
+        <div class={["row wrap", styles.take]}>
           <span class="muted">
             {props.intro ?? "Said"} by {props.note.authorName ?? "your partner"}:
           </span>
@@ -46,10 +48,9 @@ export function ModelTakeActions(props: {
           <div class="row wrap">
             {props.edit}
             <Show when={recorder.supported}>
-              <button
-                type="button"
-                class="button quiet small"
-                data-recording={recorder.recording()}
+              <Button
+                variant={recorder.recording() ? "recording" : "quiet"}
+                size="small"
                 title={`Record the words as they should sound, up to ${MAX_MODEL_TAKE_MS / 1000} seconds`}
                 onClick={() => recorder.toggle()}
               >
@@ -58,42 +59,37 @@ export function ModelTakeActions(props: {
                   : props.note.model
                     ? "Re-record"
                     : "Record how to say it"}
-              </button>
+              </Button>
             </Show>
             <Show when={props.note.model && !recorder.recording()}>
-              <button
-                type="button"
-                class="button quiet small danger"
+              <Button
+                variant="quiet-danger"
+                size="small"
                 disabled={task.busy()}
                 onClick={() => void task.run(() => removeModelTake(props.note.id), changed)}
               >
                 Remove audio
-              </button>
+              </Button>
             </Show>
           </div>
         }
       >
         {(take) => (
-          <div class="row wrap model-take">
+          <div class={["row wrap", styles.take]}>
             <audio src={take().url} controls />
-            <button
-              type="button"
-              class="button primary small"
+            <Button
+              variant="primary"
+              size="small"
               disabled={task.busy()}
               onClick={() =>
                 void task.run(() => saveModelTake(props.note.id, take().blob, take().durationMs), changed)
               }
             >
               Keep recording
-            </button>
-            <button
-              type="button"
-              class="button quiet small"
-              disabled={task.busy()}
-              onClick={() => recorder.discard()}
-            >
+            </Button>
+            <Button variant="quiet" size="small" disabled={task.busy()} onClick={() => recorder.discard()}>
               Discard
-            </button>
+            </Button>
           </div>
         )}
       </Show>

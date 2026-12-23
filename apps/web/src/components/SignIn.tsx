@@ -1,5 +1,10 @@
 import { For, Show } from "solid-js";
-import { ErrorText } from "../ui";
+import { Brand } from "../ui/Brand";
+import { LinkButton } from "../ui/Button";
+import { ErrorText } from "../ui/ErrorText";
+import { Panel } from "../ui/Panel";
+import { Steps } from "../ui/Steps";
+import styles from "./SignIn.module.css";
 
 const STEPS = [
   { title: "Plan the lesson", body: "Write the topics and readings you want to cover, together." },
@@ -24,22 +29,17 @@ export function SignIn(props: { invited: boolean }) {
   const next = encodeURIComponent(location.pathname + location.search);
   const welcome = () => WELCOME[props.invited ? "invite" : location.pathname === "/room" ? "room" : "site"];
   return (
-    <main class="welcome">
-      <section class="welcome-intro stack-lg">
-        <p class="brand">
-          <span class="brand-mark" aria-hidden="true">
-            V
-          </span>
-          Verbatim
-        </p>
+    <main class={styles.welcome}>
+      <section class="stack-lg">
+        <Brand />
         <div class="stack-sm">
-          <h1 class="welcome-title">Your language lessons, word for word.</h1>
-          <p class="muted welcome-lead">
+          <h1 class={styles.title}>Your language lessons, word for word.</h1>
+          <p class={["muted", styles.lead]}>
             For a tutor and a student. Meet in a Verbatim room, and it keeps what each of you said, so you can
             come back to it and practise it.
           </p>
         </div>
-        <ol class="steps">
+        <Steps>
           <For each={STEPS}>
             {(step) => (
               <li>
@@ -48,23 +48,23 @@ export function SignIn(props: { invited: boolean }) {
               </li>
             )}
           </For>
-        </ol>
+        </Steps>
       </section>
-      <section class="panel welcome-card stack">
+      <Panel as="section" padding="large" class="stack">
         <h2>{welcome().title}</h2>
         <p class="muted">{welcome().body}</p>
         <Show when={failed}>
           <ErrorText>Sign-in did not finish. Try again.</ErrorText>
         </Show>
         {/* The Worker answers this address, so the router must let the browser follow it. */}
-        <a class="button primary large" href={`/auth/google?next=${next}`} rel="external">
+        <LinkButton variant="primary" size="large" href={`/auth/google?next=${next}`} rel="external">
           Continue with Google
-        </a>
+        </LinkButton>
         <p class="muted small-print">
           Only the lesson room is recorded, and it tells you before you first enter.{" "}
           <a href="/privacy">Privacy policy</a>
         </p>
-      </section>
+      </Panel>
     </main>
   );
 }

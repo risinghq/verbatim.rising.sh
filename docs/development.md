@@ -52,15 +52,15 @@ Lesson analysis needs Replicate to reach the Worker, so it does not finish on
 
 At the root:
 
-| Command             | Does                                                         |
-| ------------------- | ------------------------------------------------------------ |
-| `bun run dev`       | The site and the Worker on `http://localhost:5173`.          |
-| `bun run format`    | Formats code and Markdown with oxfmt.                        |
-| `bun run lint`      | oxlint, with warnings as errors.                             |
-| `bun run typecheck` | Every package's `typecheck`.                                 |
-| `bun run test`      | Every package's tests.                                       |
-| `bun run build`     | Every package's build.                                       |
-| `bun run check`     | Format check, lint, typecheck, test and build. CI runs this. |
+| Command             | Does                                                                   |
+| ------------------- | ---------------------------------------------------------------------- |
+| `bun run dev`       | The site and the Worker on `http://localhost:5173`.                    |
+| `bun run format`    | Formats code and Markdown with oxfmt.                                  |
+| `bun run lint`      | oxlint, with warnings as errors, and the check of who owns each style. |
+| `bun run typecheck` | Every package's `typecheck`.                                           |
+| `bun run test`      | Every package's tests.                                                 |
+| `bun run build`     | Every package's build.                                                 |
+| `bun run check`     | Format check, lint, typecheck, test and build. CI runs this.           |
 
 In `apps/web`:
 

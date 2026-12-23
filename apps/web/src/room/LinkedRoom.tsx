@@ -2,7 +2,12 @@ import { Show } from "solid-js";
 import { useAccount } from "../lib/account";
 import { saveLivePiece } from "../lib/api";
 import type { CallApp } from "../lib/callLink";
-import { ErrorText, PageHeader } from "../ui";
+import { Button, LinkButton } from "../ui/Button";
+import { ErrorText } from "../ui/ErrorText";
+import { PageHeader } from "../ui/PageHeader";
+import { Panel } from "../ui/Panel";
+import { RecMark } from "../ui/RecMark";
+import { Steps } from "../ui/Steps";
 import { Board } from "./Board";
 import { canShare, createCapture, NO_SHARING } from "./capture";
 import { createEnd, EndButton } from "./leave";
@@ -28,12 +33,10 @@ function MeetRoom(props: { call: LinkedCall }) {
   return (
     <>
       <PageHeader title={roomTitle(me().partner)}>
-        <span class="rec-mark" title="The notes bot records this call">
-          REC
-        </span>
-        <a class="button" href={props.call.url} target="_blank" rel="noopener">
+        <RecMark title="The notes bot records this call" />
+        <LinkButton href={props.call.url} target="_blank" rel="noopener">
           Open Meet
-        </a>
+        </LinkButton>
         <EndButton busy={ending.busy()} onEnd={end} />
       </PageHeader>
       <ErrorText>{ending.error()}</ErrorText>
@@ -58,24 +61,22 @@ function ZoomRoom(props: { call: LinkedCall }) {
     <>
       <PageHeader title={roomTitle(me().partner)}>
         <Show when={capture.state() === "on"}>
-          <span class="rec-mark" title="This page hears the call">
-            REC
-          </span>
+          <RecMark title="This page hears the call" />
         </Show>
-        <a class="button" href={props.call.url} target="_blank" rel="noopener">
+        <LinkButton href={props.call.url} target="_blank" rel="noopener">
           Open Zoom
-        </a>
+        </LinkButton>
         <EndButton busy={ending.busy()} onEnd={end} />
       </PageHeader>
       <ErrorText>{ending.error()}</ErrorText>
       <Show when={me().role === "tutor"}>
-        <section class="panel stack">
+        <Panel as="section" class="stack">
           <Show
             when={capture.state() === "on"}
             fallback={
               <Show when={canShare()} fallback={<p>{NO_SHARING}</p>}>
                 <h2>Share the call's audio</h2>
-                <ol class="steps">
+                <Steps>
                   <li>
                     <p>Open Zoom and join from your browser, not from the Zoom app.</p>
                   </li>
@@ -87,16 +88,11 @@ function ZoomRoom(props: { call: LinkedCall }) {
                       Come back here, press the button and choose the Zoom tab. Leave its audio switch on.
                     </p>
                   </li>
-                </ol>
+                </Steps>
                 <div class="row">
-                  <button
-                    type="button"
-                    class="button primary"
-                    disabled={capture.state() === "starting"}
-                    onClick={capture.start}
-                  >
+                  <Button variant="primary" disabled={capture.state() === "starting"} onClick={capture.start}>
                     Share the call's audio
-                  </button>
+                  </Button>
                 </div>
               </Show>
             }
@@ -106,13 +102,11 @@ function ZoomRoom(props: { call: LinkedCall }) {
               here.
             </p>
             <div class="row">
-              <button type="button" class="button" onClick={() => void capture.finish()}>
-                Stop sharing
-              </button>
+              <Button onClick={() => void capture.finish()}>Stop sharing</Button>
             </div>
           </Show>
           <ErrorText>{capture.error()}</ErrorText>
-        </section>
+        </Panel>
       </Show>
       <Board lessonId={props.call.lessonId} channel={undefined} onEnded={follow} />
     </>

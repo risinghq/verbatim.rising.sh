@@ -11,7 +11,15 @@ import { createRead, createTask } from "../lib/data";
 import { formatDate, formatDueIn } from "../lib/format";
 import { NOTE_TYPES } from "../lib/labels";
 import { SyllableMarks } from "../review/Syllables";
-import { Badge, Empty, ErrorText, MarkedLine, PageHeader, Ready, WhenLoaded } from "../ui";
+import { Badge } from "../ui/Badge";
+import { Button, LinkButton } from "../ui/Button";
+import { Empty } from "../ui/Empty";
+import { ErrorText } from "../ui/ErrorText";
+import { List, ListMain, ListRow } from "../ui/List";
+import { MarkedLine } from "../ui/MarkedLine";
+import { PageHeader } from "../ui/PageHeader";
+import { Ready, WhenLoaded } from "../ui/Ready";
+import styles from "./DeckPanel.module.css";
 
 type StatusFilter = "all" | "due" | "upcoming" | "new" | "mature";
 
@@ -35,9 +43,9 @@ export function DeckPage(props: { title: string; back?: { href: string; label: s
       <PageHeader title={props.title} back={props.back}>
         <WhenLoaded>
           <Show when={deck().cards.length > 0}>
-            <a class="button small" href="/review/anki">
+            <LinkButton size="small" href="/review/anki">
               Export to Anki
-            </a>
+            </LinkButton>
           </Show>
         </WhenLoaded>
       </PageHeader>
@@ -80,9 +88,8 @@ function DeckPanel(props: { deck: CardDeck; onReset: () => void }) {
       }
     >
       <section class="stack">
-        <div class="deck-filters">
+        <div class={styles.filters}>
           <input
-            class="input"
             type="search"
             aria-label="Search cards"
             placeholder="Search cards"
@@ -90,7 +97,6 @@ function DeckPanel(props: { deck: CardDeck; onReset: () => void }) {
             onInput={(event) => setQuery(event.currentTarget.value)}
           />
           <select
-            class="input"
             aria-label="Filter by schedule"
             value={status()}
             onChange={(event) => setStatus(event.currentTarget.value as StatusFilter)}
@@ -102,7 +108,6 @@ function DeckPanel(props: { deck: CardDeck; onReset: () => void }) {
             <option value="mature">Known well ({props.deck.counts.mature})</option>
           </select>
           <select
-            class="input"
             aria-label="Filter by note type"
             value={typeFilter()}
             onChange={(event) => setTypeFilter(event.currentTarget.value as AnnotationType | "all")}
@@ -124,7 +129,7 @@ function DeckPanel(props: { deck: CardDeck; onReset: () => void }) {
             </Empty>
           }
         >
-          <ul class="list">
+          <List>
             <For each={filtered()} keyed={(card) => card.id}>
               {(card) => (
                 <DeckRow
@@ -135,7 +140,7 @@ function DeckPanel(props: { deck: CardDeck; onReset: () => void }) {
                 />
               )}
             </For>
-          </ul>
+          </List>
         </Show>
       </section>
     </Show>
@@ -146,8 +151,8 @@ function DeckRow(props: { card: DeckCard; now: number; resetting: boolean; onRes
   const note = () => props.card.annotation;
   const type = () => NOTE_TYPES[note().type];
   return (
-    <li class="list-row align-start deck-row">
-      <div class="list-main stack-sm">
+    <ListRow align="start">
+      <ListMain>
         <div class="row wrap">
           <Badge tone={type().tone}>{type().label}</Badge>
           <span class="muted small-print">
@@ -157,7 +162,7 @@ function DeckRow(props: { card: DeckCard; now: number; resetting: boolean; onRes
             {props.card.lesson.title || formatDate(props.card.lesson.startedAt)}
           </a>
         </div>
-        <p class="deck-line">
+        <p class={styles.line}>
           <MarkedLine text={props.card.line.text} start={note().charStart} end={note().charEnd} />
         </p>
         <Show when={note().syllables}>
@@ -175,18 +180,18 @@ function DeckRow(props: { card: DeckCard; now: number; resetting: boolean; onRes
           )}
         </Show>
         <Show when={note().note}>{(text) => <p class="muted small-print">{text()}</p>}</Show>
-      </div>
+      </ListMain>
       <Show when={props.card.lastReviewedAt !== null}>
-        <button
-          type="button"
-          class="button quiet small"
+        <Button
+          variant="quiet"
+          size="small"
           disabled={props.resetting}
           title="Put this card back in today's queue"
           onClick={() => props.onReset()}
         >
           {props.resetting ? "Resetting…" : "Reset"}
-        </button>
+        </Button>
       </Show>
-    </li>
+    </ListRow>
   );
 }

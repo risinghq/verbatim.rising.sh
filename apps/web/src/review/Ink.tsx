@@ -9,8 +9,11 @@ import {
 import { addStroke, removeStroke } from "../data/ink";
 import { errorMessage } from "../lib/api";
 import { NOTE_TYPES } from "../lib/labels";
-import { ErrorText } from "../ui";
+import { Button } from "../ui/Button";
+import { Chip, RadioChip } from "../ui/Chip";
+import { ErrorText } from "../ui/ErrorText";
 import { anchored, type Drawn, nearestWord, outline, place, type Point } from "./inkGeometry";
+import styles from "./Ink.module.css";
 
 type Mode = "off" | "draw" | "erase";
 
@@ -121,29 +124,25 @@ export function Ink(props: {
           <div class="row align-start">
             <div class="grow stack-sm">{props.aside}</div>
             <Show when={editable()}>
-              <button type="button" class="chip" onClick={() => setMode("draw")}>
-                Draw
-              </button>
+              <Chip onClick={() => setMode("draw")}>Draw</Chip>
             </Show>
           </div>
         }
       >
-        <div class="ink-tools row wrap" role="toolbar" aria-label="Draw on the transcript">
-          <button type="button" class="button small" onClick={() => setMode("off")}>
+        <div class={["row wrap", styles.tools]} role="toolbar" aria-label="Draw on the transcript">
+          <Button size="small" onClick={() => setMode("off")}>
             Done
-          </button>
-          <button
-            type="button"
-            class="chip"
+          </Button>
+          <Chip
+            class={styles.tool}
             disabled={own().length === 0 && mode() !== "erase"}
-            aria-pressed={mode() === "erase" ? "true" : "false"}
+            pressed={mode() === "erase"}
             onClick={() => setMode((current) => (current === "erase" ? "draw" : "erase"))}
           >
             Erase
-          </button>
-          <button
-            type="button"
-            class="chip"
+          </Chip>
+          <Chip
+            class={styles.tool}
             disabled={own().length === 0}
             onClick={() => {
               const last = own().at(-1);
@@ -151,16 +150,14 @@ export function Ink(props: {
             }}
           >
             Undo
-          </button>
-          <div class="row wrap" role="radiogroup" aria-label="Ink colour">
+          </Chip>
+          <div class={["row wrap", styles.colours]} role="radiogroup" aria-label="Ink colour">
             <For each={ANNOTATION_TYPES}>
               {(option) => (
-                <button
-                  type="button"
-                  role="radio"
-                  class="chip"
-                  data-tone={NOTE_TYPES[option].tone}
-                  aria-checked={mode() === "draw" && type() === option ? "true" : "false"}
+                <RadioChip
+                  class={styles.tool}
+                  tone={NOTE_TYPES[option].tone}
+                  checked={mode() === "draw" && type() === option}
                   title={NOTE_TYPES[option].hint}
                   onClick={() => {
                     setType(option);
@@ -168,17 +165,17 @@ export function Ink(props: {
                   }}
                 >
                   {NOTE_TYPES[option].label}
-                </button>
+                </RadioChip>
               )}
             </For>
           </div>
         </div>
       </Show>
       <ErrorText>{error()}</ErrorText>
-      <div class="ink-surface" ref={setSurface} data-ink={mode()}>
+      <div class={styles.surface} ref={setSurface} data-ink={mode()}>
         {props.children}
         <svg
-          class="ink"
+          class={styles.ink}
           aria-hidden="true"
           onPointerDown={down}
           onPointerMove={move}

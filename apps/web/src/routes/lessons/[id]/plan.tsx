@@ -1,6 +1,6 @@
 import { AgendaPanel } from "../../../review/AgendaPanel";
 import { LessonFrame, type LessonViewProps, titleOf } from "../../../review/LessonFrame";
-import { PageHeader } from "../../../ui";
+import { PageHeader } from "../../../ui/PageHeader";
 
 /** What the pair planned for a lesson that was held, apart from its transcript. */
 export default function PlanPage() {

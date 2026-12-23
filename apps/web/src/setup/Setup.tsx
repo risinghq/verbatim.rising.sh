@@ -5,6 +5,9 @@ import { useAccount } from "../lib/account";
 import { pendingInvite } from "../lib/invite";
 import { AcceptPage, CodePage, InvitePage, RolePage, StartPage } from "./Pairing";
 import { SETUP } from "./shared";
+import { Brand } from "../ui/Brand";
+import { Button } from "../ui/Button";
+import styles from "./Setup.module.css";
 
 type Page = keyof typeof SETUP | "accept" | "done";
 
@@ -41,23 +44,18 @@ export function Setup() {
   );
 
   return (
-    <div class="setup">
-      <header class="setup-bar">
-        <a href="/" class="brand">
-          <span class="brand-mark" aria-hidden="true">
-            V
-          </span>
-          Verbatim
-        </a>
-        <form method="post" action="/logout" class="setup-account">
-          <span class="muted small-print">{me().email}</span>
-          <button type="submit" class="button quiet small">
+    <div class={styles.setup}>
+      <header class={styles.bar}>
+        <Brand href="/" />
+        <form method="post" action="/logout" class={styles.account}>
+          <span class={["muted small-print", styles.email]}>{me().email}</span>
+          <Button type="submit" variant="quiet" size="small">
             Sign out
-          </button>
+          </Button>
         </form>
       </header>
-      <main class="setup-main">
-        <div class="setup-page stack-lg">
+      <main class={styles.main}>
+        <div class={["stack-lg", styles.page]}>
           <Switch>
             <Match when={page() === "accept"}>
               <Show when={pendingInvite()} keyed>

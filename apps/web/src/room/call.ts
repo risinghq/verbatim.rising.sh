@@ -1,6 +1,7 @@
 import { type Accessor, createEffect, createSignal } from "solid-js";
 import type { BoardChannel } from "./boardFeed";
 import { type Meeting, type SavePiece, startLiveLines } from "./liveLines";
+import styles from "./call.module.css";
 
 export type Call = { authToken: string; save: SavePiece; onJoined?: () => void };
 
@@ -71,10 +72,12 @@ async function mountMeeting(node: HTMLDivElement, call: Call): Promise<Meeting> 
     element.meeting = meeting;
     return element;
   };
+  const grid = part("rtk-grid");
+  grid.className = styles.grid ?? "";
   const controls = document.createElement("div");
-  controls.className = "room-controls";
+  controls.className = styles.controls ?? "";
   controls.replaceChildren(part("rtk-mic-toggle"), part("rtk-camera-toggle"));
-  node.replaceChildren(part("rtk-grid"), part("rtk-participants-audio"), controls);
+  node.replaceChildren(grid, part("rtk-participants-audio"), controls);
   await meeting.join();
   return meeting;
 }

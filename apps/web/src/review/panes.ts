@@ -3,7 +3,7 @@ import type { Review } from "@verbatim/contract";
 import { counted } from "../lib/format";
 import { createMedia } from "../lib/media";
 
-/** Up to this width app.css no longer places the side pane beside the transcript. */
+/** Up to this width LessonReview.module.css shows one pane at a time. */
 const ONE_PANE = "(max-width: 64rem)";
 
 export type Tab = "transcript" | "notes" | "answers" | "reading";
@@ -74,7 +74,7 @@ export function createPanes(source: {
     revealLine: () => {
       if (!onePane() || tab() === "transcript") return;
       show("transcript");
-      panes.querySelector(".line[data-current]")?.scrollIntoView({ block: "center" });
+      panes.querySelector("[data-current]")?.scrollIntoView({ block: "center" });
     },
   };
 }

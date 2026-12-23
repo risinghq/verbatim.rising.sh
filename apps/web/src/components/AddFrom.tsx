@@ -1,7 +1,8 @@
 import { createSignal, For, Show } from "solid-js";
 import type { AgendaItemView } from "@verbatim/contract";
 import { createTask } from "../lib/data";
-import { ErrorText } from "../ui";
+import { Button } from "../ui/Button";
+import { ErrorText } from "../ui/ErrorText";
 
 type Choice = { id: string; text: string };
 
@@ -38,9 +39,9 @@ export function AddFrom(props: Props) {
   };
   return (
     <Show when={props.choices.length > 0}>
-      <form class="row board-add" onSubmit={add}>
+      <form class="row" onSubmit={add}>
         <select
-          class="input"
+          class="grow"
           aria-label={props.label}
           value={chosen()}
           onChange={(event) => setChosen(event.currentTarget.value)}
@@ -50,9 +51,9 @@ export function AddFrom(props: Props) {
             {(choice) => <option value={choice().id}>{choice().text}</option>}
           </For>
         </select>
-        <button type="submit" class="button small" disabled={adding.busy() || chosen() === ""}>
+        <Button type="submit" size="small" disabled={adding.busy() || chosen() === ""}>
           Add
-        </button>
+        </Button>
         <ErrorText>{adding.error()}</ErrorText>
       </form>
     </Show>

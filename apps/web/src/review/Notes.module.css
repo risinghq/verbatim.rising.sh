@@ -1,0 +1,19 @@
+mark.suggested {
+  background: transparent;
+  text-decoration: underline wavy var(--label-orange-text);
+  text-underline-offset: 0.2em;
+}
+
+.text {
+  padding-block: var(--space-1);
+}
+
+.composer {
+  scroll-margin-block: var(--pinned-height, calc(var(--header-height) + var(--space-8)))
+    calc(var(--header-height) + var(--space-8));
+  margin: var(--space-2) 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--overlay);
+  box-shadow: var(--shadow-overlay);
+}

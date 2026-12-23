@@ -1,0 +1,128 @@
+.hints {
+  font-size: var(--text-xs);
+}
+
+.keys {
+  margin-top: var(--space-1);
+  line-height: var(--leading);
+}
+
+@media (hover: none) {
+  .hints {
+    display: none;
+  }
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.speaker {
+  margin-top: var(--space-3);
+  padding-left: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-strong);
+  color: var(--text-muted);
+}
+
+.line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-md);
+  scroll-margin-block: var(--pinned-height, calc(var(--header-height) + var(--space-8)))
+    calc(var(--header-height) + var(--space-8));
+}
+
+@media (hover: hover) {
+  .line:hover {
+    background: var(--hover);
+  }
+}
+
+.line[data-current] {
+  background: var(--pressed);
+}
+
+.line[data-playing] {
+  background: var(--accent-wash);
+}
+
+.line:is([data-current], [data-playing]) .time {
+  color: var(--text-muted);
+}
+
+/* A rule on the left marks the lines a tagged interview answer covers. */
+.line[data-answer] {
+  box-shadow: inset 2px 0 0 var(--label-purple-text);
+}
+
+.time {
+  min-width: 3.5rem;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-subtle);
+}
+
+/* The time stays level with the first line of text. */
+@media (pointer: coarse) {
+  .time {
+    display: flex;
+    align-items: flex-start;
+    min-height: var(--control);
+  }
+}
+
+@media (hover: hover) {
+  .time:hover:not(:disabled) {
+    background: var(--hover);
+    color: var(--text);
+  }
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* A quiet page: the button shows on the line in hand. */
+.compose {
+  opacity: 0;
+}
+
+.line:hover .compose,
+.line[data-current] .compose,
+.compose:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .compose {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 40rem) {
+  .line {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .tools {
+    grid-column: 2;
+  }
+
+  .tools:empty,
+  .line:not([data-current]) .compose {
+    display: none;
+  }
+}

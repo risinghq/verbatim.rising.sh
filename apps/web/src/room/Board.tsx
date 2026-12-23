@@ -4,10 +4,16 @@ import { AddFrom, bankChoices } from "../components/AddFrom";
 import { addAgendaItem } from "../data/lessons";
 import { addBankQuestion, addCard, endTurn, sessionBoard, startTurn } from "../data/rooms";
 import { createPoll, createRead, createTask } from "../lib/data";
-import { Badge, ErrorText, Ready } from "../ui";
+import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
+import { ErrorText } from "../ui/ErrorText";
+import { List } from "../ui/List";
+import { Ready } from "../ui/Ready";
 import { type BoardChannel, createBoardFeed } from "./boardFeed";
 import { DrillAnswer, DrillFront, DrillGrades } from "./Drill";
 import { Said } from "./Said";
+import { BoardHeading, BoardIdle, BoardPanel, BoardQuestion } from "./BoardPanel";
+import styles from "./Board.module.css";
 
 type Props = { lessonId: string; channel: BoardChannel | undefined; onEnded: (lessonId: string) => void };
 
@@ -32,7 +38,7 @@ export function Board(props: Props) {
 
   return (
     <Ready>
-      <div class="board">
+      <div class={styles.board}>
         <NowAsking board={board()} lessonId={props.lessonId} changed={changed} />
         <Agenda board={board()} lessonId={props.lessonId} changed={changed} />
       </div>
@@ -66,16 +72,16 @@ function NowAsking(props: PartProps) {
     void retrying.run(() => startTurn(props.lessonId, itemId), props.changed);
 
   return (
-    <section class="board-now">
+    <BoardPanel>
       <div class="stack-sm" aria-live="polite">
         <Show
           when={item()}
           fallback={
-            <p class="board-idle">
+            <BoardIdle>
               {props.board.agenda.length > 0
                 ? "Pick a question below to start on it."
                 : "Add the first question below."}
-            </p>
+            </BoardIdle>
           }
         >
           {(current) => (
@@ -84,7 +90,7 @@ function NowAsking(props: PartProps) {
                 <Badge tone="green">On now</Badge>
                 <Elapsed since={open()?.startedAt ?? Date.now()} />
               </div>
-              <Show when={props.board.card} fallback={<p class="board-question">{current().text}</p>}>
+              <Show when={props.board.card} fallback={<BoardQuestion>{current().text}</BoardQuestion>}>
                 {(card) => (
                   <>
                     <DrillFront card={card()} />
@@ -93,9 +99,9 @@ function NowAsking(props: PartProps) {
                 )}
               </Show>
               <div class="row">
-                <button type="button" class="button primary" disabled={finishing.busy()} onClick={finish}>
+                <Button variant="primary" disabled={finishing.busy()} onClick={finish}>
                   Finish this question
-                </button>
+                </Button>
               </div>
               <ErrorText>{finishing.error()}</ErrorText>
             </>
@@ -105,15 +111,10 @@ function NowAsking(props: PartProps) {
       <Show when={answered()}>
         {(question) => (
           <div class="row wrap">
-            <p class="board-said-label">Your last answer, to “{question().text}”</p>
-            <button
-              type="button"
-              class="button small"
-              disabled={retrying.busy()}
-              onClick={() => tryAgain(question().id)}
-            >
+            <p class={styles.answered}>Your last answer, to “{question().text}”</p>
+            <Button size="small" disabled={retrying.busy()} onClick={() => tryAgain(question().id)}>
               Try again
-            </button>
+            </Button>
             <ErrorText>{retrying.error()}</ErrorText>
           </div>
         )}
@@ -129,7 +130,7 @@ function NowAsking(props: PartProps) {
         )}
       </Show>
       <Said board={props.board} lessonId={props.lessonId} changed={props.changed} />
-    </section>
+    </BoardPanel>
   );
 }
 
@@ -158,9 +159,9 @@ function Agenda(props: PartProps) {
 
   return (
     <section class="stack-sm">
-      <h2 class="board-heading">Questions</h2>
+      <BoardHeading>Questions</BoardHeading>
       <Show when={props.board.agenda.length > 0}>
-        <ul class="list board-list">
+        <List>
           <For each={props.board.agenda} keyed={(entry) => entry.id}>
             {(entry) => (
               <AgendaRow
@@ -172,7 +173,7 @@ function Agenda(props: PartProps) {
               />
             )}
           </For>
-        </ul>
+        </List>
       </Show>
       <AddQuestion lessonId={props.lessonId} changed={props.changed} />
       <Show when={props.board.viewerRole === "tutor"}>
@@ -205,8 +206,8 @@ function AgendaRow(props: RowProps) {
   const starting = createTask();
   const start = () => void starting.run(() => startTurn(props.lessonId, props.item.id), props.changed);
   return (
-    <li class={{ "board-item": true, open: props.isOpen }}>
-      <div class="board-item-text">
+    <li class={[styles.item, props.isOpen && styles.open]}>
+      <div class={styles.itemText}>
         <Show when={props.item.cardId}>
           <Badge tone="purple">Review card</Badge>{" "}
         </Show>
@@ -216,9 +217,9 @@ function AgendaRow(props: RowProps) {
         </Show>
       </div>
       <Show when={!props.isOpen} fallback={<Badge tone="green">On now</Badge>}>
-        <button type="button" class="button small" disabled={starting.busy()} onClick={start}>
+        <Button size="small" disabled={starting.busy()} onClick={start}>
           {props.asked > 0 ? "Again" : "Start"}
-        </button>
+        </Button>
       </Show>
       <ErrorText>{starting.error()}</ErrorText>
     </li>
@@ -239,9 +240,8 @@ function AddQuestion(props: { lessonId: string; changed: () => void }) {
     );
   };
   return (
-    <form class="row board-add" onSubmit={add}>
+    <form class="row" onSubmit={add}>
       <input
-        class="input"
         type="text"
         aria-label="New question"
         placeholder="Ask something new"
@@ -250,9 +250,9 @@ function AddQuestion(props: { lessonId: string; changed: () => void }) {
         value={text()}
         onInput={(event) => setText(event.currentTarget.value)}
       />
-      <button type="submit" class="button small" disabled={adding.busy() || text().trim() === ""}>
+      <Button type="submit" size="small" disabled={adding.busy() || text().trim() === ""}>
         Add
-      </button>
+      </Button>
       <ErrorText>{adding.error()}</ErrorText>
     </form>
   );

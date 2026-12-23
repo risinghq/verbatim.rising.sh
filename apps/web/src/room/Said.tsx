@@ -8,7 +8,9 @@ import { Ink } from "../review/Ink";
 import { type Composer, LineText, NoteComposer, noteHighlights } from "../review/Notes";
 import { RubricEditor, RubricView } from "../review/Rubric";
 import { Selectable } from "../review/Selectable";
-import { Badge } from "../ui";
+import { Badge } from "../ui/Badge";
+import { BoardHeading } from "./BoardPanel";
+import styles from "./Said.module.css";
 
 /**
  * What was said, large, since it is what the pair is there to look at, and the
@@ -32,10 +34,10 @@ export function Said(props: { board: SessionBoard; lessonId: string; changed: ()
 
   return (
     <Show when={props.board.lines.length > 0 || props.board.earlier.length > 0}>
-      <div class={{ "board-takes": props.board.earlier.length > 0 }}>
+      <div class={props.board.earlier.length > 0 && styles.takes}>
         <div class="stack-sm">
           <Show when={props.board.earlier[0]}>
-            {(previous) => <h2 class="board-heading">Take {previous().number + 1}</h2>}
+            {(previous) => <BoardHeading>Take {previous().number + 1}</BoardHeading>}
           </Show>
           <Show
             when={props.board.lines.length > 0}
@@ -46,13 +48,13 @@ export function Said(props: { board: SessionBoard; lessonId: string; changed: ()
             }
           >
             {/* The scroll sits outside the ink surface, so marks move with the words. */}
-            <div class="board-said-scroll" ref={setScroller}>
+            <div class={styles.scroll} ref={setScroller}>
               <Ink lessonId={props.lessonId} ink={props.board.ink} editable reload={props.changed}>
                 <Selectable
                   label={(picked) => (picked.kind === "words" ? "Note these words" : null)}
                   onPick={pick}
                 >
-                  <ol class="board-said" aria-label="What was said">
+                  <ol class={styles.said} aria-label="What was said">
                     <For each={props.board.lines} keyed={(line) => line.id}>
                       {(line, index) => (
                         <SaidLine
@@ -63,6 +65,7 @@ export function Said(props: { board: SessionBoard; lessonId: string; changed: ()
                           <Show when={composer()?.lineId === line().id ? composer() : null} keyed>
                             {(open) => (
                               <NoteComposer
+                                class={styles.composer}
                                 lessonId={props.lessonId}
                                 line={line()}
                                 composer={open}
@@ -86,8 +89,8 @@ export function Said(props: { board: SessionBoard; lessonId: string; changed: ()
       </div>
       <Show when={props.board.answer}>
         {(segment) => (
-          <section class="board-review stack-sm">
-            <h2 class="board-heading">How the answer went</h2>
+          <section class="stack-sm">
+            <BoardHeading>How the answer went</BoardHeading>
             <Show when={props.board.viewerRole === "tutor"} fallback={<RubricView segment={segment()} />}>
               <RubricEditor segment={segment()} reload={props.changed} />
             </Show>
@@ -101,13 +104,13 @@ export function Said(props: { board: SessionBoard; lessonId: string; changed: ()
 /** The takes before the current one, to read against it. They take no new marks. */
 function EarlierTakes(props: { takes: EarlierTake[]; annotations: AnnotationView[] }) {
   return (
-    <div class="board-earlier">
+    <div class={styles.earlier}>
       <For each={props.takes} keyed={(take) => take.turnId}>
         {(take) => (
           <section class="stack-sm">
-            <h2 class="board-heading">Take {take().number}</h2>
+            <BoardHeading>Take {take().number}</BoardHeading>
             <Show when={take().lines.length > 0} fallback={<p class="muted">No words heard.</p>}>
-              <ol class="board-said" aria-label={`What was said in take ${take().number}`}>
+              <ol class={styles.said} aria-label={`What was said in take ${take().number}`}>
                 <For each={take().lines} keyed={(line) => line.id}>
                   {(line, index) => (
                     <SaidLine
@@ -134,9 +137,9 @@ function SaidLine(props: {
   children?: JSX.Element;
 }) {
   return (
-    <li class="board-said-line">
+    <li class={styles.line}>
       <Show when={props.previous?.speakerId !== props.line.speakerId}>
-        <span class="board-said-speaker">{props.line.speakerLabel ?? "Someone"}</span>
+        <span class={styles.speaker}>{props.line.speakerLabel ?? "Someone"}</span>
       </Show>
       <LineText line={props.line} highlights={noteHighlights(props.annotations, props.line.id)} />
       <LineNotes line={props.line} annotations={props.annotations} />
@@ -150,7 +153,7 @@ function LineNotes(props: { line: BoardLine; annotations: AnnotationView[] }) {
   const notes = createMemo(() => props.annotations.filter((note) => note.lineId === props.line.id));
   return (
     <Show when={notes().length > 0}>
-      <ul class="board-notes">
+      <ul class={styles.notes}>
         <For each={notes()} keyed={(note) => note.id}>
           {(note) => (
             <li class="row wrap">

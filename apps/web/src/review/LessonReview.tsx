@@ -3,7 +3,10 @@ import { useLocation } from "@solidjs/router";
 import { counted, formatDateTime, formatLength } from "../lib/format";
 import { createKeys } from "../lib/keys";
 import { isUnderway, LESSON_STATUS } from "../lib/labels";
-import { Badge, ErrorText } from "../ui";
+import { Badge } from "../ui/Badge";
+import { LinkButton } from "../ui/Button";
+import { ErrorText } from "../ui/ErrorText";
+import { Notice } from "../ui/Notice";
 import { InterviewPanel, type Span } from "./InterviewPanel";
 import { LessonHeader, type LessonViewProps } from "./LessonFrame";
 import type { Composer } from "./Notes";
@@ -15,6 +18,7 @@ import { ReadingPanel } from "./ReadingPanel";
 import { FindSlips, SuggestedNotes } from "./SuggestionsPanel";
 import { Transcript } from "./Transcript";
 import { TurnsPanel } from "./TurnsPanel";
+import styles from "./LessonReview.module.css";
 
 /** A lesson that was held: its transcript and recording, beside what the pair made of them. */
 export function LessonReview(props: LessonViewProps) {
@@ -77,9 +81,14 @@ export function LessonReview(props: LessonViewProps) {
       <HeldHeader {...props} />
       <LessonNotices lesson={lesson()} />
       <audio ref={player.attach} preload="auto" hidden />
-      <div class="review" ref={panes.attach}>
-        <section class="transcript-pane stack-sm" aria-label="Transcript" hidden={panes.transcriptHidden()}>
+      <div class={styles.review} ref={panes.attach}>
+        <section
+          class={["stack-sm", styles.transcript]}
+          aria-label="Transcript"
+          hidden={panes.transcriptHidden()}
+        >
           <PlayerBar
+            class={styles.player}
             player={player}
             lines={props.review.lines}
             follow={playback.following()}
@@ -100,14 +109,14 @@ export function LessonReview(props: LessonViewProps) {
             reload={props.reload}
           />
         </section>
-        <aside class="side-pane stack">
-          <div class="tabs" role="tablist">
+        <aside class={["stack", styles.side]}>
+          <div class={styles.tabs} role="tablist">
             <For each={panes.tabs()} keyed={(item) => item.id}>
               {(item) => (
                 <button
                   type="button"
                   role="tab"
-                  class="tab"
+                  class={styles.tab}
                   aria-selected={panes.tab() === item().id ? "true" : "false"}
                   onClick={() => panes.show(item().id)}
                 >
@@ -166,15 +175,16 @@ function HeldHeader(props: LessonViewProps) {
     <LessonHeader
       review={props.review}
       reload={props.reload}
+      scrolls
       detail={[formatDateTime(lesson().startedAt), length()].filter(Boolean).join(" · ")}
     >
       <Show when={lesson().status !== "ready" && !isUnderway(lesson().status)}>
         <Badge tone={LESSON_STATUS[lesson().status].tone}>{LESSON_STATUS[lesson().status].label}</Badge>
       </Show>
       <Show when={!lesson().readOnly || props.review.agenda.length > 0}>
-        <a class="button small" href={`/lessons/${lesson().id}/plan`}>
+        <LinkButton size="small" href={`/lessons/${lesson().id}/plan`}>
           {counted("Plan", props.review.agenda.length)}
-        </a>
+        </LinkButton>
       </Show>
     </LessonHeader>
   );
@@ -185,16 +195,16 @@ function LessonNotices(props: { lesson: LessonViewProps["review"]["lesson"] }) {
   return (
     <>
       <Show when={props.lesson.readOnly}>
-        <p class="notice">
+        <Notice>
           This lesson is from a past partnership. You can read and replay it, and keep studying its cards, but
           nobody can change its notes or plan.
-        </p>
+        </Notice>
       </Show>
       <Show when={props.lesson.status === "recording"}>
-        <p class="notice">The lesson is still being captured. New lines appear as they arrive.</p>
+        <Notice>The lesson is still being captured. New lines appear as they arrive.</Notice>
       </Show>
       <Show when={props.lesson.status === "processing"}>
-        <p class="notice">The recording is being processed. This page updates by itself.</p>
+        <Notice>The recording is being processed. This page updates by itself.</Notice>
       </Show>
     </>
   );

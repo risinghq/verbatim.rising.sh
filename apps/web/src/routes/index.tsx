@@ -8,7 +8,15 @@ import { useAccount } from "../lib/account";
 import { createPoll, createRead, createTask, type Read, type Task } from "../lib/data";
 import { count, formatDate, formatLength, formatTime } from "../lib/format";
 import { isUnderway, LESSON_STATUS, SEARCH_KIND } from "../lib/labels";
-import { Badge, Empty, ErrorText, PageHeader, Ready, WhenLoaded } from "../ui";
+import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
+import { Empty } from "../ui/Empty";
+import { ErrorText } from "../ui/ErrorText";
+import { List, ListLink, ListMain } from "../ui/List";
+import { PageHeader } from "../ui/PageHeader";
+import { Ready, WhenLoaded } from "../ui/Ready";
+import styles from "./index.module.css";
+
 const PROCESSING_POLL_MS = 10_000;
 const SEARCH_DELAY_MS = 250;
 const MIN_QUERY_LENGTH = 2;
@@ -32,9 +40,9 @@ export default function LessonsPage() {
       <PageHeader title="Lessons">
         <WhenLoaded>
           <Show when={lessons().length > 0 && me().partner}>
-            <button type="button" class="button" disabled={planning.busy()} onClick={plan}>
+            <Button disabled={planning.busy()} onClick={plan}>
               Plan a lesson
-            </button>
+            </Button>
           </Show>
           {/* With a plan and no recording yet, the next step below holds this link. */}
           <Show when={me().partner && (lessons().length === 0 || lessons().some(isPast))}>
@@ -75,7 +83,6 @@ function LessonsBody(props: { lessons: Read<LessonSummary[]>; planning: Task; on
       {/* With no lessons the next step above is the whole page: nothing to search or list. */}
       <Show when={props.lessons().length > 0}>
         <input
-          class="input"
           type="search"
           placeholder="Search what was said, notes and plans"
           aria-label="Search lessons"
@@ -120,15 +127,11 @@ function LessonsBody(props: { lessons: Read<LessonSummary[]>; planning: Task; on
 
 function LessonList(props: { lessons: LessonSummary[] }) {
   return (
-    <ul class="list">
+    <List>
       <For each={props.lessons} keyed={(lesson) => lesson.id}>
-        {(lesson) => (
-          <li>
-            <LessonRow lesson={lesson()} />
-          </li>
-        )}
+        {(lesson) => <LessonRow lesson={lesson()} />}
       </For>
-    </ul>
+    </List>
   );
 }
 
@@ -145,20 +148,20 @@ function LessonRow(props: { lesson: LessonSummary }) {
   // The headings already tell plans from past lessons, so only an unfinished lesson says how it stands.
   const unfinished = () => !planned() && props.lesson.status !== "ready";
   return (
-    <a href={`/lessons/${props.lesson.id}`} class="list-row">
-      <span class="list-main">
+    <ListLink href={`/lessons/${props.lesson.id}`}>
+      <ListMain>
         <strong>{props.lesson.title ?? (planned() ? "Next lesson" : date())}</strong>
         <span class="muted">{details()}</span>
         <Show when={props.lesson.agenda.length > 0}>
-          <span class="muted one-line">{props.lesson.agenda.join(" · ")}</span>
+          <span class={["muted", styles.agenda]}>{props.lesson.agenda.join(" · ")}</span>
         </Show>
-      </span>
+      </ListMain>
       <Show when={unfinished()}>
         <Badge tone={LESSON_STATUS[props.lesson.status].tone}>
           {LESSON_STATUS[props.lesson.status].label}
         </Badge>
       </Show>
-    </a>
+    </ListLink>
   );
 }
 
@@ -176,24 +179,22 @@ function SearchResults(props: { query: string }) {
 
   return (
     <Show when={hits().length > 0} fallback={<Empty title={`Nothing matches “${props.query}”`} />}>
-      <ul class="list">
+      <List>
         <For each={hits()}>
           {(hit) => (
-            <li>
-              <a href={`/lessons/${hit.lessonId}${hit.lineId ? `?line=${hit.lineId}` : ""}`} class="list-row">
-                <span class="list-main">
-                  <span>{hit.text}</span>
-                  <span class="muted">
-                    {hit.lessonTitle ? `${hit.lessonTitle} · ` : ""}
-                    {formatDate(hit.lessonStartedAt)}
-                  </span>
+            <ListLink href={`/lessons/${hit.lessonId}${hit.lineId ? `?line=${hit.lineId}` : ""}`}>
+              <ListMain>
+                <span>{hit.text}</span>
+                <span class="muted">
+                  {hit.lessonTitle ? `${hit.lessonTitle} · ` : ""}
+                  {formatDate(hit.lessonStartedAt)}
                 </span>
-                <Badge tone={SEARCH_KIND[hit.kind].tone}>{SEARCH_KIND[hit.kind].label}</Badge>
-              </a>
-            </li>
+              </ListMain>
+              <Badge tone={SEARCH_KIND[hit.kind].tone}>{SEARCH_KIND[hit.kind].label}</Badge>
+            </ListLink>
           )}
         </For>
-      </ul>
+      </List>
     </Show>
   );
 }

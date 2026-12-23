@@ -1,0 +1,23 @@
+/* Below the words, since a phone shows its own selection menu above them. */
+.action {
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  z-index: var(--layer-popover);
+  width: max-content;
+  margin-inline: auto;
+  box-shadow: var(--shadow-overlay);
+}
+
+/* Clear of the phone's tab bar. */
+@media (max-width: 40rem) {
+  .action {
+    bottom: calc(4rem + var(--space-2) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Clear of what the page keeps at its top. */
+.action[data-top] {
+  top: var(--pinned-height, calc(var(--notice-height) + 4rem));
+  bottom: auto;
+}

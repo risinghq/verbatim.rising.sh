@@ -1,0 +1,74 @@
+/* The lines are what the pair looks at, so they read at a distance on a shared screen. */
+.scroll {
+  max-height: 60dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.said {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+  font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.takes {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.earlier {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-height: 60dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The current take stays the largest thing on the board. */
+.earlier .said {
+  font-size: var(--text-lg);
+}
+
+@container board (min-width: 40rem) {
+  .takes {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .earlier {
+    padding-inline-start: var(--space-6);
+    border-inline-start: 1px solid var(--border);
+  }
+}
+
+.line {
+  display: flex;
+  flex-direction: column;
+}
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+/* The form keeps its own size among the large words. */
+.composer {
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+.speaker {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  color: var(--text-muted);
+}

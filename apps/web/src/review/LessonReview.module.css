@@ -1,0 +1,96 @@
+.review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.player {
+  position: sticky;
+  top: calc(var(--notice-height) + var(--header-height) + var(--space-2));
+  z-index: 1;
+}
+
+.side {
+  position: sticky;
+  top: calc(var(--notice-height) + var(--header-height) + var(--space-4));
+  max-height: calc(100dvh - var(--notice-height) - var(--header-height) - var(--space-8));
+  overflow-y: auto;
+}
+
+@media (max-width: 64rem) {
+  /* One pane at a time. A flex column, because a sticky grid item cannot leave its row. */
+  .review {
+    /* The tabs, the player under them and a gap. What scrolls into view stops below it. */
+    --pinned-height: calc(var(--page-top) + 2 * var(--control) + var(--space-8));
+
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-4);
+    scroll-margin-top: var(--page-top);
+  }
+
+  .transcript[hidden] {
+    display: none;
+  }
+
+  .side {
+    display: contents;
+  }
+
+  .player {
+    top: calc(var(--page-top) + var(--control) + 1px);
+    z-index: var(--layer-overlay);
+  }
+
+  .review .tab {
+    min-height: var(--control);
+  }
+
+  .review .tabs {
+    position: sticky;
+    top: var(--page-top);
+    z-index: var(--layer-overlay);
+    order: -1;
+    background: var(--card);
+  }
+}
+
+/* A scroll container shrinks to nothing in a full side pane unless told not to. */
+.tabs {
+  display: flex;
+  flex: none;
+  gap: var(--space-4);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+
+.tab {
+  flex: none;
+  white-space: nowrap;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+}
+
+@media (pointer: coarse) {
+  .tab {
+    min-height: var(--control);
+  }
+}
+
+@media (hover: hover) {
+  .tab:hover {
+    color: var(--text);
+  }
+}
+
+.tab[aria-selected="true"] {
+  border-bottom-color: var(--text);
+  color: var(--text);
+}

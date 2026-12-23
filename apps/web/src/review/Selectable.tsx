@@ -1,6 +1,8 @@
 import { createSignal, onSettled, Show } from "solid-js";
 import { type JSX, Portal } from "@solidjs/web";
 import { type Picked, pickedIn } from "../lib/textRange";
+import { Button } from "../ui/Button";
+import styles from "./Selectable.module.css";
 
 /** A tap clears the selection before its click arrives, so the button outlives the selection by this much. */
 const CLEAR_MS = 300;
@@ -84,14 +86,14 @@ export function Selectable(props: {
         {(picked) => (
           // The board is a size container, which can hold fixed elements inside its own box.
           <Portal>
-            <button
-              type="button"
-              class="button primary selection-action"
+            <Button
+              variant="primary"
+              class={styles.action}
               data-top={atTop() ? "true" : undefined}
               onClick={() => pick(picked())}
             >
               {props.label(picked())}
-            </button>
+            </Button>
           </Portal>
         )}
       </Show>

@@ -3,11 +3,14 @@ import { CopyRoomLink, GuestLink } from "../components/RoomLink";
 import { startRoomRecording } from "../data/rooms";
 import { useAccount } from "../lib/account";
 import { saveLivePiece } from "../lib/api";
-import { ErrorText, PageHeader } from "../ui";
+import { ErrorText } from "../ui/ErrorText";
+import { PageHeader } from "../ui/PageHeader";
+import { RecMark } from "../ui/RecMark";
 import { Board } from "./Board";
 import { type Call, createCall } from "./call";
 import { createEnd, EndButton } from "./leave";
 import { roomTitle } from "./title";
+import { RoomLayout } from "./RoomLayout";
 
 /** What a person needs to join the room's call. */
 export type Entry = { lessonId: string; authToken: string };
@@ -33,19 +36,16 @@ export function VideoRoom(props: { entry: Entry }) {
     <>
       <PageHeader title={roomTitle(me().partner)}>
         <Show when={call.channel()}>
-          <span class="rec-mark" title="This room is being recorded">
-            REC
-          </span>
+          <RecMark title="This room is being recorded" />
         </Show>
         <CopyRoomLink />
         <GuestLink lessonId={props.entry.lessonId} />
         <EndButton busy={ending.busy()} onEnd={end} />
       </PageHeader>
       <ErrorText>{ending.error() ?? call.error()}</ErrorText>
-      <div class="room">
-        <div class="room-stage" ref={call.setStage} />
+      <RoomLayout stage={call.setStage}>
         <Board lessonId={props.entry.lessonId} channel={call.channel()} onEnded={follow} />
-      </div>
+      </RoomLayout>
     </>
   );
 }

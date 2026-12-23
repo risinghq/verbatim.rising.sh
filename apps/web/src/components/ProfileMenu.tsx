@@ -1,7 +1,8 @@
 import { ChevronsUpDown, LogOut, Settings } from "@lucide/solid";
 import type { Me } from "@verbatim/contract";
 import { useAccount } from "../lib/account";
-import { Avatar } from "../ui";
+import { Avatar } from "../ui/Avatar";
+import styles from "./ProfileMenu.module.css";
 
 const MENU_ID = "profile-menu";
 
@@ -16,23 +17,23 @@ export function ProfileMenu() {
   let menu: HTMLDivElement | undefined;
 
   return (
-    <div class="sidebar-foot">
-      <button type="button" class="pair" popovertarget={MENU_ID}>
+    <div class={styles.foot}>
+      <button type="button" class={styles.pair} popovertarget={MENU_ID}>
         <Avatar name={me().name} picture={me().picture} />
-        <span class="pair-text">
+        <span class={styles.text}>
           {me().name}
-          <span class="pair-role">{pairLine(me())}</span>
+          <span class={styles.role}>{pairLine(me())}</span>
         </span>
-        <ChevronsUpDown class="pair-chevron" size={14} aria-hidden="true" />
+        <ChevronsUpDown class={styles.chevron} size={14} aria-hidden="true" />
       </button>
-      <div id={MENU_ID} popover class="menu" data-elevation="overlay" ref={menu}>
-        <p class="menu-account">{me().email}</p>
-        <a class="menu-item" href="/settings" onClick={() => menu?.hidePopover()}>
+      <div id={MENU_ID} popover class={styles.menu} data-elevation="overlay" ref={menu}>
+        <p class={styles.account}>{me().email}</p>
+        <a class={styles.item} href="/settings" onClick={() => menu?.hidePopover()}>
           <Settings size={16} aria-hidden="true" />
           Settings
         </a>
         <form method="post" action="/logout">
-          <button type="submit" class="menu-item danger">
+          <button type="submit" class={[styles.item, styles.danger]}>
             <LogOut size={16} aria-hidden="true" />
             Sign out
           </button>

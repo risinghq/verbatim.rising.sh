@@ -1,0 +1,48 @@
+@layer ui {
+  /* The bar spans the page panel, whose edges App.module.css sets as --page-*. */
+  .header {
+    position: sticky;
+    top: var(--page-top);
+    z-index: var(--layer-overlay);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    min-height: var(--header-height);
+    margin: 0 calc(-1 * var(--page-pad)) var(--space-2);
+    padding: var(--space-1) var(--page-pad);
+    border-bottom: 1px solid var(--line);
+    border-radius: var(--page-radius) var(--page-radius) 0 0;
+    background: var(--card);
+  }
+
+  .header h1 {
+    font-size: var(--text-base);
+  }
+
+  .title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--space-3);
+    margin-right: auto;
+  }
+
+  @media (max-width: 64rem) {
+    .header.scrolls {
+      position: static;
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .header {
+      --button-pad: var(--space-2);
+    }
+
+    /* A long title wraps before the buttons do, so they stay together. */
+    .title {
+      flex: 1 1 0;
+      min-width: 6rem;
+    }
+  }
+}

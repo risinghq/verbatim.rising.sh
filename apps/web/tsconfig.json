@@ -14,5 +14,5 @@
       "vite/client"
     ]
   },
-  "include": ["src", "test", "*.ts"]
+  "include": ["src", "scripts", "test", "*.ts"]
 }

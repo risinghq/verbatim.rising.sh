@@ -2,6 +2,8 @@ import { createMemo, For, Show } from "solid-js";
 import type { AnnotationView, LineView, Review, TurnView } from "@verbatim/contract";
 import { count, formatClock } from "../lib/format";
 import { NoteRow } from "./NotesPanel";
+import { Button } from "../ui/Button";
+import { List, ListItem } from "../ui/List";
 
 type Answer = {
   turn: TurnView;
@@ -54,10 +56,10 @@ export function TurnsPanel(props: { review: Review; onJump: (lineId: string) => 
           Each note is a card to practise. <a href="/review">Review cards</a>
         </p>
       </Show>
-      <ol class="list">
+      <List ordered>
         <For each={answers()} keyed={(answer) => answer.turn.id}>
           {(answer) => (
-            <li class="note stack-sm">
+            <ListItem>
               <h2>{answer().question}</h2>
               <div class="row wrap">
                 <span class="muted tabular">
@@ -67,14 +69,14 @@ export function TurnsPanel(props: { review: Review; onJump: (lineId: string) => 
                 </span>
                 <Show when={answer().lines[0]} fallback={<span class="muted">Nothing was heard</span>}>
                   {(first) => (
-                    <button type="button" class="button quiet small" onClick={() => props.onJump(first().id)}>
+                    <Button variant="quiet" size="small" onClick={() => props.onJump(first().id)}>
                       Show in transcript
-                    </button>
+                    </Button>
                   )}
                 </Show>
               </div>
               <Show when={answer().notes.length > 0}>
-                <ul class="list">
+                <List>
                   <For each={answer().notes} keyed={(note) => note.id}>
                     {(note) => (
                       <NoteRow
@@ -85,12 +87,12 @@ export function TurnsPanel(props: { review: Review; onJump: (lineId: string) => 
                       />
                     )}
                   </For>
-                </ul>
+                </List>
               </Show>
-            </li>
+            </ListItem>
           )}
         </For>
-      </ol>
+      </List>
     </div>
   );
 }

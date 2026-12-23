@@ -1,0 +1,16 @@
+@layer ui {
+  .panel {
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--card);
+  }
+
+  .large {
+    padding: var(--space-6);
+  }
+
+  .danger {
+    border-color: var(--danger-6);
+  }
+}

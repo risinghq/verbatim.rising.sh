@@ -1,0 +1,32 @@
+.passage {
+  padding: var(--space-2) var(--space-3);
+}
+
+.body {
+  margin-top: var(--space-2);
+  white-space: pre-wrap;
+}
+
+.sentences {
+  display: grid;
+  gap: var(--space-3);
+  padding-left: var(--space-6);
+}
+
+.misheard {
+  border-radius: var(--radius-sm);
+  background: var(--label-yellow-bg);
+  color: var(--label-yellow-text);
+}
+
+.unclear {
+  text-decoration: underline wavy var(--label-yellow-text);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.missed {
+  color: var(--label-red-text);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}

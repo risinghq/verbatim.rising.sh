@@ -1,0 +1,39 @@
+import { Show } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { ChevronLeft } from "@lucide/solid";
+import { LinkButton } from "./Button";
+import styles from "./PageHeader.module.css";
+
+/** A page's title bar. A page under another one names it in `back`. */
+export function PageHeader(props: {
+  title: string;
+  back?: { href: string; label: string };
+  /** Said beside the title, or under it where the bar is narrow. */
+  detail?: string;
+  /** On a narrow screen the bar scrolls away, for a page that keeps a bar of its own in reach. */
+  scrolls?: boolean;
+  children?: JSX.Element;
+}) {
+  return (
+    <header class={[styles.header, props.scrolls && styles.scrolls]}>
+      <Show when={props.back}>
+        {(back) => (
+          <LinkButton
+            variant="quiet"
+            size="small"
+            href={back().href}
+            aria-label={`Back to ${back().label}`}
+            title={`Back to ${back().label}`}
+          >
+            <ChevronLeft size={16} aria-hidden="true" />
+          </LinkButton>
+        )}
+      </Show>
+      <div class={styles.title}>
+        <h1>{props.title}</h1>
+        <Show when={props.detail}>{(detail) => <span class="muted">{detail()}</span>}</Show>
+      </div>
+      {props.children}
+    </header>
+  );
+}

@@ -7,7 +7,9 @@ import { renameLesson, review as loadReview } from "../data/lessons";
 import { errorMessage } from "../lib/api";
 import { createPoll, createRead, createTask } from "../lib/data";
 import { isRunActive, isUnderway } from "../lib/labels";
-import { ErrorText, PageHeader } from "../ui";
+import { Button } from "../ui/Button";
+import { ErrorText } from "../ui/ErrorText";
+import { PageHeader } from "../ui/PageHeader";
 import { isScoring } from "./Takes";
 
 const POLL_MS = 4000;
@@ -79,22 +81,24 @@ export function titleOf({ lesson }: Review): string {
 }
 
 /** The lesson's title bar. Either side can rename the lesson from it. */
-export function LessonHeader(props: LessonViewProps & { detail?: string; children?: JSX.Element }) {
+export function LessonHeader(
+  props: LessonViewProps & { detail?: string; scrolls?: boolean; children?: JSX.Element },
+) {
   const [renaming, setRenaming] = createSignal(false);
   return (
     <>
-      <PageHeader title={titleOf(props.review)} detail={props.detail}>
+      <PageHeader title={titleOf(props.review)} detail={props.detail} scrolls={props.scrolls}>
         {props.children}
         <Show when={!props.review.lesson.readOnly && !renaming()}>
-          <button
-            type="button"
-            class="button quiet small"
+          <Button
+            variant="quiet"
+            size="small"
             aria-label="Rename the lesson"
             title="Rename the lesson"
             onClick={() => setRenaming(true)}
           >
             <Pencil size={16} aria-hidden="true" />
-          </button>
+          </Button>
         </Show>
       </PageHeader>
       <Show when={renaming()}>
@@ -122,19 +126,19 @@ function TitleEditor(props: LessonViewProps & { onClose: () => void }) {
   return (
     <form class="row wrap" onSubmit={save}>
       <input
-        class="input grow"
+        class="grow"
         aria-label="Lesson title"
         placeholder="Name this lesson, such as “Countries”"
         maxlength={MAX_TITLE_LENGTH}
         value={title()}
         onInput={(event) => setTitle(event.currentTarget.value)}
       />
-      <button type="submit" class="button" disabled={saving.busy()}>
+      <Button type="submit" disabled={saving.busy()}>
         Save
-      </button>
-      <button type="button" class="button quiet" onClick={() => props.onClose()}>
+      </Button>
+      <Button variant="quiet" onClick={() => props.onClose()}>
         Cancel
-      </button>
+      </Button>
       <ErrorText>{saving.error()}</ErrorText>
     </form>
   );

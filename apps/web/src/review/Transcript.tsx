@@ -4,11 +4,13 @@ import { formatClock } from "../lib/format";
 import { isUnderway, NOTE_TYPES } from "../lib/labels";
 import type { Player } from "../lib/player";
 import type { Picked } from "../lib/textRange";
-import { Badge } from "../ui";
+import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
 import { Ink } from "./Ink";
 import type { Span } from "./InterviewPanel";
 import { type Composer, type Highlight, LineText, NoteComposer, noteHighlights } from "./Notes";
 import { Selectable } from "./Selectable";
+import styles from "./Transcript.module.css";
 
 type TranscriptProps = {
   review: Review;
@@ -75,7 +77,7 @@ export function Transcript(props: TranscriptProps) {
         }
       >
         <Selectable label={label} onPick={pick}>
-          <div class="transcript">
+          <div class={styles.lines}>
             <For each={props.review.lines} keyed={(line) => line.id}>
               {(line, index) => (
                 <TranscriptLine
@@ -93,12 +95,12 @@ export function Transcript(props: TranscriptProps) {
   );
 }
 
-/** The keys, folded. A touch screen has none, so app.css hides them there. */
+/** The keys, folded. A touch screen has none, so the styles hide them there. */
 function Shortcuts(props: TranscriptProps) {
   return (
-    <details class="key-hints muted">
+    <details class={["muted", styles.hints]}>
       <summary>Shortcuts</summary>
-      <p class="keys">
+      <p class={styles.keys}>
         <kbd>j</kbd> <kbd>k</kbd> move
         <Show when={props.review.audio !== null}>
           {" "}
@@ -152,10 +154,10 @@ function TranscriptLine(
   return (
     <div>
       <Show when={startsSpeaker()}>
-        <p class="speaker">{speakerOf(props.line) ?? "Speaker"}</p>
+        <p class={styles.speaker}>{speakerOf(props.line) ?? "Speaker"}</p>
       </Show>
       <div
-        class="line"
+        class={styles.line}
         ref={setRow}
         data-current={isCurrent() ? "true" : undefined}
         data-playing={isPlaying() ? "true" : undefined}
@@ -163,7 +165,7 @@ function TranscriptLine(
       >
         <button
           type="button"
-          class="line-time"
+          class={styles.time}
           disabled={!playable()}
           title={playable() ? "Play from here" : "No audio for this line"}
           onClick={() => props.onPlay(props.index)}
@@ -171,12 +173,10 @@ function TranscriptLine(
           {formatClock(props.line.startMs)}
         </button>
         <LineText line={props.line} highlights={highlightsOf(props.review, props.line.id)} />
-        <span class="line-tools">
+        <span class={styles.tools}>
           <Show when={props.switchesTo}>
             {(language) => (
-              <span class="badge line-language" title={`Switches to ${LANGUAGE_NAMES[language()]}`}>
-                {language().toUpperCase()}
-              </span>
+              <Badge title={`Switches to ${LANGUAGE_NAMES[language()]}`}>{language().toUpperCase()}</Badge>
             )}
           </Show>
           <For each={lineNotes()} keyed={(note) => note.id}>
@@ -187,13 +187,14 @@ function TranscriptLine(
             )}
           </For>
           <Show when={!props.review.lesson.readOnly}>
-            <button
-              type="button"
-              class="button quiet small"
+            <Button
+              variant="quiet"
+              size="small"
+              class={styles.compose}
               onClick={() => props.onCompose({ lineId: props.line.id, range: null })}
             >
               Note
-            </button>
+            </Button>
           </Show>
         </span>
       </div>

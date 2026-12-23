@@ -6,7 +6,14 @@ import { createRead, createTask } from "../lib/data";
 import { count } from "../lib/format";
 import { DIFFICULTY, TOPIC } from "../lib/labels";
 import { Practice } from "../review/Practice";
-import { Empty, ErrorText, PageHeader, Ready } from "../ui";
+import { Button } from "../ui/Button";
+import { Empty } from "../ui/Empty";
+import { ErrorText } from "../ui/ErrorText";
+import { Field } from "../ui/Field";
+import { List, ListMain, ListRow } from "../ui/List";
+import { PageHeader } from "../ui/PageHeader";
+import { Panel } from "../ui/Panel";
+import { Ready } from "../ui/Ready";
 
 const NEW = "new";
 
@@ -45,9 +52,9 @@ function QuestionBank() {
     <>
       <PageHeader title="Questions">
         <Show when={editing() !== NEW}>
-          <button type="button" class="button primary" onClick={() => setEditing(NEW)}>
+          <Button variant="primary" onClick={() => setEditing(NEW)}>
             New question
-          </button>
+          </Button>
         </Show>
       </PageHeader>
       <p class="muted">Ask one on the lesson's board, or tag an answer with one afterwards.</p>
@@ -65,7 +72,6 @@ function QuestionBank() {
         >
           <Show when={questions().length > FILTER_ABOVE}>
             <input
-              class="input"
               type="search"
               value={filter()}
               onInput={(event) => setFilter(event.currentTarget.value)}
@@ -76,7 +82,7 @@ function QuestionBank() {
           <Show when={shown().length === 0}>
             <p class="muted">No question matches “{filter()}”.</p>
           </Show>
-          <ul class="list">
+          <List>
             <For each={shown()} keyed={(question) => question.id}>
               {(question) => (
                 <Show
@@ -89,7 +95,7 @@ function QuestionBank() {
                 </Show>
               )}
             </For>
-          </ul>
+          </List>
         </Show>
       </Ready>
     </>
@@ -103,20 +109,15 @@ function QuestionRow(props: { question: Question; onEdit: () => void }) {
     return [TOPIC[topic].label, DIFFICULTY[difficulty].label, ...tags, used].filter(Boolean).join(" · ");
   };
   return (
-    <li class="list-row align-start">
-      <span class="list-main">
+    <ListRow align="start">
+      <ListMain>
         <span>{props.question.prompt}</span>
         <span class="muted">{details()}</span>
-      </span>
-      <button
-        type="button"
-        class="button quiet"
-        aria-label={`Edit: ${props.question.prompt}`}
-        onClick={() => props.onEdit()}
-      >
+      </ListMain>
+      <Button variant="quiet" aria-label={`Edit: ${props.question.prompt}`} onClick={() => props.onEdit()}>
         Edit
-      </button>
-    </li>
+      </Button>
+    </ListRow>
   );
 }
 
@@ -171,12 +172,10 @@ function QuestionForm(props: { question?: Question; onSaved: () => void; onCance
   };
 
   return (
-    <form class="panel stack-sm" onSubmit={submit}>
-      <label class="field">
-        <span>Question</span>
+    <Panel as="form" class="stack-sm" onSubmit={submit}>
+      <Field label="Question">
         <textarea
           ref={prompt}
-          class="input"
           rows={3}
           value={draft.prompt}
           onInput={(event) => {
@@ -187,12 +186,10 @@ function QuestionForm(props: { question?: Question; onSaved: () => void; onCance
           }}
           required
         />
-      </label>
+      </Field>
       <div class="row wrap">
-        <label class="field">
-          <span>Topic</span>
+        <Field label="Topic">
           <select
-            class="input"
             value={draft.topic}
             onChange={(event) => {
               const value = event.currentTarget.value as Topic;
@@ -203,11 +200,9 @@ function QuestionForm(props: { question?: Question; onSaved: () => void; onCance
           >
             <For each={TOPICS}>{(topic) => <option value={topic}>{TOPIC[topic].label}</option>}</For>
           </select>
-        </label>
-        <label class="field">
-          <span>Difficulty</span>
+        </Field>
+        <Field label="Difficulty">
           <select
-            class="input"
             value={draft.difficulty}
             onChange={(event) => {
               const value = event.currentTarget.value as Difficulty;
@@ -220,11 +215,9 @@ function QuestionForm(props: { question?: Question; onSaved: () => void; onCance
               {(difficulty) => <option value={difficulty}>{DIFFICULTY[difficulty].label}</option>}
             </For>
           </select>
-        </label>
-        <label class="field grow">
-          <span>Tags, separated by commas</span>
+        </Field>
+        <Field grow label="Tags, separated by commas">
           <input
-            class="input"
             value={draft.tags}
             onInput={(event) => {
               const { value } = event.currentTarget;
@@ -234,29 +227,29 @@ function QuestionForm(props: { question?: Question; onSaved: () => void; onCance
             }}
             placeholder="graphs, caching"
           />
-        </label>
+        </Field>
       </div>
       <ErrorText>{saving.error() ?? removing.error()}</ErrorText>
       <div class="row">
-        <button type="submit" class="button primary" disabled={busy() || !draft.prompt.trim()}>
+        <Button type="submit" variant="primary" disabled={busy() || !draft.prompt.trim()}>
           {props.question ? "Save" : "Add question"}
-        </button>
-        <button type="button" class="button quiet" onClick={() => props.onCancel()}>
+        </Button>
+        <Button variant="quiet" onClick={() => props.onCancel()}>
           Cancel
-        </button>
+        </Button>
         <Show when={props.question}>
           {(question) => (
-            <button
-              type="button"
-              class="button quiet danger form-delete"
+            <Button
+              variant="quiet-danger"
+              class="push-end"
               disabled={busy()}
               onClick={() => remove(question().id)}
             >
               Delete
-            </button>
+            </Button>
           )}
         </Show>
       </div>
-    </form>
+    </Panel>
   );
 }

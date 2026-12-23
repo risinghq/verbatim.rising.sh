@@ -12,7 +12,14 @@ import { addAgendaItem, editAgendaItem, removeAgendaItem } from "../data/lessons
 import { addBankQuestion } from "../data/rooms";
 import { createRead, createTask } from "../lib/data";
 import { count } from "../lib/format";
-import { Badge, Empty, ErrorText, WhenLoaded } from "../ui";
+import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
+import { RadioChip } from "../ui/Chip";
+import { Empty } from "../ui/Empty";
+import { ErrorText } from "../ui/ErrorText";
+import { List, ListItem } from "../ui/List";
+import { Panel } from "../ui/Panel";
+import { WhenLoaded } from "../ui/Ready";
 import { ReadingPractice, TopicPractice } from "./AgendaTakes";
 
 const KINDS = ["topic", "reading"] as const;
@@ -31,11 +38,11 @@ export function AgendaPanel(props: { review: Review; reload: () => void }) {
           </Empty>
         }
       >
-        <ul class="list">
+        <List>
           <For each={props.review.agenda} keyed={(item) => item.id}>
             {(item) => <AgendaRow item={item()} lesson={props.review.lesson} reload={props.reload} />}
           </For>
-        </ul>
+        </List>
       </Show>
       <Show when={!props.review.lesson.readOnly}>
         <Show when={props.review.lesson.viewerRole === "tutor"}>
@@ -73,21 +80,22 @@ function AgendaRow(props: RowProps) {
   const isReading = () => props.item.kind === "reading";
 
   return (
-    <li class="note stack-sm">
+    <ListItem>
       <div class="row wrap">
         <Show when={isReading()}>
           <Badge tone="purple">Reading</Badge>
         </Show>
         <span class="muted">{props.item.authorName ?? ""}</span>
         <Show when={props.item.isOwn && !editing()}>
-          <button
-            type="button"
-            class="button quiet small note-actions"
+          <Button
+            variant="quiet"
+            size="small"
+            class="push-end"
             aria-label={`Edit: ${props.item.text}`}
             onClick={() => setEditing(true)}
           >
             Edit
-          </button>
+          </Button>
         </Show>
       </div>
       <Show
@@ -114,7 +122,7 @@ function AgendaRow(props: RowProps) {
           </details>
         </Show>
       </Show>
-    </li>
+    </ListItem>
   );
 }
 
@@ -141,20 +149,15 @@ function AgendaEdit(props: { item: AgendaItemView; onClose: () => void; reload: 
     <>
       <AgendaFields kind={props.item.kind} text={text()} body={body()} onText={setText} onBody={setBody} />
       <div class="row">
-        <button type="button" class="button primary small" disabled={busy()} onClick={save}>
+        <Button variant="primary" size="small" disabled={busy()} onClick={save}>
           Save
-        </button>
-        <button type="button" class="button quiet small" onClick={() => props.onClose()}>
+        </Button>
+        <Button variant="quiet" size="small" onClick={() => props.onClose()}>
           Cancel
-        </button>
-        <button
-          type="button"
-          class="button quiet small danger form-delete"
-          disabled={busy()}
-          onClick={remove}
-        >
+        </Button>
+        <Button variant="quiet-danger" size="small" class="push-end" disabled={busy()} onClick={remove}>
           Remove
-        </button>
+        </Button>
       </div>
       <ErrorText>{saving.error() ?? removing.error()}</ErrorText>
     </>
@@ -185,30 +188,24 @@ function AgendaForm(props: { lessonId: string; reload: () => void }) {
   };
 
   return (
-    <form class="panel stack-sm" onSubmit={add}>
+    <Panel as="form" class="stack-sm" onSubmit={add}>
       <div class="row" role="radiogroup" aria-label="Add">
         <For each={KINDS}>
           {(option) => (
-            <button
-              type="button"
-              role="radio"
-              class="chip"
-              aria-checked={kind() === option ? "true" : "false"}
-              onClick={() => setKind(option)}
-            >
+            <RadioChip checked={kind() === option} onClick={() => setKind(option)}>
               {option === "topic" ? "Topic" : "Reading"}
-            </button>
+            </RadioChip>
           )}
         </For>
       </div>
       <AgendaFields kind={kind()} text={text()} body={body()} onText={setText} onBody={setBody} />
       <div class="row">
-        <button type="submit" class="button primary small" disabled={adding.busy() || text().trim() === ""}>
+        <Button type="submit" variant="primary" size="small" disabled={adding.busy() || text().trim() === ""}>
           Add {kind()}
-        </button>
+        </Button>
       </div>
       <ErrorText>{adding.error()}</ErrorText>
-    </form>
+    </Panel>
   );
 }
 
@@ -223,7 +220,6 @@ function AgendaFields(props: {
   return (
     <>
       <input
-        class="input"
         aria-label={isReading() ? "Reading title" : "Topic"}
         placeholder={isReading() ? "Title, such as “Countries of South America”" : "What to talk about"}
         maxlength={MAX_TOPIC_LENGTH}
@@ -232,7 +228,6 @@ function AgendaFields(props: {
       />
       <Show when={isReading()}>
         <textarea
-          class="input"
           rows={6}
           aria-label="Passage"
           placeholder="Paste the text the student reads aloud"

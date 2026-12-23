@@ -10,7 +10,7 @@
     "dev": "bun run --filter @verbatim/web dev",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "lint": "oxlint --deny-warnings",
+    "lint": "oxlint --deny-warnings && bun run --filter '@verbatim/*' lint",
     "typecheck": "bun run --filter '@verbatim/*' typecheck",
     "test": "bun run --filter '@verbatim/*' test",
     "build": "bun run --filter '@verbatim/*' build",

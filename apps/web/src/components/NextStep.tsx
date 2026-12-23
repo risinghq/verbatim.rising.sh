@@ -3,6 +3,8 @@ import type { JSX } from "@solidjs/web";
 import { useAccount } from "../lib/account";
 import { firstName, SETUP } from "../setup/shared";
 import { RoomLink } from "./RoomLink";
+import { Button, LinkButton } from "../ui/Button";
+import { Panel } from "../ui/Panel";
 
 type Props = {
   hasPlan: boolean;
@@ -17,9 +19,9 @@ export function NextStep(props: Props) {
   const partner = () => firstName(me().partner?.name ?? "your partner");
   const PlanButton = () => (
     <div>
-      <button type="button" class="button primary" disabled={props.planning} onClick={() => props.onPlan()}>
+      <Button variant="primary" disabled={props.planning} onClick={() => props.onPlan()}>
         Plan a lesson
-      </button>
+      </Button>
     </div>
   );
 
@@ -29,10 +31,10 @@ export function NextStep(props: Props) {
         <NoPartner />
       </Match>
       <Match when={!props.hasRecording && !props.hasPlan}>
-        <Panel title="Plan your first lesson">
+        <Step title="Plan your first lesson">
           <p class="muted">Write what you want to talk about. The next recording picks it up.</p>
           <PlanButton />
-        </Panel>
+        </Step>
       </Match>
       <Match when={!props.hasRecording}>
         <RecordStep partner={partner()} />
@@ -43,23 +45,23 @@ export function NextStep(props: Props) {
 
 export function NoPartner() {
   return (
-    <Panel title="You have no partner">
+    <Step title="You have no partner">
       <p class="muted">
         You can still read your past lessons. Pair with someone to plan and record new ones.
       </p>
       <div>
-        <a href={SETUP.start} class="button primary">
+        <LinkButton href={SETUP.start} variant="primary">
           Find a partner
-        </a>
+        </LinkButton>
       </div>
-    </Panel>
+    </Step>
   );
 }
 
 function RecordStep(props: { partner: string }) {
   const { me } = useAccount();
   return (
-    <Panel title="Record your first lesson">
+    <Step title="Record your first lesson">
       <p class="muted">
         {me().roomOpen
           ? "Your lesson is open in the room."
@@ -69,15 +71,15 @@ function RecordStep(props: { partner: string }) {
       <div>
         <RoomLink />
       </div>
-    </Panel>
+    </Step>
   );
 }
 
-function Panel(props: { title: string; children: JSX.Element }) {
+function Step(props: { title: string; children: JSX.Element }) {
   return (
-    <section class="panel stack-sm" aria-labelledby="next-step-title">
+    <Panel as="section" class="stack-sm" aria-labelledby="next-step-title">
       <h2 id="next-step-title">{props.title}</h2>
       {props.children}
-    </section>
+    </Panel>
   );
 }

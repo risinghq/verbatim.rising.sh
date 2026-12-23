@@ -3,7 +3,13 @@ import { MAX_NAME_LENGTH } from "@verbatim/contract";
 import { leavePartner, rename } from "../../data/account";
 import { useAccount } from "../../lib/account";
 import { createTask } from "../../lib/data";
-import { Avatar, ErrorText, PageHeader } from "../../ui";
+import { Avatar } from "../../ui/Avatar";
+import { Button, LinkButton } from "../../ui/Button";
+import { ErrorText } from "../../ui/ErrorText";
+import { Field } from "../../ui/Field";
+import { PageHeader } from "../../ui/PageHeader";
+import { Panel } from "../../ui/Panel";
+import styles from "./index.module.css";
 
 export default function SettingsPage() {
   return (
@@ -33,9 +39,9 @@ function Profile() {
   };
 
   return (
-    <section class="panel stack-sm">
+    <Panel as="section" class="stack-sm">
       <h2>Profile</h2>
-      <div class="profile">
+      <div class={styles.profile}>
         <Avatar name={me().name} picture={me().picture} large />
         <span class="stack-sm">
           <span>
@@ -45,33 +51,31 @@ function Profile() {
         </span>
       </div>
       <form class="stack-sm" onSubmit={save}>
-        <label class="field">
-          <span>Name</span>
+        <Field label="Name">
           <input
-            class="input"
             value={name()}
             maxlength={MAX_NAME_LENGTH}
             autocomplete="name"
             aria-describedby="name-hint"
             onInput={(event) => setName(event.currentTarget.value)}
           />
-        </label>
+        </Field>
         <p class="muted small-print" id="name-hint">
           Your partner sees this name in the room and on each transcript line.
         </p>
         <ErrorText>{saving.error()}</ErrorText>
         <div class="row">
-          <button type="submit" class="button" disabled={saving.busy() || name().trim() === me().name}>
+          <Button type="submit" disabled={saving.busy() || name().trim() === me().name}>
             Save name
-          </button>
+          </Button>
         </div>
       </form>
       <form method="post" action="/logout">
-        <button type="submit" class="button quiet">
+        <Button type="submit" variant="quiet">
           Sign out
-        </button>
+        </Button>
       </form>
-    </section>
+    </Panel>
   );
 }
 
@@ -81,7 +85,7 @@ function Partner() {
   const leaving = createTask();
 
   return (
-    <section class="panel stack-sm">
+    <Panel as="section" class="stack-sm">
       <h2>Partner</h2>
       <Show
         when={me().partner}
@@ -89,16 +93,16 @@ function Partner() {
           <>
             <p class="muted">You have no partner. Your past lessons stay here to read.</p>
             <div>
-              <a href="/setup" class="button primary">
+              <LinkButton href="/setup" variant="primary">
                 Find a partner
-              </a>
+              </LinkButton>
             </div>
           </>
         }
       >
         {(partner) => (
           <>
-            <div class="profile">
+            <div class={styles.profile}>
               <Avatar name={partner().name} picture={partner().picture} />
               <span>
                 {me().role === "tutor" ? "You tutor" : "You learn with"} <strong>{partner().name}</strong>.
@@ -108,9 +112,7 @@ function Partner() {
               when={confirming()}
               fallback={
                 <div>
-                  <button type="button" class="button" onClick={() => setConfirming(true)}>
-                    Leave partner
-                  </button>
+                  <Button onClick={() => setConfirming(true)}>Leave partner</Button>
                 </div>
               }
             >
@@ -121,23 +123,22 @@ function Partner() {
                 </p>
                 <ErrorText>{leaving.error()}</ErrorText>
                 <div class="row">
-                  <button
-                    type="button"
-                    class="button danger"
+                  <Button
+                    variant="danger"
                     disabled={leaving.busy()}
                     onClick={() => void leaving.run(leavePartner, reload)}
                   >
                     Leave {partner().name}
-                  </button>
-                  <button type="button" class="button quiet" onClick={() => setConfirming(false)}>
+                  </Button>
+                  <Button variant="quiet" onClick={() => setConfirming(false)}>
                     Cancel
-                  </button>
+                  </Button>
                 </div>
               </div>
             </Show>
           </>
         )}
       </Show>
-    </section>
+    </Panel>
   );
 }

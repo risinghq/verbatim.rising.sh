@@ -1,0 +1,14 @@
+/* A guest's side of a lesson: the notice first, then the call and the question. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: min(100%, 72rem);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+.notice {
+  width: min(100%, 30rem);
+  margin: 0 auto;
+}

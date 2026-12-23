@@ -8,7 +8,11 @@ import { createPoll, createRead, createTask } from "../../lib/data";
 import { LinkedRoom } from "../../room/LinkedRoom";
 import { roomTitle } from "../../room/title";
 import { type Entry, VideoRoom } from "../../room/VideoRoom";
-import { ErrorText, PageHeader, Ready } from "../../ui";
+import { Button } from "../../ui/Button";
+import { ErrorText } from "../../ui/ErrorText";
+import { PageHeader } from "../../ui/PageHeader";
+import { Panel } from "../../ui/Panel";
+import { Ready } from "../../ui/Ready";
 
 /**
  * The pair's lesson room. The board holds the page whether the call runs here, in
@@ -79,18 +83,18 @@ function StartScreen(props: { onEntered: (entry: Entry) => void; checkCall: () =
       <PageHeader title={roomTitle(me().partner)}>
         <CopyRoomLink />
       </PageHeader>
-      <section class="panel stack">
+      <Panel as="section" class="stack">
         <Show when={me().roomOpen}>
           <p>Your lesson is open in the room.</p>
         </Show>
         <RecordingNotice action={me().roomOpen ? "Joining" : "Entering"} />
         <div class="row">
-          <button type="button" class="button primary" disabled={entering.busy()} onClick={enter}>
+          <Button variant="primary" disabled={entering.busy()} onClick={enter}>
             {me().roomOpen ? "Join the lesson" : "Enter the room"}
-          </button>
+          </Button>
         </div>
         <ErrorText>{entering.error()}</ErrorText>
-      </section>
+      </Panel>
       <Show when={!me().roomOpen}>
         <p>
           <a class="line-link" href="/room/link">

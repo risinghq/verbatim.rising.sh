@@ -1,0 +1,9 @@
+/* Clear of the title bar and the phone's tab bar. */
+.form {
+  scroll-margin-block: var(--pinned-height, calc(var(--header-height) + var(--space-8)))
+    calc(var(--header-height) + var(--space-8));
+}
+
+.question {
+  font-weight: var(--weight-medium);
+}

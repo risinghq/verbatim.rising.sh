@@ -1,0 +1,8 @@
+.dot {
+  padding-inline: 0.15em;
+  color: var(--text-muted);
+}
+
+.stress {
+  color: var(--tone-text);
+}

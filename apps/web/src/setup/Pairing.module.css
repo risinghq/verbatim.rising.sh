@@ -1,0 +1,54 @@
+.code {
+  width: 10em;
+  font-family: ui-monospace, monospace;
+  font-size: var(--text-lg);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.spoken {
+  font-family: ui-monospace, monospace;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  letter-spacing: 0.2em;
+  color: var(--text);
+}
+
+.link {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.address {
+  flex: 1 1 0;
+  min-width: 0;
+  font-family: ui-monospace, monospace;
+  font-size: var(--text-xs);
+}
+
+.action {
+  min-height: var(--field);
+}
+
+.waiting::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--success);
+  animation: pulse 1.6s var(--ease-out) infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waiting::before {
+    animation: none;
+  }
+}

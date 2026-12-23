@@ -1,0 +1,19 @@
+.row {
+  padding: 0;
+  border: 0;
+}
+
+.row legend {
+  margin-bottom: var(--space-1);
+  font-weight: var(--weight-medium);
+}
+
+.lines {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+}
+
+.lines dt {
+  color: var(--text-muted);
+}

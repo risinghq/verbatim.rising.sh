@@ -3,7 +3,11 @@ import { deleteAccount } from "../../data/account";
 import { useAccount } from "../../lib/account";
 import { EXPORT_URL } from "../../lib/api";
 import { createTask } from "../../lib/data";
-import { ErrorText, PageHeader } from "../../ui";
+import { Button, LinkButton } from "../../ui/Button";
+import { ErrorText } from "../../ui/ErrorText";
+import { Field } from "../../ui/Field";
+import { PageHeader } from "../../ui/PageHeader";
+import { Panel } from "../../ui/Panel";
 
 /** The rare, heavy settings, apart from the everyday ones. */
 export default function DataPage() {
@@ -20,18 +24,18 @@ export default function DataPage() {
 
 function YourData() {
   return (
-    <section class="panel stack-sm">
+    <Panel as="section" class="stack-sm">
       <h2>Your data</h2>
       <p class="muted">
         One JSON file with your lessons, their agendas, transcripts and notes, your review cards and your
         takes. Recordings stay on the site to play.
       </p>
       <div>
-        <a href={EXPORT_URL} class="button" download>
+        <LinkButton href={EXPORT_URL} download>
           Download your data
-        </a>
+        </LinkButton>
       </div>
-    </section>
+    </Panel>
   );
 }
 
@@ -50,7 +54,7 @@ function DeleteAccount() {
   };
 
   return (
-    <section class="panel stack-sm danger-zone">
+    <Panel as="section" tone="danger" class="stack-sm">
       <h2>Delete account</h2>
       <p class="muted">
         This deletes your account now and cannot be undone. Your review cards, retries, practice takes and
@@ -60,24 +64,22 @@ function DeleteAccount() {
           : ""}
       </p>
       <form class="stack-sm" onSubmit={submit}>
-        <label class="field">
-          <span>Type {me().email} to confirm</span>
+        <Field label={`Type ${me().email} to confirm`}>
           <input
-            class="input"
             type="email"
             value={typed()}
             autocomplete="off"
             spellcheck="false"
             onInput={(event) => setTyped(event.currentTarget.value)}
           />
-        </label>
+        </Field>
         <ErrorText>{deleting.error()}</ErrorText>
         <div class="row">
-          <button type="submit" class="button danger" disabled={deleting.busy() || !matches()}>
+          <Button type="submit" variant="danger" disabled={deleting.busy() || !matches()}>
             Delete my account
-          </button>
+          </Button>
         </div>
       </form>
-    </section>
+    </Panel>
   );
 }

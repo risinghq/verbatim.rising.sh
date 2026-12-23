@@ -2,7 +2,9 @@ import { createSignal, createUniqueId, For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { ChevronLeft } from "@lucide/solid";
 import type { Task } from "../lib/data";
-import { ErrorText } from "../ui";
+import { Button } from "../ui/Button";
+import { ErrorText } from "../ui/ErrorText";
+import styles from "./shared.module.css";
 
 export const SETUP = {
   start: "/setup",
@@ -18,7 +20,7 @@ export const firstName = (name: string) => name.split(" ")[0] ?? name;
 
 export function Back(props: { href: string }) {
   return (
-    <a href={props.href} class="back">
+    <a href={props.href} class={styles.back}>
       <ChevronLeft size={14} aria-hidden="true" />
       Back
     </a>
@@ -56,7 +58,7 @@ export function Question<T extends string>(props: QuestionProps<T>) {
         else props.onAnswer(answer);
       }}
     >
-      <fieldset class="question">
+      <fieldset class={styles.question}>
         <legend>
           <h1>{props.title}</h1>
         </legend>
@@ -64,10 +66,10 @@ export function Question<T extends string>(props: QuestionProps<T>) {
         <Show when={unanswered() && value() === undefined}>
           <ErrorText>{props.missing}</ErrorText>
         </Show>
-        <div class="radios">
+        <div class={styles.radios}>
           <For each={props.options} keyed={(option) => option.value}>
             {(option) => (
-              <label class="radio">
+              <label class={styles.radio}>
                 <input
                   type="radio"
                   name={name}
@@ -75,7 +77,7 @@ export function Question<T extends string>(props: QuestionProps<T>) {
                   checked={value() === option().value}
                   onChange={() => setValue(() => option().value)}
                 />
-                <span class="radio-text">
+                <span class={styles.text}>
                   <strong>{option().label}</strong>
                   <Show when={option().hint}>{(hint) => <span class="muted">{hint()}</span>}</Show>
                 </span>
@@ -86,9 +88,9 @@ export function Question<T extends string>(props: QuestionProps<T>) {
       </fieldset>
       <ErrorText>{props.task?.error()}</ErrorText>
       <div>
-        <button type="submit" class="button primary large" disabled={props.task?.busy()}>
+        <Button type="submit" variant="primary" size="large" disabled={props.task?.busy()}>
           Continue
-        </button>
+        </Button>
       </div>
     </form>
   );
