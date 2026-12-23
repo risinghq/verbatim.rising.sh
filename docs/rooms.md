@@ -41,7 +41,11 @@ only after one.
    recording writes everyone into one audio-only AAC file, and its id goes in
    `lessons.mix_recording_id`. RealtimeKit records only a live meeting, so the
    track recording cannot start before the meeting does. A second start finds
-   the ids already set and stops its own duplicates.
+   the ids already set and stops its own duplicates. A start that fails is tried
+   again every three seconds
+   ([`recording.ts`](../apps/web/src/room/recording.ts)). **REC** shows once a
+   start has held, and until then the page says that the lesson may not be
+   recording.
 3. **Ending.** The tutor ends the lesson with `endRoom`. A lesson with a track
    recording moves to `processing`. A lesson without one moves to `incomplete`.
    Both recordings are stopped, and a `collect-tracks` and a `collect-mix` job
