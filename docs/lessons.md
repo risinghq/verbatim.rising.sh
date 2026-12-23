@@ -168,7 +168,7 @@ A note has one of six types, each with its own highlight colour:
   most 3 MB, and `GET` on the same path plays it. `removeModelTake` deletes it.
 - Both people see both people's notes. Only a note's author can edit or delete
   it, and **Delete** is in the edit form. Deleting a note deletes its card,
-  retries, model recording and their audio.
+  takes, model recording and their audio.
 - Every note creates one review card for the student. See
   [study-loop.md](study-loop.md).
 - A note's `source` is `tutor` for typed notes and `auto` for a suggestion the

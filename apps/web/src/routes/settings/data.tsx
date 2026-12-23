@@ -57,8 +57,8 @@ function DeleteAccount() {
     <Panel as="section" tone="danger" class="stack-sm">
       <h2>Delete account</h2>
       <p class="muted">
-        This deletes your account now and cannot be undone. Your review cards, retries, practice takes and
-        model recordings go with it.
+        This deletes your account now and cannot be undone. Your review cards, takes and model recordings go
+        with it.
         {me().partner || me().hasLessons
           ? ` Lessons you had with a partner stay with them, with your name shown as “Former ${me().role ?? "member"}”. Download your data first if you want a copy.`
           : ""}
