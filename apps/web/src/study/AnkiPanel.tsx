@@ -1,5 +1,5 @@
 import { createSignal, Show } from "solid-js";
-import type { CardDeck } from "@verbatim/contract";
+import type { CardDeck } from "../shared/study";
 import { DEFAULT_ANKI_DECK } from "../anki/format";
 import { errorMessage } from "../lib/api";
 import { downloadBlob } from "../lib/download";

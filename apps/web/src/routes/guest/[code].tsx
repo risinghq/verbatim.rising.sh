@@ -1,7 +1,7 @@
 import { useParams } from "@solidjs/router";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, Errored, refresh, Show } from "solid-js";
-import { MAX_NAME_LENGTH } from "@verbatim/contract";
+import { MAX_NAME_LENGTH } from "../../shared/people";
 import { guestInvite, guestRoom, joinAsGuest } from "../../data/guests";
 import { errorMessage, saveGuestPiece } from "../../lib/api";
 import { createRead, createTask } from "../../lib/data";

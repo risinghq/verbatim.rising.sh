@@ -1,6 +1,6 @@
 import { createEffect, createMemo, Match, Show, Switch } from "solid-js";
 import { useLocation, useNavigate } from "@solidjs/router";
-import type { Me } from "@verbatim/contract";
+import type { Me } from "../shared/people";
 import { useAccount } from "../lib/account";
 import { pendingInvite } from "../lib/invite";
 import { Brand } from "../ui/Brand";

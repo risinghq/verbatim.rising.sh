@@ -1,7 +1,7 @@
 import type { APIHandler } from "filesystem-routing/api";
-import { signedIn } from "../../../../server/context";
+import { signedIn } from "../../../../server/people/context";
 import { parseQuery, pathId, takeQuery } from "../../../../server/http";
-import { checkRetry, saveRetry } from "../../../../server/retries";
+import { checkRetry, saveRetry } from "../../../../server/study/retries";
 import { declaredSize, MAX_TAKE_BYTES } from "../../../../server/storage";
 
 export const POST: APIHandler = async (event) => {

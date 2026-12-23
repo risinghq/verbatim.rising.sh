@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import type { Grade } from "@verbatim/contract";
+import type { Grade } from "../shared/scheduling";
 import { GRADES } from "../lib/labels";
 import { Button } from "../ui/Button";
 import styles from "./Grades.module.css";

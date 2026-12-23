@@ -1,5 +1,5 @@
 import { createMemo, Show } from "solid-js";
-import type { Role } from "@verbatim/contract";
+import type { Role } from "../shared/people";
 import { createInvite } from "../data/account";
 import { useAccount } from "../lib/account";
 import { createCopy } from "../lib/copy";

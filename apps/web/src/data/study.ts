@@ -1,11 +1,12 @@
 "use server";
-import { ANNOTATION_TYPES, type Grade } from "@verbatim/contract";
+import { ANNOTATION_TYPES } from "../shared/notes";
+import type { Grade } from "../shared/scheduling";
 import { z } from "zod";
-import * as annotations from "../server/annotations";
-import * as cards from "../server/cards";
-import { id, signedIn } from "../server/context";
+import * as annotations from "../server/review/annotations";
+import * as cards from "../server/study/cards";
+import { id, signedIn } from "../server/people/context";
 import { parse } from "../server/http";
-import * as retries from "../server/retries";
+import * as retries from "../server/study/retries";
 
 const type = z.enum(ANNOTATION_TYPES);
 const note = z.object({

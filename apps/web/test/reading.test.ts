@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { HeardWord } from "@verbatim/contract";
+import type { HeardWord } from "../src/shared/analysis";
 import { type Reading, readPassage, readPassageFromAudio, type SpokenLine } from "../src/lib/reading";
 
 const passage = "Peru borders Brazil and Chile. Its capital is Lima.";

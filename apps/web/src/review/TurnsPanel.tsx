@@ -1,41 +1,30 @@
 import { createMemo, For, Show } from "solid-js";
-import type { AnnotationView, LineView, Review, TurnView } from "@verbatim/contract";
+import type { AnnotationView } from "../shared/notes";
+import type { Review } from "../shared/review";
 import { count, formatClock } from "../lib/format";
-import { NoteRow } from "./NotesPanel";
+import { NoteRow } from "./NoteRow";
 import { Button } from "../ui/Button";
 import { List, ListItem } from "../ui/List";
 
 type Answer = {
-  turn: TurnView;
+  turn: Review["turns"][number];
   question: string;
   /** Which go at the question this was, and of how many. */
   take: number;
   takes: number;
-  lines: LineView[];
   notes: AnnotationView[];
 };
 
-/**
- * Places lines by the same rule as the server's `turnLines`. A turn stores no
- * line ids, because the recorded transcript replaces the live lines.
- */
-function answersOf({ lesson, agenda, turns, lines, annotations }: Review): Answer[] {
+function answersOf({ agenda, turns, annotations }: Review): Answer[] {
   const questions = new Map(agenda.map((item) => [item.id, item.text]));
   return turns.map((turn) => {
     const goes = turns.filter((other) => other.agendaItemId === turn.agendaItemId);
-    const from = turn.startedAt - lesson.startedAt;
-    const to = turn.endedAt === null ? Infinity : turn.endedAt - lesson.startedAt;
-    const said = lines.filter((line) => {
-      const middle = (line.startMs + line.endMs) / 2;
-      return middle >= from && middle < to;
-    });
     return {
       turn,
       question: questions.get(turn.agendaItemId) ?? "",
       take: goes.indexOf(turn) + 1,
       takes: goes.length,
-      lines: said,
-      notes: said.flatMap((line) => annotations.filter((note) => note.lineId === line.id)),
+      notes: turn.lineIds.flatMap((lineId) => annotations.filter((note) => note.lineId === lineId)),
     };
   });
 }
@@ -67,9 +56,9 @@ export function TurnsPanel(props: { review: Review; onJump: (lineId: string) => 
                   {answer().takes > 1 ? ` · Take ${answer().take} of ${answer().takes}` : ""}
                   {` · ${count(answer().notes.length, "note")}`}
                 </span>
-                <Show when={answer().lines[0]} fallback={<span class="muted">Nothing was heard</span>}>
-                  {(first) => (
-                    <Button variant="quiet" size="small" onClick={() => props.onJump(first().id)}>
+                <Show when={answer().turn.lineIds[0]} fallback={<span class="muted">Nothing was heard</span>}>
+                  {(lineId) => (
+                    <Button variant="quiet" size="small" onClick={() => props.onJump(lineId())}>
                       Show in transcript
                     </Button>
                   )}

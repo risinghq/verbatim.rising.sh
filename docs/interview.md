@@ -24,8 +24,9 @@ A question that a segment cites cannot be deleted. The error names how many
 segments use it; untag them first. The server functions are `questions`,
 `addQuestion`, `editQuestion` and `removeQuestion`, in
 [`data/interview.ts`](../apps/web/src/data/interview.ts) with the others on this
-page. The writes are in [`interview.ts`](../apps/web/src/server/interview.ts)
-and require `role === "tutor"`.
+page. The writes are in
+[`interview.ts`](../apps/web/src/server/review/interview.ts) and require
+`role === "tutor"`.
 
 ## Tagging an answer
 

@@ -62,8 +62,8 @@ startRun ──▶ queue: submit-run ──▶ Replicate
    has no recording gets 400, and a lesson with an active run gets 409.
 2. `submitRun` moves the run to `transcribing` and creates a Replicate
    prediction on the model version pinned as `WHISPERX_VERSION` in
-   [`scoring.ts`](../apps/web/src/server/scoring.ts). The input is `audio_file`
-   (a run-scoped URL to `/scoring/audio`), `language: "en"`,
+   [`scoring.ts`](../apps/web/src/server/review/scoring.ts). The input is
+   `audio_file` (a run-scoped URL to `/scoring/audio`), `language: "en"`,
    `align_output: true` and `diarization: false`, with the callback as webhook
    for the `completed` event. It sends `Cancel-After: 15m`.
 3. Replicate fetches the audio, then posts the prediction to
@@ -81,13 +81,13 @@ stop Replicate.
 
 The server function `review` gives the tutor the latest run, the pending drafts
 (lowest confidence first), and counts of confirmed and dismissed ones
-([`suggestions.ts`](../apps/web/src/server/suggestions.ts)). The student gets no
-run or drafts.
+([`suggestions.ts`](../apps/web/src/server/review/suggestions.ts)). The student
+gets no run or drafts.
 
 ### Which words become drafts
 
-`flagWords` in [`whisperx.ts`](../apps/web/src/server/whisperx.ts) keeps a word
-when:
+`flagWords` in [`whisperx.ts`](../apps/web/src/server/review/whisperx.ts) keeps
+a word when:
 
 - it has both a `start` time and an alignment `score`, and the score is below
   `UNCLEAR_WORD_SCORE` (0.35);
@@ -108,7 +108,7 @@ pronunciation grade.
 
 `saveResults` writes every word of every segment, both speakers, to R2 at
 `runs/<runId>/words.json` and records the key in `runs.words_key`. Each entry is
-a `HeardWord` from the contract:
+a [`HeardWord`](../apps/web/src/shared/analysis.ts):
 
 ```json
 { "word": "went", "startMs": 2300, "endMs": 2600, "score": 0.9 }
@@ -148,9 +148,9 @@ token = HMAC-SHA256(SCORING_CALLBACK_SECRET, "<purpose>:<runId>")   # hex
 ```
 
 `purpose` is `audio` or `callback`. `authorizeRun` in
-[`scoring.ts`](../apps/web/src/server/scoring.ts) checks the token before either
-route in [`routes/scoring/`](../apps/web/src/routes/scoring) reads a body or
-loads a row:
+[`scoring.ts`](../apps/web/src/server/review/scoring.ts) checks the token before
+either route in [`routes/scoring/`](../apps/web/src/routes/scoring) reads a body
+or loads a row:
 
 | Status | Cause                                                     |
 | ------ | --------------------------------------------------------- |
@@ -172,9 +172,10 @@ the run on, and a late or repeated delivery gets 200 and changes nothing.
 ## Retry and practice scoring
 
 Saving a take sends a job when `OPENPRONOUNCE_URL` is set: `score-retry` for a
-retry, run by `scoreRetry` in [`retries.ts`](../apps/web/src/server/retries.ts),
-and `score-practice` for a practice take on a reading, run by `scorePractice` in
-[`practice.ts`](../apps/web/src/server/practice.ts).
+retry, run by `scoreRetry` in
+[`retries.ts`](../apps/web/src/server/study/retries.ts), and `score-practice`
+for a practice take on a reading, run by `scorePractice` in
+[`practice.ts`](../apps/web/src/server/study/practice.ts).
 
 1. The expected text is what the student was asked to say. For a retry on a note
    with a correction it is the correction. Otherwise, for a note anchored to a
@@ -182,10 +183,11 @@ and `score-practice` for a practice take on a reading, run by `scorePractice` in
    the whole line. For a practice take it is the reading part it reads. A take
    whose expected text is empty or longer than 600 characters is not scored, and
    neither is a take on a topic.
-2. `readPronunciation` in [`pronounce.ts`](../apps/web/src/server/pronounce.ts)
-   posts one multipart request to `<OPENPRONOUNCE_URL>/pronunciation` with
-   `file` (the take, as `take.webm`), `expected_text` and `lang=en`, adding
-   `Modal-Key` and `Modal-Secret` when both are set.
+2. `readPronunciation` in
+   [`pronounce.ts`](../apps/web/src/server/study/pronounce.ts) posts one
+   multipart request to `<OPENPRONOUNCE_URL>/pronunciation` with `file` (the
+   take, as `take.webm`), `expected_text` and `lang=en`, adding `Modal-Key` and
+   `Modal-Secret` when both are set.
 3. The `retry_scores` row, or the `practice_takes` row itself (`scoring`, then
    `complete` or `failed`), keeps the `score`, what the recognizer heard
    (`transcript`), the expected text, and up to 12 word errors with expected and

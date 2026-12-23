@@ -1,5 +1,6 @@
 import { createMemo, For, Show } from "solid-js";
-import type { Review, SuggestionView } from "@verbatim/contract";
+import type { SuggestionView } from "../shared/analysis";
+import type { Review } from "../shared/review";
 import { cancelRun, confirmSuggestion, dismissSuggestion, startRun } from "../data/scoring";
 import { createTask } from "../lib/data";
 import { count } from "../lib/format";

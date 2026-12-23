@@ -2,7 +2,8 @@ import { type Component, createMemo, createSignal, Errored, Loading, refresh, Sh
 import type { JSX } from "@solidjs/web";
 import { useParams } from "@solidjs/router";
 import { Pencil } from "@lucide/solid";
-import { MAX_TITLE_LENGTH, type Review } from "@verbatim/contract";
+import { MAX_TITLE_LENGTH } from "../shared/lesson";
+import type { Review } from "../shared/review";
 import { renameLesson, review as loadReview } from "../data/lessons";
 import { errorMessage } from "../lib/api";
 import { createPoll, createRead, createTask } from "../lib/data";
@@ -10,7 +11,7 @@ import { isRunActive, isUnderway } from "../lib/labels";
 import { Button } from "../ui/Button";
 import { ErrorText } from "../ui/ErrorText";
 import { PageHeader } from "../ui/PageHeader";
-import { isScoring } from "./Takes";
+import { isScoring } from "../components/Takes";
 
 const POLL_MS = 4000;
 

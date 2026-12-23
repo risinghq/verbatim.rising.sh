@@ -26,14 +26,15 @@ only after one.
 
 ## How it works
 
-1. **Entering.** `enterRoom` in [`rooms.ts`](../apps/web/src/server/rooms.ts)
-   first refuses a person who has not read the room notice (see
-   [auth.md](auth.md#room-notice)). It then looks for the pair's open call: a
-   lesson with status `recording` and a `meeting_id` or a `meet_url`. An open
-   Meet or Zoom lesson is refused with 409. When there is no open call, it
-   starts a lesson (`startLesson`) and creates a RealtimeKit meeting for it. The
-   second person to enter joins the same meeting. The tutor joins with the
-   `group_call_host` preset and the student with `group_call_participant`.
+1. **Entering.** `enterRoom` in
+   [`rooms.ts`](../apps/web/src/server/lesson/rooms.ts) first refuses a person
+   who has not read the room notice (see [auth.md](auth.md#room-notice)). It
+   then looks for the pair's open call: a lesson with status `recording` and a
+   `meeting_id` or a `meet_url`. An open Meet or Zoom lesson is refused
+   with 409. When there is no open call, it starts a lesson (`startLesson`) and
+   creates a RealtimeKit meeting for it. The second person to enter joins the
+   same meeting. The tutor joins with the `group_call_host` preset and the
+   student with `group_call_participant`.
 2. **Recording.** Once someone is in the meeting, the page calls
    `startRoomRecording`. It starts two recordings. The track recording writes
    one file per person and its id goes in `lessons.recording_id`. The mixed
@@ -46,27 +47,28 @@ only after one.
    Both recordings are stopped, and a `collect-tracks` and a `collect-mix` job
    are queued.
 4. **Collecting.** RealtimeKit uploads the files some time after the stop, so
-   `collectTracks` ([`recordings.ts`](../apps/web/src/server/recordings.ts))
-   retries until the recording is `UPLOADED`. It copies each audio track to R2
-   at `lessons/{id}/tracks/{file}` and writes a `lesson_tracks` row with the
+   `collectTracks`
+   ([`recordings.ts`](../apps/web/src/server/transcript/recordings.ts)) retries
+   until the recording is `UPLOADED`. It copies each audio track to R2 at
+   `lessons/{id}/tracks/{file}` and writes a `lesson_tracks` row with the
    speaker and the track's offset, counted from `lessons.started_at`. A track
    can start seconds after the recording does and after its speaker joins, and
    RealtimeKit does not say when. It ends when they leave or the recording
    stops, so its start is that moment less the track's length
-   ([`webm.ts`](../apps/web/src/server/webm.ts)), and never before the
-   recording's start or the join.
+   ([`webm.ts`](../apps/web/src/server/transcript/webm.ts)), and never before
+   the recording's start or the join.
 5. **Transcribing.** `queuePieces` in
-   [`transcribe.ts`](../apps/web/src/server/transcribe.ts) cuts each track at
-   WebM clusters and queues one `transcribe-piece` job per piece. Neighbouring
-   pieces overlap, and each keeps only the words on its side of the seam, so a
-   word at a cut is heard whole and kept once. Whisper
+   [`transcribe.ts`](../apps/web/src/server/transcript/transcribe.ts) cuts each
+   track at WebM clusters and queues one `transcribe-piece` job per piece.
+   Neighbouring pieces overlap, and each keeps only the words on its side of the
+   seam, so a word at a cut is heard whole and kept once. Whisper
    (`@cf/openai/whisper-large-v3-turbo`) returns word times. A word's time in
    the lesson is the track offset plus the piece start plus the word time. The
    last piece to finish puts every word in time order, groups the words into
    lines per speaker, and replaces the lesson's lines, except those said before
    their speaker's track began. Notes and segments move to the new lines
-   ([`reanchor.ts`](../apps/web/src/server/reanchor.ts)). The lesson then
-   becomes `ready`.
+   ([`reanchor.ts`](../apps/web/src/server/transcript/reanchor.ts)). The lesson
+   then becomes `ready`.
 
 When the recording fails or never uploads, the lesson becomes `ready` with the
 lines it already had, which may be none.
@@ -109,16 +111,16 @@ index `turns_one_open` holds that, and `startTurn` closes the open turn in the
 same batch as it opens the next. `endTurn` closes it, and so does `endRoom`.
 Turns exist only while the lesson is `recording`.
 
-[`turns.ts`](../apps/web/src/server/turns.ts) owns the rules. `sessionBoard`
-([`board.ts`](../apps/web/src/server/board.ts)) returns the agenda, the turns,
-the lines for the board, the last turn's card and, to the tutor only, the bank
-and the due cards. After a change the page sends a RealtimeKit broadcast of type
-`board` and the other person's page reloads the board. A page also reloads every
-15 seconds, in case a broadcast is lost. With no broadcast channel, in a Meet or
-Zoom lesson or while the call is still joining, it reloads every 3 seconds. The
-board also says whether the lesson has ended. A page whose board says so moves
-to the lesson page, which opens on the questions
-([The review screen](lessons.md#the-review-screen)).
+[`turns.ts`](../apps/web/src/server/lesson/turns.ts) owns the rules.
+`sessionBoard` ([`board.ts`](../apps/web/src/server/lesson/board.ts)) returns
+the agenda, the turns, the lines for the board, the last turn's card and, to the
+tutor only, the bank and the due cards. After a change the page sends a
+RealtimeKit broadcast of type `board` and the other person's page reloads the
+board. A page also reloads every 15 seconds, in case a broadcast is lost. With
+no broadcast channel, in a Meet or Zoom lesson or while the call is still
+joining, it reloads every 3 seconds. The board also says whether the lesson has
+ended. A page whose board says so moves to the lesson page, which opens on the
+questions ([The review screen](lessons.md#the-review-screen)).
 
 ## Live lines
 
@@ -131,11 +133,11 @@ with `agoMs`, the time since the piece began. The server times the piece from
 its own clock, so the browser's clock does not matter. A guest's browser posts
 to `/api/guest/live` instead, with its pass in the `X-Guest-Pass` header.
 
-[`live.ts`](../apps/web/src/server/live.ts) sends the piece to Whisper and saves
-its lines with ids that start with `live-`. The sender is the speaker, and the
-times count from `lessons.started_at`. A piece is refused with 409 once the room
-is closed, which stops that browser's capture, and with 503 when Whisper is
-down. A piece with a bad guest pass is refused with 401.
+[`live.ts`](../apps/web/src/server/lesson/live.ts) sends the piece to Whisper
+and saves its lines with ids that start with `live-`. The sender is the speaker,
+and the times count from `lessons.started_at`. A piece is refused with 409 once
+the room is closed, which stops that browser's capture, and with 503 when
+Whisper is down. A piece with a bad guest pass is refused with 401.
 
 The board shows the lines said during the open turn, else during the last turn,
 else the last six lines. A line belongs to the turn that holds its middle, so an
@@ -166,9 +168,9 @@ rubric stay off the board.
 
 When a turn on a bank question closes, `startTurn`, `endTurn` or `endRoom` tags
 its lines as an answer segment to that question (`tagAnswer` in
-[`interview.ts`](../apps/web/src/server/interview.ts)). The board returns the
-segment shown as `answer`, and the tutor rates it with the rubric there. A free
-topic has no bank question, so its turn stays untagged. A turn whose lines
+[`interview.ts`](../apps/web/src/server/review/interview.ts)). The board returns
+the segment shown as `answer`, and the tutor rates it with the rubric there. A
+free topic has no bank question, so its turn stays untagged. A turn whose lines
 overlap a segment the tutor already tagged by hand is skipped.
 
 The tag covers the lines saved when the turn closes. A live piece that arrives
@@ -177,13 +179,13 @@ live lines when the room ends and moves the segment with them.
 
 ## Lessons in Google Meet or Zoom
 
-`startCall` in [`calls.ts`](../apps/web/src/server/calls.ts) takes a link that
-[`callLink.ts`](../apps/web/src/lib/callLink.ts) knows: a Meet link of the form
-`https://meet.google.com/abc-defg-hij`, or a Zoom meeting or personal link. It
-refuses with 409 while a video room is open. Otherwise it starts a lesson, or
-reuses the pair's lesson already open in a call so starting again is safe, and
-stores the link in `lessons.meet_url`. The live lines are the whole transcript
-of such a lesson, so `endLinkedLesson` marks it `ready` at once.
+`startCall` in [`calls.ts`](../apps/web/src/server/lesson/calls.ts) takes a link
+that [`callLink.ts`](../apps/web/src/shared/callLink.ts) knows: a Meet link of
+the form `https://meet.google.com/abc-defg-hij`, or a Zoom meeting or personal
+link. It refuses with 409 while a video room is open. Otherwise it starts a
+lesson, or reuses the pair's lesson already open in a call so starting again is
+safe, and stores the link in `lessons.meet_url`. The live lines are the whole
+transcript of such a lesson, so `endLinkedLesson` marks it `ready` at once.
 
 To read along during the call, people turn on the captions of Meet or Zoom, as
 the start page suggests. Verbatim does not read those captions. Our page cannot
@@ -258,8 +260,8 @@ is open. The code is made on the first copy and stays the same for that lesson.
 A Meet lesson has no guest link, since Meet admits its own guests.
 
 The guest reads the room notice, types a name and joins. `joinAsGuest` in
-[`guests.ts`](../apps/web/src/server/guests.ts) stores the name in `guests`,
-adds the person to the meeting and returns a signed pass
+[`guests.ts`](../apps/web/src/server/lesson/guests.ts) stores the name in
+`guests`, adds the person to the meeting and returns a signed pass
 ([auth.md](auth.md#guest-pass)). The tab keeps the pass, so a guest who reloads
 gives a name again and stays the same speaker. A lesson takes 8 guests.
 
@@ -274,7 +276,7 @@ The link stops working when the lesson ends. There is no other way to revoke it.
 ## Configuration
 
 The account and RealtimeKit app ids are constants in
-[`realtime.ts`](../apps/web/src/server/realtime.ts). The Worker secret
+[`realtime.ts`](../apps/web/src/server/lesson/realtime.ts). The Worker secret
 `RTK_API_TOKEN` is an API token scoped to RealtimeKit alone
 ([deploy](deploy.md#secrets)). Without it, entering a room answers 409.
 

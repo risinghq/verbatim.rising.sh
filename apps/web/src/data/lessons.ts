@@ -1,14 +1,14 @@
 "use server";
-import { AGENDA_KINDS } from "@verbatim/contract";
+import { AGENDA_KINDS } from "../shared/agenda";
 import { z } from "zod";
-import * as agenda from "../server/agenda";
-import { id, signedIn } from "../server/context";
+import * as agenda from "../server/lesson/agenda";
+import { id, signedIn } from "../server/people/context";
 import { parse } from "../server/http";
-import * as worker from "../server/lessons";
-import { removePractice as removeTake } from "../server/practice";
-import { getReview } from "../server/review";
-import { searchLessons } from "../server/search";
-import { getTrends } from "../server/trends";
+import * as worker from "../server/lesson/lessons";
+import { removePractice as removeTake } from "../server/study/practice";
+import { getReview } from "../server/review/review";
+import { searchLessons } from "../server/review/search";
+import { getTrends } from "../server/review/trends";
 
 const title = z.string().nullable();
 const agendaItem = z.object({

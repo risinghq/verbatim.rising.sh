@@ -10,7 +10,7 @@ import { Notice } from "../ui/Notice";
 import { Tabs } from "../ui/Tabs";
 import { InterviewPanel, type Span } from "./InterviewPanel";
 import { LessonHeader, type LessonViewProps } from "./LessonFrame";
-import type { Composer } from "./Notes";
+import type { Composer } from "../marks/Notes";
 import { NotesPanel } from "./NotesPanel";
 import { createPanes } from "./panes";
 import { createPlayback } from "./playback";

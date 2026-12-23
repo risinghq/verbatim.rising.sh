@@ -1,13 +1,13 @@
 import { env } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { InkPoint } from "@verbatim/contract";
+import type { InkPoint } from "../src/shared/ink";
 import { addStroke } from "../src/data/ink";
 import { addQuestion, addSegment } from "../src/data/interview";
 import { review } from "../src/data/lessons";
 import { addNote, queue } from "../src/data/study";
 import { connect } from "../src/server/db/client";
 import type { Job } from "../src/server/queue";
-import { queuePieces } from "../src/server/transcribe";
+import { queuePieces } from "../src/server/transcript/transcribe";
 import {
   CLUSTER_BYTES,
   CLUSTER_MS,

@@ -1,15 +1,11 @@
 import { createMemo, For, Show } from "solid-js";
-import {
-  MAX_PRACTICE_MS,
-  readingParts,
-  type AgendaItemView,
-  type PracticeTakeView,
-  type Review,
-} from "@verbatim/contract";
+import { readingParts, type AgendaItemView } from "../shared/agenda";
+import type { Review } from "../shared/review";
+import { MAX_PRACTICE_MS, type PracticeTakeView } from "../shared/takes";
 import { removePractice } from "../data/lessons";
 import { savePractice } from "../lib/api";
 import { count } from "../lib/format";
-import { TakeRecorder, TakeRow } from "./Takes";
+import { TakeRecorder, TakeRow } from "../components/Takes";
 import { List } from "../ui/List";
 import styles from "./AgendaTakes.module.css";
 

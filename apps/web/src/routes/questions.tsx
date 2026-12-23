@@ -1,11 +1,11 @@
 import { createMemo, createSignal, createStore, For, onSettled, refresh, Show, snapshot } from "solid-js";
-import { DIFFICULTIES, TOPICS, type Difficulty, type Question, type Topic } from "@verbatim/contract";
+import { DIFFICULTIES, TOPICS, type Difficulty, type Question, type Topic } from "../shared/interview";
 import { addQuestion, editQuestion, questions as loadQuestions, removeQuestion } from "../data/interview";
 import { useAccount } from "../lib/account";
 import { createRead, createTask } from "../lib/data";
 import { count } from "../lib/format";
 import { DIFFICULTY, TOPIC } from "../lib/labels";
-import { Practice } from "../review/Practice";
+import { Practice } from "../study/Practice";
 import { Button } from "../ui/Button";
 import { Empty } from "../ui/Empty";
 import { ErrorText } from "../ui/ErrorText";

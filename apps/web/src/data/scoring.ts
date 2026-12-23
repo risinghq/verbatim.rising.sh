@@ -1,10 +1,10 @@
 "use server";
-import { ANNOTATION_TYPES } from "@verbatim/contract";
+import { ANNOTATION_TYPES } from "../shared/notes";
 import { z } from "zod";
-import { id, signedIn } from "../server/context";
+import { id, signedIn } from "../server/people/context";
 import { parse } from "../server/http";
-import * as scoring from "../server/scoring";
-import * as suggestions from "../server/suggestions";
+import * as scoring from "../server/review/scoring";
+import * as suggestions from "../server/review/suggestions";
 
 const confirmation = z.object({ note: z.string().optional(), type: z.enum(ANNOTATION_TYPES).optional() });
 

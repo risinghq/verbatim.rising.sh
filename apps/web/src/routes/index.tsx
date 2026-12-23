@@ -1,6 +1,6 @@
 import { createSignal, For, onCleanup, refresh, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
-import type { LessonSummary } from "@verbatim/contract";
+import type { LessonSummary } from "../shared/lesson";
 import { NextStep } from "../components/NextStep";
 import { ROOM_POLL_MS, RoomLink } from "../components/RoomLink";
 import { lessons as loadLessons, planLesson, search } from "../data/lessons";

@@ -1,6 +1,8 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
-import { MAX_SCORED_TEXT_LENGTH, readingParts, type Grade } from "@verbatim/contract";
+import { readingParts } from "../src/shared/agenda";
+import type { Grade } from "../src/shared/scheduling";
+import { MAX_SCORED_TEXT_LENGTH } from "../src/shared/takes";
 import { addAgendaItem, planLesson, removePlan, removePractice, review, trends } from "../src/data/lessons";
 import { addNote, editNote, grade, queue, removeModelTake, removeNote } from "../src/data/study";
 import { audioBytes, pair, recordedLesson, runJob, seedLesson, type Client } from "./helpers";

@@ -1,5 +1,5 @@
 import { type Accessor, createMemo, createSignal, flush } from "solid-js";
-import type { Review } from "@verbatim/contract";
+import type { Review } from "../shared/review";
 import { counted } from "../lib/format";
 import { createMedia } from "../lib/media";
 

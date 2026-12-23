@@ -1,5 +1,5 @@
 import { createSignal, Show } from "solid-js";
-import { MAX_NAME_LENGTH } from "@verbatim/contract";
+import { MAX_NAME_LENGTH } from "../../shared/people";
 import { leavePartner, rename } from "../../data/account";
 import { useAccount } from "../../lib/account";
 import { createTask } from "../../lib/data";

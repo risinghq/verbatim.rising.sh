@@ -4,7 +4,7 @@ import { NoPartner } from "../../components/NextStep";
 import { RecordingNotice } from "../../components/RecordingNotice";
 import { startCall } from "../../data/rooms";
 import { useAccount } from "../../lib/account";
-import { callApp } from "../../lib/callLink";
+import { callApp } from "../../shared/callLink";
 import { createTask } from "../../lib/data";
 import { Button } from "../../ui/Button";
 import { ErrorText } from "../../ui/ErrorText";

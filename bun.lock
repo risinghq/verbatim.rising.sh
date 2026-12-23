@@ -29,7 +29,6 @@
         "@lucide/solid": "^1.93.0",
         "@solidjs/router": "^2.0.1",
         "@solidjs/web": "^2.0.5",
-        "@verbatim/contract": "workspace:*",
         "drizzle-orm": "^0.45.4",
         "fflate": "^0.8.4",
         "filesystem-routing": "^0.5.0",
@@ -49,9 +48,6 @@
         "vite": "^8.3.5",
         "vitest": "^5.0.5",
       },
-    },
-    "packages/contract": {
-      "name": "@verbatim/contract",
     },
   },
   "packages": {
@@ -482,8 +478,6 @@
     "@typescript/typescript-win32-x64": ["@typescript/typescript-win32-x64@7.0.2", "", { "os": "win32", "cpu": "x64" }, "sha512-0BQ3HkAHHlKLSp1qRvf3SUhGpGsDuhB/jgFw75guyqbxJqEaS0Cw/VFO8i2nHglJUzQCRtMMR/IBAKE3ETMC4g=="],
 
     "@verbatim/bot": ["@verbatim/bot@workspace:apps/bot"],
-
-    "@verbatim/contract": ["@verbatim/contract@workspace:packages/contract"],
 
     "@verbatim/web": ["@verbatim/web@workspace:apps/web"],
 

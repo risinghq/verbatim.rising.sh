@@ -41,9 +41,9 @@ the marked word range if the note had one
 ## Practising questions
 
 For the student, `/questions` lists interview questions to answer aloud
-([`Practice.tsx`](../apps/web/src/review/Practice.tsx)). The
+([`Practice.tsx`](../apps/web/src/study/Practice.tsx)). The
 [question bank](interview.md#the-question-bank) comes first, then a fixed set in
-[`starters.ts`](../apps/web/src/review/starters.ts), so the list is never empty.
+[`starters.ts`](../apps/web/src/study/starters.ts), so the list is never empty.
 A select narrows it to one topic. **Practise** opens a recorder on that
 question. The recording stays in the browser and is never uploaded.
 
@@ -90,7 +90,7 @@ flashcards as a one-way `.apkg` package
 
 ## Scheduling
 
-[`scheduling.ts`](../packages/contract/src/scheduling.ts) implements SM-2:
+[`scheduling.ts`](../apps/web/src/shared/scheduling.ts) implements SM-2:
 
 - A pass (grade 3 or more) after zero passes schedules 1 day, after one pass 6
   days, and after that `round(interval × ease)`.
@@ -121,8 +121,8 @@ larger ease penalty of grade 0.
 - **Creation.** `createAnnotation` writes the note and its `cards` row in one D1
   batch. `confirmSuggestion` does the same for a confirmed suggestion. Both
   build the statements with `insertAnnotation`
-  ([`annotations.ts`](../apps/web/src/server/annotations.ts)). A new card is due
-  immediately.
+  ([`annotations.ts`](../apps/web/src/server/review/annotations.ts)). A new card
+  is due immediately.
 - **Editing.** `updateAnnotation` changes a note's text or type and leaves its
   card's schedule alone.
 - **Deletion.** `removeAnnotation` deletes the card, every retry on it, the
@@ -143,16 +143,16 @@ microphone permission.
 - **Upload.** `POST /api/cards/:id/retries?durationMs=` with the take as the
   body returns 201 and the retry's id. `removeRetry` removes it.
 - **Limits.** The recorder stops itself at 60 seconds.
-  [`checkRetry`](../apps/web/src/server/retries.ts) refuses a duration that is
-  not positive or exceeds 120 seconds, and a card holds at most 20 takes. A take
-  is at most 10 MB. Every check runs before the body is read, so a refused take
-  stores nothing.
+  [`checkRetry`](../apps/web/src/server/study/retries.ts) refuses a duration
+  that is not positive or exceeds 120 seconds, and a card holds at most 20
+  takes. A take is at most 10 MB. Every check runs before the body is read, so a
+  refused take stores nothing.
 - **Which notes.** `pronunciation` and `filler` notes accept takes, and so does
   any note with a correction. `takesRetry` in
-  [`@verbatim/contract`](../packages/contract/src/index.ts) decides it. The card
-  hides the recorder for other notes, and `checkRetry` refuses the upload.
-  Changing a note's type or removing its correction later leaves its takes
-  listed and playable but offers no new recording.
+  [`notes.ts`](../apps/web/src/shared/notes.ts) decides it. The card hides the
+  recorder for other notes, and `checkRetry` refuses the upload. Changing a
+  note's type or removing its correction later leaves its takes listed and
+  playable but offers no new recording.
 - **Playback.** Takes are served from `GET /api/retries/:id/audio`
   ([auth.md](auth.md#recording-audio)).
 - **Scoring.** When a pronunciation worker is configured, each saved take is
@@ -160,8 +160,9 @@ microphone permission.
 
 ## Trends
 
-The server function `trends` ([`trends.ts`](../apps/web/src/server/trends.ts))
-reads every transcript line and note of the pair's lessons and writes nothing.
+The server function `trends`
+([`trends.ts`](../apps/web/src/server/review/trends.ts)) reads every transcript
+line and note of the pair's lessons and writes nothing.
 
 The rates describe the student alone. A lesson where the student has no lines is
 left out of the table.

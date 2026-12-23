@@ -1,5 +1,7 @@
 import { createMemo, Errored, For, Loading, Show } from "solid-js";
-import type { AgendaItemView, HeardWord, Review } from "@verbatim/contract";
+import type { AgendaItemView } from "../shared/agenda";
+import type { HeardWord } from "../shared/analysis";
+import type { Review } from "../shared/review";
 import { heardWords } from "../lib/api";
 import { createRead } from "../lib/data";
 import type { Player } from "../lib/player";
@@ -12,7 +14,7 @@ import {
 } from "../lib/reading";
 import { Button } from "../ui/Button";
 import { Empty } from "../ui/Empty";
-import type { Composer } from "./Notes";
+import type { Composer } from "../marks/Notes";
 import styles from "./ReadingPanel.module.css";
 
 type PanelProps = {

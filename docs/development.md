@@ -79,8 +79,8 @@ Write a server function in the matching file of
 endpoint under [`src/routes/`](../apps/web/src/routes) when something else needs
 the URL, such as Replicate or an `<audio>` element, or when the body is audio.
 Either one finds the caller with a helper from
-[`context.ts`](../apps/web/src/server/context.ts), validates what it was sent,
-and calls a feature module in `src/server/`
+[`context.ts`](../apps/web/src/server/people/context.ts), validates what it was
+sent, and calls a feature module in `src/server/`
 ([auth](auth.md#who-can-read-and-write-what)).
 
 ## Changing the schema

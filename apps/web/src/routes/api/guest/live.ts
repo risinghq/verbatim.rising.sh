@@ -1,6 +1,6 @@
 import type { APIHandler } from "filesystem-routing/api";
-import { visitor } from "../../../server/context";
-import { readPiece, saveGuestPiece } from "../../../server/live";
+import { visitor } from "../../../server/people/context";
+import { readPiece, saveGuestPiece } from "../../../server/lesson/live";
 
 /** A piece of a guest's microphone in the room. The pass that joining gave them says who speaks. */
 export const POST: APIHandler = async (event) => {

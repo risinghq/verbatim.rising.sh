@@ -1,7 +1,7 @@
 import { Show } from "solid-js";
 import { useAccount } from "../lib/account";
 import { saveLivePiece } from "../lib/api";
-import type { CallApp } from "../lib/callLink";
+import type { CallApp } from "../shared/callLink";
 import { Button, LinkButton } from "../ui/Button";
 import { ErrorText } from "../ui/ErrorText";
 import { PageHeader } from "../ui/PageHeader";

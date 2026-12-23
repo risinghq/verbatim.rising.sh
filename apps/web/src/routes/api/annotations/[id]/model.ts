@@ -4,8 +4,8 @@ import {
   MAX_MODEL_BYTES,
   saveModelTake,
   serveModelTake,
-} from "../../../../server/annotations";
-import { signedIn } from "../../../../server/context";
+} from "../../../../server/review/annotations";
+import { signedIn } from "../../../../server/people/context";
 import { parseQuery, pathId, takeQuery } from "../../../../server/http";
 import { declaredSize } from "../../../../server/storage";
 

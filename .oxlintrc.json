@@ -38,5 +38,71 @@
     "solid/valid-use-server": "error",
     "solid/validate-jsx-nesting": "error"
   },
+  "overrides": [
+    {
+      "files": ["apps/web/src/room/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/review/*", "**/study/*", "**/setup/*", "**/server/**"],
+                "message": "Share the part through marks/, components/ or ui/, and call the Worker through data/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/review/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/room/*", "**/study/*", "**/setup/*", "**/server/**"],
+                "message": "Share the part through marks/, components/ or ui/, and call the Worker through data/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/study/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/room/*", "**/review/*", "**/setup/*", "**/server/**"],
+                "message": "Share the part through marks/, components/ or ui/, and call the Worker through data/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/marks/**", "apps/web/src/ui/**", "apps/web/src/lib/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/room/*", "**/review/*", "**/study/*", "**/setup/*", "**/server/**"],
+                "message": "Share the part through marks/, components/ or ui/, and call the Worker through data/."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
   "ignorePatterns": ["dist", ".cloudflare", "infra"]
 }

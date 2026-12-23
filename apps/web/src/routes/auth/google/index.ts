@@ -1,9 +1,9 @@
 import { env } from "cloudflare:workers";
 import type { APIHandler } from "filesystem-routing/api";
-import { authorizeUrl, newHandshake } from "../../../server/google";
-import { HANDSHAKE_SECONDS, handshakeCookie } from "../../../server/handshake-cookie";
+import { authorizeUrl, newHandshake } from "../../../server/people/google";
+import { HANDSHAKE_SECONDS, handshakeCookie } from "../../../server/people/handshake-cookie";
 import { redirect } from "../../../server/http";
-import { returnPath } from "../../../server/return-path";
+import { returnPath } from "../../../server/people/return-path";
 
 /** Sends the browser to Google's sign-in page. `next` is the page to come back to. */
 export const GET: APIHandler = async ({ request }) => {

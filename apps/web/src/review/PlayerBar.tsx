@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, Show } from "solid-js";
-import type { LineView } from "@verbatim/contract";
+import type { LineView } from "../shared/lesson";
 import { formatClock } from "../lib/format";
 import { RECORDING_KEY, type Player } from "../lib/player";
 import { Button } from "../ui/Button";

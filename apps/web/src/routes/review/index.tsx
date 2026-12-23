@@ -1,12 +1,7 @@
 import { createSignal, For, Match, refresh, Show, Switch } from "solid-js";
-import {
-  applyReview,
-  formatInterval,
-  takesRetry,
-  type DueCard,
-  type Grade,
-  type ReviewQueue,
-} from "@verbatim/contract";
+import { takesRetry } from "../../shared/notes";
+import { applyReview, formatInterval, type Grade } from "../../shared/scheduling";
+import type { DueCard, ReviewQueue } from "../../shared/study";
 import { grade, queue as loadQueue, removeRetry } from "../../data/study";
 import { useAccount } from "../../lib/account";
 import { saveRetry } from "../../lib/api";
@@ -15,8 +10,8 @@ import { formatDate, formatDueIn } from "../../lib/format";
 import { createKeys } from "../../lib/keys";
 import { CARD_PROMPTS, GRADES, NOTE_TYPES } from "../../lib/labels";
 import { createPlayer } from "../../lib/player";
-import { ModelPlayer } from "../../review/ModelTake";
-import { isScoring, TakeRecorder, TakeRow } from "../../review/Takes";
+import { ModelPlayer } from "../../marks/ModelTake";
+import { isScoring, TakeRecorder, TakeRow } from "../../components/Takes";
 import { DeckPage } from "../../study/DeckPanel";
 import { Badge } from "../../ui/Badge";
 import { Button, LinkButton } from "../../ui/Button";

@@ -1,5 +1,7 @@
 import { configureServerFunctionsClient, UNKNOWN_HEADER } from "@solidjs/web/server-functions/client";
-import type { HeardWord, ModelTake, RetryView } from "@verbatim/contract";
+import type { HeardWord } from "../shared/analysis";
+import type { ModelTake } from "../shared/notes";
+import type { RetryView } from "../shared/takes";
 
 /** Fired when a call comes back 401, so the shell can show sign-in. */
 export const SIGNED_OUT_EVENT = "verbatim:signed-out";

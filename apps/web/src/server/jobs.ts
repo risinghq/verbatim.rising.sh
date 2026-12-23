@@ -1,11 +1,11 @@
 import { connect } from "./db/client";
 import { Unavailable } from "./errors";
-import { scorePractice } from "./practice";
+import { scorePractice } from "./study/practice";
 import type { Job } from "./queue";
-import { collectMix, collectTracks } from "./recordings";
-import { scoreRetry } from "./retries";
-import { cancelPrediction, expireRun, submitRun } from "./scoring";
-import { transcribePiece } from "./transcribe";
+import { collectMix, collectTracks } from "./transcript/recordings";
+import { scoreRetry } from "./study/retries";
+import { cancelPrediction, expireRun, submitRun } from "./review/scoring";
+import { transcribePiece } from "./transcript/transcribe";
 
 /** Matches the queue trigger's maxRetries in cloudflare.config.ts. */
 const MAX_ATTEMPTS = 10;

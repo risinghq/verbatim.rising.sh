@@ -1,8 +1,8 @@
 import type { APIHandler } from "filesystem-routing/api";
 import { z } from "zod";
-import { signedIn } from "../../../../server/context";
+import { signedIn } from "../../../../server/people/context";
 import { parseQuery, pathId, takeQuery } from "../../../../server/http";
-import { checkPractice, savePractice } from "../../../../server/practice";
+import { checkPractice, savePractice } from "../../../../server/study/practice";
 import { declaredSize, MAX_TAKE_BYTES } from "../../../../server/storage";
 
 const query = takeQuery.extend({ part: z.coerce.number().int().min(0).optional() });

@@ -1,5 +1,5 @@
 import { Show } from "solid-js";
-import type { DrillCard } from "@verbatim/contract";
+import type { DrillCard } from "../shared/room";
 import { grade } from "../data/study";
 import { createTask } from "../lib/data";
 import { CARD_PROMPTS, NOTE_TYPES } from "../lib/labels";

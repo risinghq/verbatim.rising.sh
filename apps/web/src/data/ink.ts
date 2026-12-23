@@ -1,9 +1,9 @@
 "use server";
-import { ANNOTATION_TYPES } from "@verbatim/contract";
+import { ANNOTATION_TYPES } from "../shared/notes";
 import { z } from "zod";
-import { id, signedIn } from "../server/context";
+import { id, signedIn } from "../server/people/context";
 import { parse } from "../server/http";
-import * as ink from "../server/ink";
+import * as ink from "../server/review/ink";
 
 const stroke = z.object({
   lineId: id,

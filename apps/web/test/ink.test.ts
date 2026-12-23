@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_INK_POINTS, type InkPoint } from "@verbatim/contract";
+import { MAX_INK_POINTS, type InkPoint } from "../src/shared/ink";
 import { addStroke, removeStroke } from "../src/data/ink";
 import { review } from "../src/data/lessons";
 import { pair, recordedLesson, signUp } from "./helpers";

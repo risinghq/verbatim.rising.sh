@@ -1,5 +1,5 @@
 import { type Accessor, createMemo, createSignal, onSettled } from "solid-js";
-import type { Review } from "@verbatim/contract";
+import type { Review } from "../shared/review";
 import { createPlayer, RECORDING_KEY } from "../lib/player";
 
 /** The lesson's recording, the line the reader is on, and whether the page follows the recording. */
