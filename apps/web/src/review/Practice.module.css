@@ -1,0 +1,19 @@
+/* Study queue */
+.filter {
+  align-self: flex-start;
+  width: auto;
+}
+
+.question audio {
+  max-width: 100%;
+  height: var(--field);
+}
+
+.question {
+  gap: var(--space-2);
+}
+
+.prompt {
+  max-width: var(--reading-width);
+  font-weight: var(--weight-medium);
+}

@@ -1,4 +1,5 @@
-@layer reset, base, components;
+/* A component wins over a utility. Page and feature modules are outside the layers, so they win over both. */
+@layer reset, base, utilities, ui;
 
 @layer reset {
   *,
@@ -108,6 +109,99 @@
   :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
+  }
+
+  kbd {
+    display: inline-block;
+    min-width: 1.5em;
+    padding: 0 var(--space-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-2xs);
+    line-height: 1.5;
+    text-align: center;
+    color: var(--text-muted);
+  }
+
+  mark {
+    border-radius: var(--radius-sm);
+    background: var(--accent-wash);
+    color: inherit;
+  }
+
+  mark[data-tone] {
+    background: var(--tone-bg);
+  }
+
+  /* On touch the whole row of a summary is the target. */
+  @media (pointer: coarse) {
+    summary {
+      padding-block: var(--space-3);
+    }
+  }
+
+  /* Text controls */
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, select) {
+    width: 100%;
+    min-height: var(--field);
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--field-background);
+    font-size: var(--text-field);
+    font-weight: var(--weight-regular);
+
+    @media (hover: hover) {
+      &:hover {
+        border-color: var(--border-control);
+      }
+    }
+
+    &:focus-visible {
+      border-color: var(--focus);
+      outline: 0;
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  /* A tone colours what reads these two properties: a badge, a chip, a mark, ink. */
+  [data-tone="green"] {
+    --tone-bg: var(--label-green-bg);
+    --tone-text: var(--label-green-text);
+  }
+
+  [data-tone="yellow"] {
+    --tone-bg: var(--label-yellow-bg);
+    --tone-text: var(--label-yellow-text);
+  }
+
+  [data-tone="orange"] {
+    --tone-bg: var(--label-orange-bg);
+    --tone-text: var(--label-orange-text);
+  }
+
+  [data-tone="red"] {
+    --tone-bg: var(--label-red-bg);
+    --tone-text: var(--label-red-text);
+  }
+
+  [data-tone="purple"] {
+    --tone-bg: var(--label-purple-bg);
+    --tone-text: var(--label-purple-text);
+  }
+
+  [data-tone="blue"] {
+    --tone-bg: var(--label-blue-bg);
+    --tone-text: var(--label-blue-text);
+  }
+
+  [data-tone="neutral"] {
+    --tone-bg: var(--chip);
+    --tone-text: var(--text-muted);
   }
 
   @media (prefers-reduced-motion: reduce) {

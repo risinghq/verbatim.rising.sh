@@ -4,7 +4,12 @@ import { DEFAULT_ANKI_DECK } from "../anki/format";
 import { errorMessage } from "../lib/api";
 import { downloadBlob } from "../lib/download";
 import { count } from "../lib/format";
-import { Empty, ErrorText } from "../ui";
+import { Button } from "../ui/Button";
+import { Empty } from "../ui/Empty";
+import { ErrorText } from "../ui/ErrorText";
+import { Field } from "../ui/Field";
+import { Panel } from "../ui/Panel";
+import styles from "./AnkiPanel.module.css";
 
 const STORAGE_DECK = "verbatim:anki-deck";
 
@@ -73,18 +78,17 @@ export function AnkiPanel(props: { deck: CardDeck }) {
         </Empty>
       }
     >
-      <section class="panel stack-sm">
+      <Panel as="section" class="stack-sm">
         <p>
           Download {count(cards().length, "card")} as a file for Anki. Importing a newer file later updates
           the same cards.
         </p>
         <details>
           <summary>Options</summary>
-          <div class="stack-sm anki-options">
-            <label class="field">
-              <span>Deck name</span>
+          <div class={["stack-sm", styles.options]}>
+            <Field label="Deck name">
               <input
-                class="input anki-input"
+                class={styles.name}
                 value={typedName()}
                 maxlength={120}
                 placeholder={DEFAULT_ANKI_DECK}
@@ -93,8 +97,8 @@ export function AnkiPanel(props: { deck: CardDeck }) {
                   saveDeckName(event.currentTarget.value);
                 }}
               />
-            </label>
-            <label class="check">
+            </Field>
+            <label class={styles.check}>
               <input
                 type="checkbox"
                 checked={groupByLesson()}
@@ -102,7 +106,7 @@ export function AnkiPanel(props: { deck: CardDeck }) {
               />
               <span>One subdeck for each lesson</span>
             </label>
-            <label class="check">
+            <label class={styles.check}>
               <input
                 type="checkbox"
                 checked={includeAudio()}
@@ -110,7 +114,7 @@ export function AnkiPanel(props: { deck: CardDeck }) {
               />
               <span>Include the tutor's recordings ({modelAudioCount()})</span>
             </label>
-            <label class="check">
+            <label class={styles.check}>
               <input
                 type="checkbox"
                 checked={preserveSchedule()}
@@ -128,13 +132,13 @@ export function AnkiPanel(props: { deck: CardDeck }) {
         </details>
 
         <div class="row wrap">
-          <button type="button" class="button primary" disabled={busy()} onClick={() => void downloadApkg()}>
+          <Button variant="primary" disabled={busy()} onClick={() => void downloadApkg()}>
             {busy() ? "Preparing…" : "Download for Anki"}
-          </button>
+          </Button>
         </div>
         <Show when={status()}>{(text) => <p class="muted small-print">{text()}</p>}</Show>
         <ErrorText>{error()}</ErrorText>
-      </section>
+      </Panel>
     </Show>
   );
 }

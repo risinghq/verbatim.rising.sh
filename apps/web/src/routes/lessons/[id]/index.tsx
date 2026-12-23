@@ -5,7 +5,8 @@ import { createTask } from "../../../lib/data";
 import { AgendaPanel } from "../../../review/AgendaPanel";
 import { LessonFrame, LessonHeader, type LessonViewProps } from "../../../review/LessonFrame";
 import { LessonReview } from "../../../review/LessonReview";
-import { ErrorText } from "../../../ui";
+import { Button } from "../../../ui/Button";
+import { ErrorText } from "../../../ui/ErrorText";
 
 export default function LessonPage() {
   return <LessonFrame view={LessonView} />;
@@ -39,9 +40,9 @@ function PlannedLesson(props: LessonViewProps) {
       </p>
       <AgendaPanel review={props.review} reload={props.reload} />
       <div class="row">
-        <button type="button" class="button quiet danger" disabled={removing.busy()} onClick={remove}>
+        <Button variant="quiet-danger" disabled={removing.busy()} onClick={remove}>
           Delete plan
-        </button>
+        </Button>
       </div>
       <ErrorText>{removing.error()}</ErrorText>
     </>

@@ -3,7 +3,8 @@ import { guestCode } from "../data/guests";
 import { useAccount } from "../lib/account";
 import { createCopy } from "../lib/copy";
 import { createTask } from "../lib/data";
-import { ErrorText } from "../ui";
+import { Button, LinkButton } from "../ui/Button";
+import { ErrorText } from "../ui/ErrorText";
 
 const ROOM = "/room";
 
@@ -14,9 +15,9 @@ export const ROOM_POLL_MS = 10_000;
 export function RoomLink() {
   const { me } = useAccount();
   return (
-    <a href={ROOM} class="button primary">
+    <LinkButton href={ROOM} variant="primary">
       {me().roomOpen ? "Join the lesson" : "Open the room"}
-    </a>
+    </LinkButton>
   );
 }
 
@@ -26,9 +27,9 @@ export function CopyRoomLink() {
   const { copied, copy } = createCopy();
   return (
     <Show when={me().role === "tutor"}>
-      <button type="button" class="button" onClick={() => void copy(location.origin + ROOM)}>
+      <Button onClick={() => void copy(location.origin + ROOM)}>
         {copied() ? "Copied" : "Copy room link"}
-      </button>
+      </Button>
     </Show>
   );
 }
@@ -44,9 +45,9 @@ export function GuestLink(props: { lessonId: string }) {
   };
   return (
     <Show when={me().role === "tutor"}>
-      <button type="button" class="button" disabled={copying.busy()} onClick={copyLink}>
+      <Button disabled={copying.busy()} onClick={copyLink}>
         {copied() ? "Copied" : "Copy guest link"}
-      </button>
+      </Button>
       <ErrorText>{copying.error()}</ErrorText>
     </Show>
   );

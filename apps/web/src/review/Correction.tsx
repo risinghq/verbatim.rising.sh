@@ -1,6 +1,8 @@
 import { For, Show } from "solid-js";
 import { MAX_CORRECTION_LENGTH, type AnnotationView } from "@verbatim/contract";
 import { wordDiff } from "../lib/wordDiff";
+import { Field } from "../ui/Field";
+import styles from "./Correction.module.css";
 
 /** The words a note covers: its range, or the whole line. */
 export const notedText = (line: { text: string }, range: { start: number; end: number } | null) =>
@@ -19,16 +21,14 @@ export function proposedWording(value: string, noted: string): string | null {
 export function CorrectionField(props: { noted: string; value: string; onInput: (value: string) => void }) {
   return (
     <div class="stack-sm">
-      <label class="field">
-        <span>Better wording</span>
+      <Field label="Better wording">
         <textarea
-          class="input"
           rows={2}
           maxlength={MAX_CORRECTION_LENGTH}
           value={props.value}
           onInput={(event) => props.onInput(event.currentTarget.value)}
         />
-      </label>
+      </Field>
       <Show
         when={proposedWording(props.value, props.noted)}
         fallback={
@@ -45,7 +45,7 @@ export function CorrectionField(props: { noted: string; value: string; onInput: 
 
 export function WordDiff(props: { from: string; to: string }) {
   return (
-    <span class="word-diff">
+    <span class={styles.diff}>
       <For each={wordDiff(props.from, props.to)} keyed={false}>
         {(piece) => (
           <>

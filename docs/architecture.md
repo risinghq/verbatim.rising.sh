@@ -71,18 +71,41 @@ The browser renders every page. The build renders
 the site. [`router.ts`](../apps/web/src/router.ts) builds the site's routes from
 the `.tsx` files in `src/routes/`.
 
-| Folder in `apps/web/src`                    | Holds                                                                     |
-| ------------------------------------------- | ------------------------------------------------------------------------- |
-| [`routes/`](../apps/web/src/routes)         | Pages (`.tsx`) and HTTP endpoints (`.ts`).                                |
-| [`data/`](../apps/web/src/data)             | Server functions, the queries and actions that pages call.                |
-| [`server/`](../apps/web/src/server)         | Feature modules, which run only in the Worker.                            |
-| [`room/`](../apps/web/src/room)             | The parts of the lesson room: the call, the captured voice and the board. |
-| [`review/`](../apps/web/src/review)         | The parts of the lesson page.                                             |
-| [`study/`](../apps/web/src/study)           | The deck and Anki panels.                                                 |
-| [`setup/`](../apps/web/src/setup)           | Pairing for a new account.                                                |
-| [`anki/`](../apps/web/src/anki)             | Building the Anki package in the browser.                                 |
-| [`components/`](../apps/web/src/components) | Sign-in and next steps.                                                   |
-| [`lib/`](../apps/web/src/lib)               | Browser helpers: the player, the recorder, text alignment.                |
+| Folder in `apps/web/src`                    | Holds                                                                       |
+| ------------------------------------------- | --------------------------------------------------------------------------- |
+| [`routes/`](../apps/web/src/routes)         | Pages (`.tsx`) and HTTP endpoints (`.ts`).                                  |
+| [`data/`](../apps/web/src/data)             | Server functions, the queries and actions that pages call.                  |
+| [`server/`](../apps/web/src/server)         | Feature modules, which run only in the Worker.                              |
+| [`room/`](../apps/web/src/room)             | The parts of the lesson room: the call, the captured voice and the board.   |
+| [`review/`](../apps/web/src/review)         | The parts of the lesson page.                                               |
+| [`study/`](../apps/web/src/study)           | The deck and Anki panels.                                                   |
+| [`setup/`](../apps/web/src/setup)           | Pairing for a new account.                                                  |
+| [`anki/`](../apps/web/src/anki)             | Building the Anki package in the browser.                                   |
+| [`ui/`](../apps/web/src/ui)                 | Buttons, chips, lists, panels and other parts that know nothing of lessons. |
+| [`components/`](../apps/web/src/components) | Sign-in, next steps and parts that several features share.                  |
+| [`styles/`](../apps/web/src/styles)         | Design tokens, element defaults, tones and utilities.                       |
+| [`lib/`](../apps/web/src/lib)               | Browser helpers: the player, the recorder, text alignment.                  |
+
+### Styles
+
+A component owns its styles. `Board.tsx` reads `Board.module.css`, and no other
+file imports that module. To change how something looks, open the module beside
+the component that renders it.
+
+- Another component adjusts one only from outside: it passes `class` for layout
+  (`grow`, a margin, a width), or sets a custom property the component reads. A
+  selector never reaches into another component.
+- A look that two features need becomes a component, in `ui/` when it knows
+  nothing of lessons and in `components/` when it does.
+- `styles/` holds what has no component: `tokens.css` (values), `global.css`
+  (element defaults and the `data-tone` colours) and `utilities.css`
+  (one-purpose layout classes). A class for one feature never goes there.
+- Styles in `styles/` and `ui/` sit in cascade layers, so a feature's own module
+  wins over them without a longer selector.
+
+`bun run lint` runs [`check-styles.ts`](../apps/web/scripts/check-styles.ts),
+which refuses a module read by another component, a class that does not exist or
+that nothing uses, and a feature class in `styles/`.
 
 ## Worker modules
 

@@ -32,7 +32,7 @@ export function anchored(node: HTMLElement, points: Point[], type: AnnotationTyp
 
 /** A saved stroke in surface pixels, or nothing when its word is not on screen. */
 export function place(node: HTMLElement, stroke: InkStrokeView): Drawn[] {
-  const line = node.querySelector<HTMLElement>(`p.line-text[data-line="${CSS.escape(stroke.lineId)}"]`);
+  const line = node.querySelector<HTMLElement>(`[data-line="${CSS.escape(stroke.lineId)}"]`);
   const rect =
     line && charRange(line, { start: stroke.charStart, end: stroke.charEnd })?.getBoundingClientRect();
   if (!rect || rect.height === 0) return [];
@@ -57,7 +57,7 @@ export function place(node: HTMLElement, stroke: InkStrokeView): Drawn[] {
 export function nearestWord(node: HTMLElement, x: number, y: number): Anchor | null {
   let best: Anchor | null = null;
   let bestDistance = Infinity;
-  for (const line of node.querySelectorAll<HTMLElement>("p.line-text[data-line]")) {
+  for (const line of node.querySelectorAll<HTMLElement>("[data-line]")) {
     const lineId = line.dataset.line;
     // A word is never nearer than the line that holds it.
     if (!lineId || distance(line.getBoundingClientRect(), x, y) >= bestDistance) continue;

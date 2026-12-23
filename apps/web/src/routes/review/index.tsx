@@ -16,10 +16,19 @@ import { createKeys } from "../../lib/keys";
 import { CARD_PROMPTS, GRADES, NOTE_TYPES } from "../../lib/labels";
 import { createPlayer } from "../../lib/player";
 import { ModelPlayer } from "../../review/ModelTake";
-import { SyllableMarks } from "../../review/Syllables";
 import { isScoring, TakeRecorder, TakeRow } from "../../review/Takes";
 import { DeckPage } from "../../study/DeckPanel";
-import { Badge, ErrorText, MarkedLine, PageHeader, Ready, WhenLoaded } from "../../ui";
+import { Badge } from "../../ui/Badge";
+import { Button, LinkButton } from "../../ui/Button";
+import { ErrorText } from "../../ui/ErrorText";
+import { List } from "../../ui/List";
+import { MarkedLine } from "../../ui/MarkedLine";
+import { PageHeader } from "../../ui/PageHeader";
+import { Panel } from "../../ui/Panel";
+import { Ready, WhenLoaded } from "../../ui/Ready";
+import { CardAnswer } from "../../components/CardAnswer";
+import { Grades } from "../../components/Grades";
+import styles from "./index.module.css";
 
 const SCORING_POLL_MS = 4000;
 const NOTHING_DUE: ReviewQueue = { due: [], upcoming: { total: 0, withinWeek: 0, nextDueAt: null } };
@@ -58,9 +67,9 @@ function StudyPage() {
             </span>
           </Show>
           <Show when={queue().due.length + queue().upcoming.total > 0}>
-            <a class="button small" href="/review/deck">
+            <LinkButton size="small" href="/review/deck">
               All cards
-            </a>
+            </LinkButton>
           </Show>
         </WhenLoaded>
       </PageHeader>
@@ -86,7 +95,7 @@ function Study(props: { queue: ReviewQueue; done: number; reload: () => void; on
         each={current()}
         keyed={(card) => card.id}
         fallback={
-          <section class="panel stack-sm">
+          <Panel as="section" class="stack-sm">
             <h2>{props.done > 0 ? "All done for today" : "No cards due"}</h2>
             <p class="muted">
               <Show
@@ -102,11 +111,9 @@ function Study(props: { queue: ReviewQueue; done: number; reload: () => void; on
               </Show>
             </p>
             <div>
-              <a class="button" href="/questions">
-                Practise a question
-              </a>
+              <LinkButton href="/questions">Practise a question</LinkButton>
             </div>
-          </section>
+          </Panel>
         }
       >
         {(card) => <CardView card={card()} reload={() => props.reload()} onGraded={() => props.onGraded()} />}
@@ -152,7 +159,7 @@ function CardView(props: { card: DueCard; reload: () => void; onGraded: () => vo
   });
 
   return (
-    <article class="panel stack">
+    <Panel as="article" class="stack">
       <audio ref={player.attach} preload="auto" hidden />
       <header class="row wrap">
         <Badge tone={type().tone} title={type().hint}>
@@ -165,7 +172,7 @@ function CardView(props: { card: DueCard; reload: () => void; onGraded: () => vo
         </span>
       </header>
 
-      <blockquote class="card-line">
+      <blockquote class={styles.line}>
         <MarkedLine text={props.card.line.text} start={note().charStart} end={note().charEnd} />
       </blockquote>
 
@@ -175,9 +182,9 @@ function CardView(props: { card: DueCard; reload: () => void; onGraded: () => vo
 
       <div class="row wrap">
         <Show when={player.status() !== "absent"}>
-          <button type="button" class="button" disabled={!canPlay()} onClick={playOriginal}>
+          <Button disabled={!canPlay()} onClick={playOriginal}>
             {player.playing() ? "Stop" : "Play original"} <kbd>space</kbd>
-          </button>
+          </Button>
         </Show>
         <Switch>
           <Match when={player.status() === "loading"}>
@@ -197,67 +204,39 @@ function CardView(props: { card: DueCard; reload: () => void; onGraded: () => vo
       <Show
         when={revealed()}
         fallback={
-          <div class="card-reveal">
-            <button type="button" class="button primary large" onClick={() => setRevealed(true)}>
+          <div class={styles.reveal}>
+            <Button variant="primary" size="large" onClick={() => setRevealed(true)}>
               Show answer <kbd>Enter</kbd>
-            </button>
+            </Button>
           </div>
         }
       >
-        <div class="stack card-back">
-          <Show when={note().syllables}>
-            {(syllables) => (
-              <p class="card-correction">
-                <SyllableMarks value={syllables()} tone={type().tone} />
-              </p>
-            )}
-          </Show>
-          <Show when={note().correction}>
-            {(correction) => (
-              <p class="card-correction">
-                <span class="muted">Say:</span> “{correction()}”
-              </p>
-            )}
-          </Show>
-          <Show when={note().note}>{(text) => <p class="card-note">{text()}</p>}</Show>
+        <div class={["stack", styles.back]}>
+          <CardAnswer type={note().type} answer={note()} />
           <Show when={!note().correction && !note().note}>
             <p class="muted">Compare your attempt with the original recording.</p>
           </Show>
           <ModelPlayer note={note()} intro="Hear it said" />
           <div class="stack-sm">
             <p class="muted">How well can you say it now?</p>
-            <div class="grade-grid">
-              <For each={GRADES}>
-                {(option) => (
-                  <button
-                    type="button"
-                    class="button grade"
-                    disabled={grading.busy()}
-                    title={option.hint}
-                    onClick={() => answer(option.grade)}
-                  >
-                    <span>
-                      {option.label} <kbd>{option.key}</kbd>
-                    </span>
-                    <Show when={intervalsDiffer()}>
-                      <span class="grade-interval">{nextInterval(option.grade)}</span>
-                    </Show>
-                  </button>
-                )}
-              </For>
-            </div>
+            <Grades
+              keys
+              disabled={grading.busy()}
+              interval={(given) => (intervalsDiffer() ? nextInterval(given) : null)}
+              onGrade={answer}
+            />
             <ErrorText>{grading.error()}</ErrorText>
           </div>
         </div>
       </Show>
-    </article>
+    </Panel>
   );
 }
 
 function Retries(props: { card: DueCard; canRecord: boolean; reload: () => void }) {
   const { me } = useAccount();
   return (
-    <section class="stack-sm takes" aria-label="Say it again">
+    <section class="stack-sm" aria-label="Say it again">
       <Show when={props.canRecord}>
         <TakeRecorder
           label="Record a take"
@@ -266,7 +245,7 @@ function Retries(props: { card: DueCard; canRecord: boolean; reload: () => void 
         />
       </Show>
       <Show when={props.card.retries.length > 0}>
-        <ul class="list">
+        <List>
           <For each={props.card.retries} keyed={(retry) => retry.id}>
             {(retry) => (
               <TakeRow
@@ -277,7 +256,7 @@ function Retries(props: { card: DueCard; canRecord: boolean; reload: () => void 
               />
             )}
           </For>
-        </ul>
+        </List>
       </Show>
     </section>
   );

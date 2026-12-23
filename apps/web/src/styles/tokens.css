@@ -193,11 +193,6 @@
     0 24px 48px -12px light-dark(oklch(0 0 0 / 0.22), oklch(0 0 0 / 0.55));
 }
 
-/* The reload notice takes its own space at the top while it shows. */
-:root:has(.outdated) {
-  --notice-height: calc(var(--control) + var(--space-2) + env(safe-area-inset-top, 0px));
-}
-
 /* A control is 44px on touch, and a text field is 16px so iOS does not zoom
    the page into it. */
 @media (pointer: coarse) {

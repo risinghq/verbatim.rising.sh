@@ -18,7 +18,7 @@ export function createPlayback(review: Accessor<Review>, linkedLine: Accessor<st
 
   // Scrolling by hand means the reader is looking elsewhere, so the page stops moving under them.
   const letGo = (event: Event) => {
-    const onPlayer = event.target instanceof Element && event.target.closest(".player-bar") !== null;
+    const onPlayer = event.target instanceof Element && event.target.closest("[data-player]") !== null;
     if (recordingPlays() && !onPlayer) setFollowing(false);
   };
   onSettled(() => {

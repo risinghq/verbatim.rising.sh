@@ -3,8 +3,13 @@ import type { Question, Review, SegmentView } from "@verbatim/contract";
 import { addSegment, editSegment, questions as loadQuestions, removeSegment } from "../data/interview";
 import { createRead, createTask } from "../lib/data";
 import { TOPIC } from "../lib/labels";
-import { Badge, ErrorText, Ready } from "../ui";
+import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
+import { ErrorText } from "../ui/ErrorText";
+import { Panel } from "../ui/Panel";
+import { Ready } from "../ui/Ready";
 import { RubricEditor, RubricView } from "./Rubric";
+import styles from "./InterviewPanel.module.css";
 
 /** A stretch of lines the tutor selected, waiting for a question. */
 export type Span = { startLineId: string; endLineId: string };
@@ -70,7 +75,6 @@ function Answers(props: PanelProps & { questions: Question[] }) {
 function QuestionSelect(props: { questions: Question[]; value: string; onPick: (id: string) => void }) {
   return (
     <select
-      class="input"
       value={props.value}
       onChange={(event) => {
         const picked = event.currentTarget.value;
@@ -113,7 +117,7 @@ function TagSpan(props: {
     );
 
   return (
-    <div class="panel stack-sm tag-form" ref={setForm}>
+    <Panel class={["stack-sm", styles.form]} ref={setForm}>
       <p>
         Tag lines {lineNumber(props.span.startLineId)} to {lineNumber(props.span.endLineId)} as an answer
       </p>
@@ -129,19 +133,14 @@ function TagSpan(props: {
       </Show>
       <ErrorText>{saving.error()}</ErrorText>
       <div class="row">
-        <button
-          type="button"
-          class="button primary"
-          disabled={!questionId() || saving.busy()}
-          onClick={() => void save()}
-        >
+        <Button variant="primary" disabled={!questionId() || saving.busy()} onClick={() => void save()}>
           Tag answer
-        </button>
-        <button type="button" class="button quiet" onClick={() => props.onDone()}>
+        </Button>
+        <Button variant="quiet" onClick={() => props.onDone()}>
           Cancel
-        </button>
+        </Button>
       </div>
-    </div>
+    </Panel>
   );
 }
 
@@ -161,24 +160,20 @@ function SegmentCard(props: {
   };
 
   return (
-    <article class="panel stack-sm">
+    <Panel as="article" class="stack-sm">
       <div class="row wrap">
         <Show when={props.segment.question}>
           {(question) => <Badge tone={TOPIC[question().topic].tone}>{TOPIC[question().topic].label}</Badge>}
         </Show>
-        <button
-          type="button"
-          class="button quiet small"
-          onClick={() => props.onJump(props.segment.startLineId)}
-        >
+        <Button variant="quiet" size="small" onClick={() => props.onJump(props.segment.startLineId)}>
           Lines {props.segment.startOrder + 1}–{props.segment.endOrder + 1}
-        </button>
+        </Button>
       </div>
       <Show
         when={props.isTutor}
         fallback={
           <>
-            <p class="segment-question">
+            <p class={styles.question}>
               {props.segment.question?.prompt ?? "A question that was since removed"}
             </p>
             <RubricView segment={props.segment} />
@@ -188,12 +183,12 @@ function SegmentCard(props: {
         <QuestionSelect questions={props.questions} value={props.segment.questionId} onPick={pick} />
         <RubricEditor segment={props.segment} reload={props.reload} />
         <div class="row">
-          <button type="button" class="button quiet small danger" disabled={task.busy()} onClick={remove}>
+          <Button variant="quiet-danger" size="small" disabled={task.busy()} onClick={remove}>
             Remove answer
-          </button>
+          </Button>
         </div>
       </Show>
       <ErrorText>{task.error()}</ErrorText>
-    </article>
+    </Panel>
   );
 }

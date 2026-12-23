@@ -5,8 +5,13 @@ import { createRead } from "../lib/data";
 import { formatDuration } from "../lib/format";
 import { DIFFICULTY, TOPIC } from "../lib/labels";
 import { createRecorder } from "../lib/recorder";
-import { ErrorText, PageHeader, Ready } from "../ui";
+import { Button } from "../ui/Button";
+import { ErrorText } from "../ui/ErrorText";
+import { List, ListMain, ListRow } from "../ui/List";
+import { PageHeader } from "../ui/PageHeader";
+import { Ready } from "../ui/Ready";
 import { STARTER_QUESTIONS, type PracticeQuestion } from "./starters";
+import styles from "./Practice.module.css";
 
 /** The student's page of interview questions to answer aloud. The tutor's own come first. */
 export function Practice() {
@@ -33,7 +38,7 @@ function QuestionList(props: { questions: PracticeQuestion[] }) {
   return (
     <>
       <select
-        class="input topic-filter"
+        class={styles.filter}
         aria-label="Filter by topic"
         value={topic()}
         onChange={(event) => setTopic(event.currentTarget.value as Topic | "all")}
@@ -41,7 +46,7 @@ function QuestionList(props: { questions: PracticeQuestion[] }) {
         <option value="all">All topics</option>
         <For each={topics()}>{(option) => <option value={option}>{TOPIC[option].label}</option>}</For>
       </select>
-      <ul class="list">
+      <List>
         <For each={shown()} keyed={(question) => question.id}>
           {(question) => (
             <QuestionRow
@@ -51,33 +56,32 @@ function QuestionList(props: { questions: PracticeQuestion[] }) {
             />
           )}
         </For>
-      </ul>
+      </List>
     </>
   );
 }
 
 function QuestionRow(props: { question: PracticeQuestion; open: boolean; onToggle: () => void }) {
   return (
-    <li class="list-row align-start">
-      <div class="list-main practice-question">
-        <p class="practice-prompt">{props.question.prompt}</p>
+    <ListRow align="start">
+      <ListMain class={styles.question}>
+        <p class={styles.prompt}>{props.question.prompt}</p>
         <p class="muted">
           {TOPIC[props.question.topic].label} · {DIFFICULTY[props.question.difficulty].label}
         </p>
         <Show when={props.open}>
           <AnswerRecorder />
         </Show>
-      </div>
-      <button
-        type="button"
-        class="button small"
+      </ListMain>
+      <Button
+        size="small"
         aria-expanded={props.open ? "true" : "false"}
         aria-label={`${props.open ? "Close" : "Practise"}: ${props.question.prompt}`}
         onClick={() => props.onToggle()}
       >
         {props.open ? "Close" : "Practise"}
-      </button>
-    </li>
+      </Button>
+    </ListRow>
   );
 }
 
@@ -89,13 +93,13 @@ function AnswerRecorder() {
       fallback={<p class="muted">This browser cannot record from the microphone.</p>}
     >
       <div class="row wrap">
-        <button type="button" class="button" data-recording={recorder.recording()} onClick={recorder.toggle}>
+        <Button variant={recorder.recording() ? "recording" : undefined} onClick={recorder.toggle}>
           {recorder.recording()
             ? `Stop · ${formatDuration(recorder.elapsedMs())}`
             : recorder.take()
               ? "Record again"
               : "Record your answer"}
-        </button>
+        </Button>
         <Show when={!recorder.recording() && recorder.take()}>
           {(take) => <audio src={take().url} controls aria-label="Your answer" />}
         </Show>

@@ -1,0 +1,29 @@
+/* Sign-in: the pitch beside the sign-in card; stacked on a phone. */
+.welcome {
+  display: grid;
+  grid-template-columns: minmax(0, 28rem) minmax(0, var(--dialog-narrow-width));
+  gap: var(--space-12);
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: var(--space-8) var(--space-4);
+}
+
+.title {
+  font-size: var(--text-title);
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+}
+
+.lead {
+  font-size: var(--text-lg);
+  text-wrap: pretty;
+}
+
+@media (max-width: 48rem) {
+  .welcome {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+    align-content: start;
+  }
+}

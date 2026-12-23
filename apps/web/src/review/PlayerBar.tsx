@@ -1,7 +1,10 @@
+import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, Show } from "solid-js";
 import type { LineView } from "@verbatim/contract";
 import { formatClock } from "../lib/format";
 import { RECORDING_KEY, type Player } from "../lib/player";
+import { Button } from "../ui/Button";
+import styles from "./PlayerBar.module.css";
 
 const RATES = [0.75, 1, 1.25] as const;
 
@@ -27,6 +30,8 @@ export function PlayerBar(props: {
   onFollow: () => void;
   onPlay: (recordingMs: number) => void;
   onLine: (index: number) => void;
+  /** The page places the bar, since it knows what else sticks. */
+  class?: JSX.ClassValue;
 }) {
   const [positionMs, setPositionMs] = createSignal(0);
   const ready = () => props.player.status() === "ready";
@@ -69,17 +74,16 @@ export function PlayerBar(props: {
 
   return (
     <Show when={ready() || props.player.status() === "loading"}>
-      <div class="player-bar" aria-label="Recording">
-        <button
-          type="button"
-          class="button small"
+      <div class={[styles.bar, props.class]} data-player aria-label="Recording">
+        <Button
+          size="small"
           disabled={!ready()}
           onClick={() => (listening() ? props.player.stop() : props.onPlay(props.player.position()))}
         >
           {listening() ? "Pause" : "Play"}
-        </button>
+        </Button>
         <input
-          class="grow"
+          class={["grow", styles.position]}
           type="range"
           disabled={!ready()}
           min={0}
@@ -93,25 +97,26 @@ export function PlayerBar(props: {
             props.player.seek(ms);
           }}
         />
-        <span class="muted player-time">
+        <span class={["muted", styles.time]}>
           {formatClock(positionMs())} / {formatClock(lengthMs())}
         </span>
         <Show
           when={listening() && !props.follow}
           fallback={
-            <button
-              type="button"
-              class="button quiet small player-rate"
+            <Button
+              variant="quiet"
+              size="small"
+              class={styles.end}
               aria-label={`Speed ${props.player.rate()}×. Change to ${nextRate()}×`}
               onClick={() => props.player.setRate(nextRate())}
             >
               {props.player.rate()}×
-            </button>
+            </Button>
           }
         >
-          <button type="button" class="button small" onClick={followAgain}>
+          <Button size="small" class={styles.end} onClick={followAgain}>
             Follow
-          </button>
+          </Button>
         </Show>
       </div>
     </Show>

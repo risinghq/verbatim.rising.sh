@@ -1,0 +1,9 @@
+.note {
+  max-width: var(--reading-width);
+  color: var(--text-muted);
+}
+
+.wording {
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+}

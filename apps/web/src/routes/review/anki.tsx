@@ -2,7 +2,8 @@ import { deck as loadDeck } from "../../data/study";
 import { useAccount } from "../../lib/account";
 import { createRead } from "../../lib/data";
 import { AnkiPanel } from "../../study/AnkiPanel";
-import { PageHeader, Ready } from "../../ui";
+import { PageHeader } from "../../ui/PageHeader";
+import { Ready } from "../../ui/Ready";
 
 export default function AnkiPage() {
   const { me } = useAccount();

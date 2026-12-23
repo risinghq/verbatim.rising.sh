@@ -7,8 +7,11 @@ import { errorMessage } from "../lib/api";
 import { createCopy } from "../lib/copy";
 import { createPoll, createRead, createTask } from "../lib/data";
 import { clearInvite, inviteLink } from "../lib/invite";
-import { ErrorText, Ready } from "../ui";
+import { Button } from "../ui/Button";
+import { ErrorText } from "../ui/ErrorText";
+import { Ready } from "../ui/Ready";
 import { Back, firstName, PARTNER_POLL_MS, Question, SETUP } from "./shared";
+import styles from "./Pairing.module.css";
 
 const CODE_LENGTH = 6;
 
@@ -61,7 +64,7 @@ export function CodePage() {
           </Show>
           <input
             id="invite-code"
-            class="input code-input code-field"
+            class={styles.code}
             value={code()}
             onInput={(event) => setCode(event.currentTarget.value.toUpperCase())}
             maxlength={CODE_LENGTH + 2}
@@ -73,9 +76,9 @@ export function CodePage() {
         </div>
         <ErrorText>{pair.error()}</ErrorText>
         <div>
-          <button type="submit" class="button primary large" disabled={pair.busy()}>
+          <Button type="submit" variant="primary" size="large" disabled={pair.busy()}>
             Pair
-          </button>
+          </Button>
         </div>
       </form>
     </>
@@ -136,31 +139,30 @@ function InviteLink(props: { code: string }) {
 
   return (
     <div class="stack-sm">
-      <div class="invite-link">
+      <div class={styles.link}>
         <input
-          class="input"
+          class={styles.address}
           readonly
           value={link()}
           aria-label="Invite link"
           onFocus={(event) => event.currentTarget.select()}
         />
-        <button type="button" class="button primary" onClick={() => void copy(link())}>
+        <Button variant="primary" class={styles.action} onClick={() => void copy(link())}>
           {copied() ? "Copied" : "Copy link"}
-        </button>
+        </Button>
         <Show when={typeof navigator.share === "function"}>
-          <button
-            type="button"
-            class="button"
+          <Button
+            class={styles.action}
             onClick={() => void navigator.share({ title: "Verbatim", url: link() }).catch(() => undefined)}
           >
             Share
-          </button>
+          </Button>
         </Show>
       </div>
       <p class="muted small-print">
-        Or read them the code <span class="invite-code">{props.code}</span>
+        Or read them the code <span class={styles.spoken}>{props.code}</span>
       </p>
-      <p class="waiting muted small-print" aria-live="polite">
+      <p class={["muted small-print", styles.waiting]} aria-live="polite">
         Waiting for them to join…
       </p>
     </div>
@@ -194,9 +196,7 @@ export function AcceptPage(props: { code: string }) {
         <>
           <ErrorText>{errorMessage(cause())}</ErrorText>
           <div>
-            <button type="button" class="button" onClick={skip}>
-              Continue without the invite
-            </button>
+            <Button onClick={skip}>Continue without the invite</Button>
           </div>
         </>
       )}
@@ -211,17 +211,12 @@ export function AcceptPage(props: { code: string }) {
         </div>
         <ErrorText>{accept.error()}</ErrorText>
         <div class="row wrap">
-          <button
-            type="button"
-            class="button primary large"
-            disabled={accept.busy()}
-            onClick={() => void pair()}
-          >
+          <Button variant="primary" size="large" disabled={accept.busy()} onClick={() => void pair()}>
             Pair with {name()}
-          </button>
-          <button type="button" class="button quiet large" disabled={accept.busy()} onClick={skip}>
+          </Button>
+          <Button variant="quiet" size="large" disabled={accept.busy()} onClick={skip}>
             Not now
-          </button>
+          </Button>
         </div>
       </Loading>
     </Errored>

@@ -20,6 +20,8 @@ Read [docs/architecture.md](docs/architecture.md) and
   `bun run db:generate` in `apps/web`. Never edit `apps/web/drizzle/` or
   `apps/web/.cloudflare` by hand.
 - Put a name or shape the Worker and the site share in `packages/contract`.
+- Put a component's styles in the module of the same name beside it, and never
+  style one component from another ([styles](docs/architecture.md#styles)).
 - Change the matching page in `docs/` in the same change as the behaviour it
   describes.
 - Format with `bun run format`. Run `bun run check` before you finish.

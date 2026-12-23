@@ -12,10 +12,15 @@ import { deck, editNote, removeNote } from "../data/study";
 import { createTask } from "../lib/data";
 import { downloadBlob } from "../lib/download";
 import { NOTE_TYPES } from "../lib/labels";
-import { Badge, Empty, ErrorText, MarkedLine } from "../ui";
+import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
+import { Empty } from "../ui/Empty";
+import { ErrorText } from "../ui/ErrorText";
+import { List, ListItem } from "../ui/List";
 import { CorrectionField, noteRange, notedText, proposedWording, WordDiff } from "./Correction";
 import { ModelPlayer, ModelTakeActions } from "./ModelTake";
 import { SyllableMarks, SyllablesField } from "./Syllables";
+import { Quote } from "./Quote";
 
 export function NotesPanel(props: { review: Review; onJump: (lineId: string) => void; reload: () => void }) {
   const lines = createMemo(() => new Map(props.review.lines.map((line) => [line.id, line])));
@@ -40,7 +45,7 @@ export function NotesPanel(props: { review: Review; onJump: (lineId: string) => 
       }
     >
       <div class="stack-sm">
-        <ul class="list">
+        <List>
           <For each={notes()} keyed={(note) => note.id}>
             {(note) => (
               <NoteRow
@@ -51,7 +56,7 @@ export function NotesPanel(props: { review: Review; onJump: (lineId: string) => 
               />
             )}
           </For>
-        </ul>
+        </List>
         <LessonAnkiExport lessonId={props.review.lesson.id} title={props.review.lesson.title} />
       </div>
     </Show>
@@ -76,9 +81,9 @@ function LessonAnkiExport(props: { lessonId: string; title: string | null }) {
   return (
     <div class="stack-sm">
       <div class="row wrap">
-        <button
-          type="button"
-          class="button quiet small"
+        <Button
+          variant="quiet"
+          size="small"
           disabled={task.busy()}
           onClick={() =>
             void task.run(
@@ -88,7 +93,7 @@ function LessonAnkiExport(props: { lessonId: string; title: string | null }) {
           }
         >
           {task.busy() ? "Building .apkg…" : "Export to Anki"}
-        </button>
+        </Button>
       </div>
       <ErrorText>{task.error()}</ErrorText>
     </div>
@@ -109,7 +114,7 @@ export function NoteRow(props: {
   };
 
   return (
-    <li class="note stack-sm">
+    <ListItem>
       <div class="row wrap">
         <Badge tone={label().tone} title={label().hint}>
           {label().label}
@@ -120,9 +125,12 @@ export function NoteRow(props: {
       </div>
       <Show when={props.line}>
         {(line) => (
-          <button type="button" class="quote" onClick={() => props.onJump(line().id)}>
-            <MarkedLine text={line().text} start={props.note.charStart} end={props.note.charEnd} />
-          </button>
+          <Quote
+            text={line().text}
+            start={props.note.charStart}
+            end={props.note.charEnd}
+            onClick={() => props.onJump(line().id)}
+          />
         )}
       </Show>
       <Show
@@ -156,9 +164,9 @@ export function NoteRow(props: {
                 note={props.note}
                 reload={props.reload}
                 edit={
-                  <button type="button" class="button quiet small" onClick={() => setEditing(true)}>
+                  <Button variant="quiet" size="small" onClick={() => setEditing(true)}>
                     Edit
-                  </button>
+                  </Button>
                 }
               />
             </Show>
@@ -167,7 +175,7 @@ export function NoteRow(props: {
       >
         <NoteForm note={props.note} line={props.line} onSaved={saved} onCancel={() => setEditing(false)} />
       </Show>
-    </li>
+    </ListItem>
   );
 }
 
@@ -206,21 +214,12 @@ function NoteForm(props: {
   return (
     <>
       <div class="stack-sm">
-        <select
-          class="input"
-          value={type()}
-          onChange={(event) => setType(event.currentTarget.value as AnnotationType)}
-        >
+        <select value={type()} onChange={(event) => setType(event.currentTarget.value as AnnotationType)}>
           <For each={ANNOTATION_TYPES}>
             {(option) => <option value={option}>{NOTE_TYPES[option].label}</option>}
           </For>
         </select>
-        <textarea
-          class="input"
-          rows={2}
-          value={text()}
-          onInput={(event) => setText(event.currentTarget.value)}
-        />
+        <textarea rows={2} value={text()} onInput={(event) => setText(event.currentTarget.value)} />
         <Show when={type() === "pronunciation"}>
           <SyllablesField value={syllables()} tone={NOTE_TYPES.pronunciation.tone} onInput={setSyllables} />
         </Show>
@@ -228,15 +227,15 @@ function NoteForm(props: {
           <CorrectionField noted={noted()} value={wording()} onInput={setWording} />
         </Show>
         <div class="row">
-          <button type="button" class="button primary" disabled={busy()} onClick={() => void save()}>
+          <Button variant="primary" disabled={busy()} onClick={() => void save()}>
             Save
-          </button>
-          <button type="button" class="button quiet" onClick={() => props.onCancel()}>
+          </Button>
+          <Button variant="quiet" onClick={() => props.onCancel()}>
             Cancel
-          </button>
-          <button type="button" class="button quiet danger form-delete" disabled={busy()} onClick={remove}>
+          </Button>
+          <Button variant="quiet-danger" class="push-end" disabled={busy()} onClick={remove}>
             Delete
-          </button>
+          </Button>
         </div>
       </div>
       <ErrorText>{saving.error() ?? removing.error()}</ErrorText>

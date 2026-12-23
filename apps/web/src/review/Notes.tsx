@@ -1,12 +1,16 @@
+import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { ANNOTATION_TYPES, type AnnotationType, type AnnotationView } from "@verbatim/contract";
 import { addNote } from "../data/study";
 import { createTask } from "../lib/data";
 import { NOTE_TYPES, type Tone } from "../lib/labels";
 import { splitByRanges, type TextRange } from "../lib/textRange";
-import { ErrorText } from "../ui";
+import { Button } from "../ui/Button";
+import { RadioChip } from "../ui/Chip";
+import { ErrorText } from "../ui/ErrorText";
 import { CorrectionField, notedText, proposedWording } from "./Correction";
 import { SyllablesField } from "./Syllables";
+import styles from "./Notes.module.css";
 
 /** The line a note is being written for, and the words it covers; null covers the whole line. */
 export type Composer = {
@@ -50,14 +54,14 @@ export function LineText(props: { line: NotedLine; highlights: Highlight[] }) {
     { equals: samePieces },
   );
   return (
-    <p class="line-text" data-line={props.line.id}>
+    <p class={styles.text} data-line={props.line.id}>
       <For each={pieces()} keyed={false}>
         {(piece) => (
           <>
             {piece().tone === null ? (
               piece().text
             ) : piece().tone === "suggested" ? (
-              <mark class="suggested">{piece().text}</mark>
+              <mark class={styles.suggested}>{piece().text}</mark>
             ) : (
               <mark data-tone={piece().tone ?? undefined}>{piece().text}</mark>
             )}
@@ -74,6 +78,7 @@ export function NoteComposer(props: {
   composer: Composer;
   onClose: () => void;
   reload: () => void;
+  class?: JSX.ClassValue;
 }) {
   const noted = createMemo(() => notedText(props.line, props.composer.range));
   const [type, setType] = createSignal<AnnotationType>(() => props.composer.type ?? "pronunciation");
@@ -111,7 +116,7 @@ export function NoteComposer(props: {
   return (
     <form
       ref={form}
-      class="composer stack-sm"
+      class={["stack-sm", styles.composer, props.class]}
       onSubmit={(event) => {
         event.preventDefault();
         save();
@@ -121,23 +126,19 @@ export function NoteComposer(props: {
       <div class="row wrap" role="radiogroup" aria-label="Note type">
         <For each={ANNOTATION_TYPES}>
           {(option) => (
-            <button
-              type="button"
-              role="radio"
-              class="chip"
-              data-tone={NOTE_TYPES[option].tone}
-              aria-checked={type() === option ? "true" : "false"}
+            <RadioChip
+              tone={NOTE_TYPES[option].tone}
+              checked={type() === option}
               title={NOTE_TYPES[option].hint}
               onClick={() => setType(option)}
             >
               {NOTE_TYPES[option].label}
-            </button>
+            </RadioChip>
           )}
         </For>
       </div>
       <textarea
         ref={noteField}
-        class="input"
         rows={2}
         placeholder="What to work on (optional)"
         value={note()}
@@ -153,12 +154,12 @@ export function NoteComposer(props: {
       <CorrectionField noted={noted()} value={wording()} onInput={setWording} />
       <ErrorText>{saving.error()}</ErrorText>
       <div class="row">
-        <button type="submit" class="button primary" disabled={saving.busy()}>
+        <Button type="submit" variant="primary" disabled={saving.busy()}>
           Save note
-        </button>
-        <button type="button" class="button quiet" onClick={() => props.onClose()}>
+        </Button>
+        <Button variant="quiet" onClick={() => props.onClose()}>
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );

@@ -1,3 +1,6 @@
+import { DocumentShell } from "../ui/DocumentShell";
+import styles from "./privacy.module.css";
+
 const CONTACT = "david@rising.sh";
 
 const Mail = () => <a href={`mailto:${CONTACT}`}>{CONTACT}</a>;
@@ -8,17 +11,9 @@ const Mail = () => <a href={`mailto:${CONTACT}`}>{CONTACT}</a>;
  */
 export default function PrivacyPage() {
   return (
-    <div class="document-shell">
-      <header class="document-bar">
-        <a href="/" class="brand">
-          <span class="brand-mark" aria-hidden="true">
-            V
-          </span>
-          Verbatim
-        </a>
-      </header>
+    <DocumentShell>
       <main>
-        <article class="document">
+        <article class={styles.document}>
           <h1>Privacy policy</h1>
           <p class="muted">Updated 22 December 2026</p>
 
@@ -132,6 +127,6 @@ export default function PrivacyPage() {
           </ul>
         </article>
       </main>
-    </div>
+    </DocumentShell>
   );
 }

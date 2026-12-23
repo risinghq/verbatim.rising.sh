@@ -9,7 +9,11 @@ import {
 import { removeRubric, saveRubric } from "../data/interview";
 import { createTask } from "../lib/data";
 import { DIMENSION, RATING } from "../lib/labels";
-import { Badge, ErrorText } from "../ui";
+import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
+import { RadioChip } from "../ui/Chip";
+import { ErrorText } from "../ui/ErrorText";
+import styles from "./Rubric.module.css";
 
 type Draft = Partial<Record<RubricDimension, RubricEntry>>;
 
@@ -29,29 +33,25 @@ export function RubricEditor(props: { segment: SegmentView; reload: () => void }
     <div class="stack-sm">
       <For each={RUBRIC_DIMENSIONS}>
         {(dimension) => (
-          <fieldset class="rubric-row stack-sm">
+          <fieldset class={["stack-sm", styles.row]}>
             <legend title={DIMENSION[dimension].hint}>{DIMENSION[dimension].label}</legend>
             <div class="row wrap" role="radiogroup" aria-label={DIMENSION[dimension].label}>
               <For each={RUBRIC_RATINGS}>
                 {(rating) => {
                   const chosen = () => draft()[dimension]?.rating === rating;
                   return (
-                    <button
-                      type="button"
-                      role="radio"
-                      class="chip"
-                      data-tone={RATING[rating].tone}
-                      aria-checked={chosen() ? "true" : "false"}
+                    <RadioChip
+                      tone={RATING[rating].tone}
+                      checked={chosen()}
                       onClick={() => update(dimension, { rating: chosen() ? undefined : rating })}
                     >
                       {RATING[rating].label}
-                    </button>
+                    </RadioChip>
                   );
                 }}
               </For>
             </div>
             <input
-              class="input"
               placeholder="Note (optional)"
               value={draft()[dimension]?.note ?? ""}
               onInput={(event) => update(dimension, { note: event.currentTarget.value })}
@@ -60,23 +60,21 @@ export function RubricEditor(props: { segment: SegmentView; reload: () => void }
         )}
       </For>
       <div class="row">
-        <button
-          type="button"
-          class="button primary"
+        <Button
+          variant="primary"
           disabled={task.busy()}
           onClick={() => void task.run(() => saveRubric(props.segment.id, draft()), props.reload)}
         >
           Save rubric
-        </button>
+        </Button>
         <Show when={props.segment.rubric}>
-          <button
-            type="button"
-            class="button quiet"
+          <Button
+            variant="quiet"
             disabled={task.busy()}
             onClick={() => void task.run(() => removeRubric(props.segment.id), props.reload)}
           >
             Clear rubric
-          </button>
+          </Button>
         </Show>
       </div>
       <ErrorText>{task.error()}</ErrorText>
@@ -88,7 +86,7 @@ export function RubricView(props: { segment: SegmentView }) {
   return (
     <Show when={props.segment.rubric} fallback={<p class="muted">Not scored yet.</p>}>
       {(rubric) => (
-        <dl class="rubric">
+        <dl class={styles.lines}>
           <For each={RUBRIC_DIMENSIONS}>
             {(dimension) => <RubricLine dimension={dimension} entry={rubric()[dimension]} />}
           </For>

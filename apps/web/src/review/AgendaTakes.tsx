@@ -10,6 +10,8 @@ import { removePractice } from "../data/lessons";
 import { savePractice } from "../lib/api";
 import { count } from "../lib/format";
 import { TakeRecorder, TakeRow } from "./Takes";
+import { List } from "../ui/List";
+import styles from "./AgendaTakes.module.css";
 
 type PracticeProps = { item: AgendaItemView; lesson: Review["lesson"]; reload: () => void };
 
@@ -29,11 +31,11 @@ export function ReadingPractice(props: PracticeProps) {
     );
   });
   return (
-    <div class="stack-sm takes">
+    <div class="stack-sm">
       <For each={parts()} keyed={false}>
         {(part, index) => (
           <section class="stack-sm">
-            <p class="reading-part">{part()}</p>
+            <p class={styles.part}>{part()}</p>
             <Show when={canPractise(props.lesson)}>
               <TakeRecorder
                 label={parts().length === 1 ? "Record yourself reading it" : "Record this part"}
@@ -63,7 +65,7 @@ export function ReadingPractice(props: PracticeProps) {
 /** A topic take is free speech, so it is kept for listening and never scored. */
 export function TopicPractice(props: PracticeProps) {
   return (
-    <div class="stack-sm takes">
+    <div class="stack-sm">
       <Show when={canPractise(props.lesson)}>
         <TakeRecorder
           label="Record yourself talking about it"
@@ -98,7 +100,7 @@ function PracticeTakes(props: TakesProps) {
 function TakeList(props: TakesProps) {
   return (
     <Show when={props.takes.length > 0}>
-      <ul class="list">
+      <List>
         <For each={props.takes} keyed={(take) => take.id}>
           {(take) => (
             <TakeRow
@@ -109,7 +111,7 @@ function TakeList(props: TakesProps) {
             />
           )}
         </For>
-      </ul>
+      </List>
     </Show>
   );
 }

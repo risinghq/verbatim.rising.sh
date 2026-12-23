@@ -7,7 +7,15 @@ import { errorMessage, saveGuestPiece } from "../../lib/api";
 import { createRead, createTask } from "../../lib/data";
 import { type Call, createCall } from "../../room/call";
 import { createBoardFeed } from "../../room/boardFeed";
-import { ErrorText, Ready } from "../../ui";
+import { Button } from "../../ui/Button";
+import { DocumentShell } from "../../ui/DocumentShell";
+import { ErrorText } from "../../ui/ErrorText";
+import { Field } from "../../ui/Field";
+import { Ready } from "../../ui/Ready";
+import { RecMark } from "../../ui/RecMark";
+import { BoardIdle, BoardPanel, BoardQuestion } from "../../room/BoardPanel";
+import { RoomLayout } from "../../room/RoomLayout";
+import styles from "./[code].module.css";
 
 type Entry = { pass: string; authToken: string };
 
@@ -18,16 +26,8 @@ const passKey = (code: string) => `verbatim.guest.${code}`;
 export default function GuestPage() {
   const params = useParams();
   return (
-    <div class="document-shell">
-      <header class="document-bar">
-        <a href="/" class="brand">
-          <span class="brand-mark" aria-hidden="true">
-            V
-          </span>
-          Verbatim
-        </a>
-      </header>
-      <main class="guest">
+    <DocumentShell>
+      <main class={styles.page}>
         <Ready>
           <Errored
             fallback={(cause) => (
@@ -45,13 +45,13 @@ export default function GuestPage() {
           </Errored>
         </Ready>
       </main>
-    </div>
+    </DocumentShell>
   );
 }
 
 function Notice(props: { title: string; children: JSX.Element }) {
   return (
-    <section class="guest-notice stack">
+    <section class={["stack", styles.notice]}>
       <h1>{props.title}</h1>
       {props.children}
     </section>
@@ -101,17 +101,9 @@ function JoinForm(props: { code: string; tutorName: string; onJoined: (entry: En
   return (
     <Notice title={`Join ${props.tutorName}’s lesson`}>
       <form class="stack" onSubmit={join}>
-        <label class="field">
-          Your name
-          <input
-            class="input"
-            name="name"
-            required
-            maxlength={MAX_NAME_LENGTH}
-            autocomplete="name"
-            enterkeyhint="go"
-          />
-        </label>
+        <Field label="Your name">
+          <input name="name" required maxlength={MAX_NAME_LENGTH} autocomplete="name" enterkeyhint="go" />
+        </Field>
         <h2>This lesson is recorded</h2>
         <p>
           Verbatim records the lesson and transcribes it, so the transcript shows your name on the lines you
@@ -121,9 +113,9 @@ function JoinForm(props: { code: string; tutorName: string; onJoined: (entry: En
           Joining means you agree to be recorded. <a href="/privacy">How recordings are kept</a>
         </p>
         <div class="row">
-          <button type="submit" class="button primary" disabled={joining.busy()}>
+          <Button type="submit" variant="primary" disabled={joining.busy()}>
             Join the lesson
-          </button>
+          </Button>
         </div>
         <ErrorText>{joining.error()}</ErrorText>
       </form>
@@ -150,24 +142,21 @@ function GuestRoom(props: { entry: Entry; tutorName: string; onEnded: () => void
     <>
       <header class="row">
         <h1>{props.tutorName}’s lesson</h1>
-        <span class="rec-mark" title="This room is being recorded">
-          REC
-        </span>
+        <RecMark title="This room is being recorded" />
       </header>
       <ErrorText>{call.error()}</ErrorText>
-      <div class="room">
-        <div class="room-stage" ref={call.setStage} />
+      <RoomLayout stage={call.setStage}>
         <Ready>
-          <section class="board-now" aria-live="polite">
+          <BoardPanel live>
             <Show
               when={room().question}
-              fallback={<p class="board-idle">The question appears here when the lesson starts on one.</p>}
+              fallback={<BoardIdle>The question appears here when the lesson starts on one.</BoardIdle>}
             >
-              {(question) => <p class="board-question">{question()}</p>}
+              {(question) => <BoardQuestion>{question()}</BoardQuestion>}
             </Show>
-          </section>
+          </BoardPanel>
         </Ready>
-      </div>
+      </RoomLayout>
     </>
   );
 }

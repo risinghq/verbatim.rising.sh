@@ -1,0 +1,18 @@
+/* The tile grid fills its box, so the box sets the size. */
+.grid {
+  height: 14rem;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+@media (min-width: 56rem) {
+  .grid {
+    height: 22rem;
+  }
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+}

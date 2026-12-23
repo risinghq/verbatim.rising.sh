@@ -3,6 +3,7 @@ import { Show } from "solid-js";
 import { endRoom } from "../data/rooms";
 import { useAccount } from "../lib/account";
 import { createTask } from "../lib/data";
+import { Button } from "../ui/Button";
 
 /**
  * Leaving a lesson for its page: `end` ends it first and tells the other
@@ -44,9 +45,9 @@ export function EndButton(props: { busy: boolean; onEnd: () => void }) {
   };
   return (
     <Show when={me().role === "tutor"}>
-      <button type="button" class="button danger" disabled={props.busy} onClick={end}>
+      <Button variant="danger" disabled={props.busy} onClick={end}>
         End lesson
-      </button>
+      </Button>
     </Show>
   );
 }

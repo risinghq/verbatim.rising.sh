@@ -1,7 +1,7 @@
 import "@fontsource-variable/inter/wght.css";
 import "./styles/tokens.css";
 import "./styles/global.css";
-import "./styles/app.css";
+import "./styles/utilities.css";
 import { type Accessor, createSignal, Errored, For, Loading, onSettled, refresh, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useLocation, useNavigate } from "@solidjs/router";
@@ -17,7 +17,12 @@ import { clearInvite, isJoinPath, pendingInvite } from "./lib/invite";
 import { Router } from "./router";
 import { Setup } from "./setup/Setup";
 import { SETUP } from "./setup/shared";
-import { ErrorText, PageHeader, Reload } from "./ui";
+import { Brand } from "./ui/Brand";
+import { Button } from "./ui/Button";
+import { ErrorText } from "./ui/ErrorText";
+import { PageHeader } from "./ui/PageHeader";
+import { Reload } from "./ui/Ready";
+import styles from "./App.module.css";
 
 /** The privacy page is for anyone, and a guest joins a lesson by its link alone. */
 const needsAccount = (path: string) => path !== "/privacy" && !path.startsWith("/guest/");
@@ -42,11 +47,11 @@ function OutdatedNotice() {
   return (
     <div role="status">
       <Show when={outdated()}>
-        <div class="outdated">
+        <div class={styles.outdated}>
           <p>Verbatim was updated.</p>
-          <button type="button" class="button primary small" onClick={() => window.location.reload()}>
+          <Button variant="primary" size="small" onClick={() => window.location.reload()}>
             Reload
-          </button>
+          </Button>
         </div>
       </Show>
     </div>
@@ -58,7 +63,7 @@ function Site() {
     <Errored fallback={(cause) => <Notice>{errorMessage(cause())}</Notice>}>
       <Loading
         fallback={
-          <main class="center">
+          <main class={styles.center}>
             <p class="muted">Loading…</p>
           </main>
         }
@@ -99,7 +104,7 @@ function SignedIn(props: { children: JSX.Element }) {
 
 function Notice(props: { children: JSX.Element }) {
   return (
-    <main class="center">
+    <main class={styles.center}>
       <div class="stack">
         <ErrorText>{props.children}</ErrorText>
         <Reload />
@@ -171,22 +176,17 @@ function Shell(props: { children: JSX.Element }) {
   };
 
   return (
-    <div class="shell">
-      <aside class="sidebar">
-        <a class="brand" href="/">
-          <span class="brand-mark" aria-hidden="true">
-            V
-          </span>
-          Verbatim
-        </a>
-        <nav class="nav" aria-label="Main">
+    <div class={styles.shell}>
+      <aside class={styles.sidebar}>
+        <Brand href="/" class={styles.brand} />
+        <nav class={styles.nav} aria-label="Main">
           <For each={SECTIONS}>
             {(section) => (
               <a href={section.href} preload="eager" aria-current={current(section.href)}>
-                <section.icon class="nav-icon" data-tone={section.tone} size={16} aria-hidden="true" />
-                <span class="nav-label">{section.label}</span>
+                <section.icon class={styles.icon} data-tone={section.tone} size={16} aria-hidden="true" />
+                <span>{section.label}</span>
                 <Show when={section.href === REVIEW && me().dueCards > 0}>
-                  <span class="nav-count" aria-label={`${me().dueCards} due`}>
+                  <span class={styles.count} aria-label={`${me().dueCards} due`}>
                     {me().dueCards}
                   </span>
                 </Show>
@@ -196,7 +196,7 @@ function Shell(props: { children: JSX.Element }) {
         </nav>
         <ProfileMenu />
       </aside>
-      <main class="page">
+      <main class={styles.page}>
         <Errored fallback={(cause) => <PageFailed cause={cause()} />}>{props.children}</Errored>
       </main>
     </div>
