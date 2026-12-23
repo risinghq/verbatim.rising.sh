@@ -113,9 +113,9 @@ export default function PrivacyPage() {
             </li>
             <li>
               Deleting your account in Settings happens at once. It removes your name, email address, Google
-              photo, cards, practice takes and retries. A lesson you shared stays with your partner, with its
-              transcript, notes and recording, and shows you as “Former tutor” or “Former student”. When both
-              people of a lesson have deleted their accounts, the lesson is deleted.
+              photo, cards and takes. A lesson you shared stays with your partner, with its transcript, notes
+              and recording, and shows you as “Former tutor” or “Former student”. When both people of a lesson
+              have deleted their accounts, the lesson is deleted.
             </li>
             <li>
               A guest's name, words and recording stay with the lesson and are deleted with it. A guest who
