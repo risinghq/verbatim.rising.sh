@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { readingParts } from "../src/shared/agenda";
 import type { Grade } from "../src/shared/scheduling";
 import { MAX_SCORED_TEXT_LENGTH } from "../src/shared/takes";
-import { addAgendaItem, planLesson, removePlan, removePractice, review, trends } from "../src/data/lessons";
-import { addNote, editNote, grade, queue, removeModelTake, removeNote } from "../src/data/study";
+import { addAgendaItem, planLesson, removePlan, review, trends } from "../src/data/lessons";
+import { addNote, editNote, grade, queue, removeModelTake, removeNote, removeTake } from "../src/data/study";
 import { audioBytes, pair, recordedLesson, runJob, seedLesson, type Client } from "./helpers";
 
 const DAY = 86_400_000;
@@ -30,7 +30,7 @@ const storedModel = (url: string) =>
   env.AUDIO.get(`models/${new URL(url, "http://x").searchParams.get("take")}`);
 
 const recordRetry = (client: Client, cardId: string, query: string, bytes = 512) =>
-  client.send(`/api/cards/${cardId}/retries?${query}`, {
+  client.send(`/api/cards/${cardId}/takes?${query}`, {
     method: "POST",
     raw: { body: audioBytes(bytes), type: "audio/webm;codecs=opus" },
   });
@@ -153,9 +153,12 @@ describe("retry takes", () => {
 
     const res = await recordRetry(student, cardId, "durationMs=3000");
     const { id: retryId } = (await res.json()) as { id: string };
-    expect(await runJob({ kind: "score-retry", retryId }, 1)).toEqual({ acked: false, retryDelay: 30 });
-    const scoring = (await dueCards(student))[0]!.retries[0]!;
-    expect(scoring.score).toMatchObject({ status: "scoring", expectedText: "library" });
+    expect(await runJob({ kind: "score-take", takeId: retryId }, 1)).toEqual({
+      acked: false,
+      retryDelay: 30,
+    });
+    const scoring = (await dueCards(student))[0]!.takes[0]!;
+    expect(scoring).toMatchObject({ expectedText: "library", score: { status: "scoring" } });
 
     answer = Response.json({
       score: 0.82,
@@ -167,17 +170,19 @@ describe("retry takes", () => {
         ],
       },
     });
-    expect(await runJob({ kind: "score-retry", retryId }, 2)).toEqual({ acked: true, retryDelay: undefined });
+    expect(await runJob({ kind: "score-take", takeId: retryId }, 2)).toEqual({
+      acked: true,
+      retryDelay: undefined,
+    });
     expect(sent).toEqual([
       { expected: "library", key: env.OPENPRONOUNCE_KEY, type: "audio/webm" },
       { expected: "library", key: env.OPENPRONOUNCE_KEY, type: "audio/webm" },
     ]);
 
-    const [take] = (await dueCards(student))[0]!.retries;
-    expect(take).toMatchObject({ id: retryId, url: `/api/retries/${retryId}/audio`, durationMs: 3000 });
+    const [take] = (await dueCards(student))[0]!.takes;
+    expect(take).toMatchObject({ id: retryId, url: `/api/takes/${retryId}/audio`, durationMs: 3000 });
     expect(take!.score).toEqual({
       status: "complete",
-      expectedText: "library",
       score: 0.82,
       transcript: "library",
       words: [
@@ -187,7 +192,10 @@ describe("retry takes", () => {
       error: null,
     });
     // A repeated delivery leaves the score alone.
-    expect(await runJob({ kind: "score-retry", retryId }, 3)).toEqual({ acked: true, retryDelay: undefined });
+    expect(await runJob({ kind: "score-take", takeId: retryId }, 3)).toEqual({
+      acked: true,
+      retryDelay: undefined,
+    });
     expect(sent).toHaveLength(2);
   });
 
@@ -212,7 +220,9 @@ describe("retry takes", () => {
     const { id: retryId } = (await (await recordRetry(student, card.id, "durationMs=3000")).json()) as {
       id: string;
     };
-    await runJob({ kind: "score-retry", retryId }, 1);
+    // The take keeps the words it was recorded for.
+    await tutor.run(editNote, card.annotation.id, { correction: "I visited the library." });
+    await runJob({ kind: "score-take", takeId: retryId }, 1);
     expect(sent).toEqual(["I went to the public library."]);
   });
 
@@ -222,11 +232,11 @@ describe("retry takes", () => {
     const { id: retryId } = (await (await recordRetry(student, cardId, "durationMs=3000")).json()) as {
       id: string;
     };
-    expect(await runJob({ kind: "score-retry", retryId }, 10)).toEqual({
+    expect(await runJob({ kind: "score-take", takeId: retryId }, 10)).toEqual({
       acked: true,
       retryDelay: undefined,
     });
-    const [take] = (await dueCards(student))[0]!.retries;
+    const [take] = (await dueCards(student))[0]!.takes;
     expect(take!.score).toMatchObject({ status: "failed", error: "OpenPronounce answered 503" });
   });
 
@@ -235,13 +245,13 @@ describe("retry takes", () => {
     const { id: retryId } = (await (await recordRetry(student, cardId, "durationMs=3000")).json()) as {
       id: string;
     };
-    const audio = await tutor.send(`/api/retries/${retryId}/audio`);
+    const audio = await tutor.send(`/api/takes/${retryId}/audio`);
     expect(new Uint8Array(await audio.arrayBuffer())).toEqual(audioBytes(512));
 
     await tutor.run(removeNote, annotationId);
     expect(await dueCards(student)).toEqual([]);
-    expect((await tutor.send(`/api/retries/${retryId}/audio`)).status).toBe(404);
-    expect(await env.AUDIO.get(`retries/${retryId}`)).toBeNull();
+    expect((await tutor.send(`/api/takes/${retryId}/audio`)).status).toBe(404);
+    expect(await env.AUDIO.get(`takes/${retryId}`)).toBeNull();
   });
 
   it("lets the note's author record a model take that both people hear on the card", async () => {
@@ -407,14 +417,14 @@ describe("practice takes", () => {
     expect((await agenda())[0]!.takes).toEqual([
       expect.objectContaining({
         id: readingTake,
-        url: `/api/practice/${readingTake}/audio`,
+        url: `/api/takes/${readingTake}/audio`,
         expectedText: "Lima is its capital.",
         recordedBy: student.id,
-        score: expect.objectContaining({ status: "scoring", expectedText: "Lima is its capital." }),
+        score: expect.objectContaining({ status: "scoring" }),
       }),
     ]);
 
-    expect(await runJob({ kind: "score-practice", takeId: readingTake })).toEqual({
+    expect(await runJob({ kind: "score-take", takeId: readingTake })).toEqual({
       acked: true,
       retryDelay: undefined,
     });
@@ -422,7 +432,6 @@ describe("practice takes", () => {
     const [reading, topic] = await agenda();
     expect(reading!.takes[0]!.score).toEqual({
       status: "complete",
-      expectedText: "Lima is its capital.",
       score: 0.7,
       transcript: "lima is its capital",
       words: [{ word: "capital", expected: "kæpɪtəl", heard: "kapital", confidence: 0.8 }],
@@ -432,13 +441,13 @@ describe("practice takes", () => {
       expect.objectContaining({ id: topicTake, expectedText: null, durationMs: 60000, score: null }),
     ]);
 
-    expect((await tutor.send(`/api/practice/${topicTake}/audio`)).status).toBe(200);
-    expect(await tutor.refused(removePractice, topicTake)).toBe(403);
-    await student.run(removePractice, topicTake);
-    expect(await env.AUDIO.get(`practice/${topicTake}`)).toBeNull();
-    expect(await env.AUDIO.get(`practice/${readingTake}`)).not.toBeNull();
+    expect((await tutor.send(`/api/takes/${topicTake}/audio`)).status).toBe(200);
+    expect(await tutor.refused(removeTake, topicTake)).toBe(403);
+    await student.run(removeTake, topicTake);
+    expect(await env.AUDIO.get(`takes/${topicTake}`)).toBeNull();
+    expect(await env.AUDIO.get(`takes/${readingTake}`)).not.toBeNull();
 
     await tutor.run(removePlan, lessonId);
-    expect(await env.AUDIO.get(`practice/${readingTake}`)).toBeNull();
+    expect(await env.AUDIO.get(`takes/${readingTake}`)).toBeNull();
   });
 });

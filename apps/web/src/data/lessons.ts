@@ -5,7 +5,6 @@ import * as agenda from "../server/lesson/agenda";
 import { id, signedIn } from "../server/people/context";
 import { parse } from "../server/http";
 import * as worker from "../server/lesson/lessons";
-import { removePractice as removeTake } from "../server/study/practice";
 import { getReview } from "../server/review/review";
 import { searchLessons } from "../server/review/search";
 import { getTrends } from "../server/review/trends";
@@ -56,11 +55,6 @@ export async function editAgendaItem(itemId: string, patch: z.input<typeof agend
 export async function removeAgendaItem(itemId: string) {
   const { db, bucket, user } = await signedIn();
   await agenda.removeAgendaItem(db, bucket, user, parse(id, itemId));
-}
-
-export async function removePractice(takeId: string) {
-  const { db, bucket, user } = await signedIn();
-  await removeTake(db, bucket, user, parse(id, takeId));
 }
 
 export async function search(query: string) {

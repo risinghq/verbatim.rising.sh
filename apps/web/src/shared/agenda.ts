@@ -1,4 +1,4 @@
-import { MAX_SCORED_TEXT_LENGTH, type PracticeTakeView } from "./takes";
+import { MAX_SCORED_TEXT_LENGTH, type TakeView } from "./takes";
 
 /** A topic is a line to talk about; a reading is a passage the student reads aloud. */
 export const AGENDA_KINDS = ["topic", "reading"] as const;
@@ -65,5 +65,5 @@ export type AgendaItemView = {
   /** The viewer wrote it and can still change it: false on a read-only lesson. */
   isOwn: boolean;
   createdAt: number;
-  takes: PracticeTakeView[];
+  takes: TakeView[];
 };

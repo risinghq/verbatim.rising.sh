@@ -12,8 +12,9 @@ import {
 } from "../../shared/notes";
 import { newCardState } from "../../shared/scheduling";
 import { liveLesson, ownLesson, type Lesson } from "../people/access";
+import { takeAudioKeys } from "../study/takes";
 import { batch, type Db } from "../db/client";
-import { annotations, cards, retries, users } from "../db/schema";
+import { annotations, cards, takes, users } from "../db/schema";
 import { forbidden, notFound, Refused } from "../errors";
 import { lessonLine, type Line } from "../transcript/lines";
 import { putAudio, serveObject } from "../storage";
@@ -293,7 +294,7 @@ export async function serveModelTake(
   return serveObject(bucket, annotation.modelAudioKey, request, "private, max-age=86400, immutable");
 }
 
-/** Removes a note. Its card, retries and scores cascade; their audio and the model take are deleted from R2. */
+/** Removes a note. Its card and takes cascade; their audio and the model take are deleted from R2. */
 export async function removeAnnotation(
   db: Db,
   bucket: R2Bucket,
@@ -301,17 +302,8 @@ export async function removeAnnotation(
   annotationId: string,
 ): Promise<void> {
   const annotation = await authoredAnnotation(db, user, annotationId);
-  const keys = (
-    await db
-      .select({ key: retries.audioKey })
-      .from(retries)
-      .where(
-        inArray(
-          retries.cardId,
-          db.select({ id: cards.id }).from(cards).where(eq(cards.annotationId, annotation.id)),
-        ),
-      )
-  ).map((row) => row.key);
+  const noteCards = db.select({ id: cards.id }).from(cards).where(eq(cards.annotationId, annotation.id));
+  const keys = await takeAudioKeys(db, inArray(takes.cardId, noteCards));
   if (annotation.modelAudioKey !== null) keys.push(annotation.modelAudioKey);
   await db.delete(annotations).where(eq(annotations.id, annotation.id));
   if (keys.length > 0) await bucket.delete(keys);

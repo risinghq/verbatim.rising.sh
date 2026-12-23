@@ -1,10 +1,10 @@
 import { and, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import type { InvitePreview, Me, Role } from "../../shared/people";
 import { batch, isUniqueViolation, type Db } from "../db/client";
-import { agendaItems, cards, lessons, users } from "../db/schema";
+import { agendaItems, cards, lessons, takes, users } from "../db/schema";
 import { conflict, Refused } from "../errors";
 import { hasOpenCall } from "../lesson/lessons";
-import { practiceAudioKeys } from "../study/practice";
+import { takeAudioKeys } from "../study/takes";
 import { findUser, type User } from "./users";
 
 /** No 0/O or 1/I, so a code read aloud is typed right. */
@@ -66,10 +66,11 @@ export async function leavePartner(db: Db, bucket: R2Bucket, user: User): Promis
         ),
       ),
     );
-  const keys = await practiceAudioKeys(
-    db,
-    db.select({ id: agendaItems.id }).from(agendaItems).where(inArray(agendaItems.lessonId, pairPlans)),
-  );
+  const items = db
+    .select({ id: agendaItems.id })
+    .from(agendaItems)
+    .where(inArray(agendaItems.lessonId, pairPlans));
+  const keys = await takeAudioKeys(db, inArray(takes.agendaItemId, items));
   const unpaired = { partnerId: null };
   // Guarded by the pointer each side holds, so a racing leave unpairs once and touches no new pair.
   await batch(db, [

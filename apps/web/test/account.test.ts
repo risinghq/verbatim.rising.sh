@@ -56,7 +56,7 @@ describe("leaving a partner", () => {
     await student.run(grade, cardId, 4);
 
     expect(await tutor.refused(review, planId)).toBe(404);
-    expect(await env.AUDIO.get(`practice/${takeId}`)).toBeNull();
+    expect(await env.AUDIO.get(`takes/${takeId}`)).toBeNull();
 
     // A new pairing does not reopen the old lesson.
     const { code } = await tutor.run(createInvite);
@@ -70,7 +70,7 @@ describe("deleting an account", () => {
   it("removes the person's own study, leaves shared lessons to the partner, and frees the email", async () => {
     const { tutor, student } = await pair();
     const { lessonId, cardId } = await notedLesson(tutor, student);
-    const { id: retryId } = await upload(student, `/api/cards/${cardId}/retries?durationMs=3000`);
+    const { id: retryId } = await upload(student, `/api/cards/${cardId}/takes?durationMs=3000`);
 
     const exported = await student.send("/api/me/export");
     expect(exported.headers.get("Content-Disposition")).toMatch(/^attachment; filename="verbatim-.+\.json"$/);
@@ -104,7 +104,7 @@ describe("deleting an account", () => {
     expect(speakers).toContain("Former student");
     expect(speakers).not.toContain("Sam Student");
     expect((await tutor.run(me))?.partner).toBeNull();
-    expect(await env.AUDIO.get(`retries/${retryId}`)).toBeNull();
+    expect(await env.AUDIO.get(`takes/${retryId}`)).toBeNull();
     const cards = await env.DB.prepare("SELECT count(*) AS n FROM cards WHERE student_id = ?")
       .bind(student.id)
       .first<{ n: number }>();

@@ -7,9 +7,9 @@ import {
 } from "../../shared/agenda";
 import { liveLesson, ownCard, requireTutor, type Lesson } from "../people/access";
 import type { Db } from "../db/client";
-import { agendaItems, annotations, lines, questions, users } from "../db/schema";
+import { agendaItems, annotations, lines, questions, takes, users } from "../db/schema";
 import { forbidden, notFound, Refused } from "../errors";
-import { practiceAudioKeys, takesFor } from "../study/practice";
+import { takeAudioKeys, takesOn } from "../study/takes";
 import type { User } from "../people/users";
 
 /** Agenda items per lesson; a lesson covers a handful of topics, not a syllabus. */
@@ -51,8 +51,9 @@ export async function agendaOf(
     .leftJoin(users, eq(users.id, agendaItems.authorId))
     .where(eq(agendaItems.lessonId, lessonId))
     .orderBy(agendaOrder);
-  const takes = await takesFor(
+  const itemTakes = await takesOn(
     db,
+    "agendaItemId",
     rows.map(({ item }) => item.id),
   );
   return rows.map(({ item, authorName }) => ({
@@ -66,7 +67,7 @@ export async function agendaOf(
     authorName,
     isOwn: editable && item.authorId === user.id,
     createdAt: item.createdAt,
-    takes: takes.get(item.id) ?? [],
+    takes: itemTakes.get(item.id) ?? [],
   }));
 }
 
@@ -176,7 +177,7 @@ export async function updateAgendaItem(
 /** Removes an item. Its practice takes cascade; their audio is deleted from R2. */
 export async function removeAgendaItem(db: Db, bucket: R2Bucket, user: User, itemId: string): Promise<void> {
   const item = await authoredItem(db, user, itemId);
-  const keys = await practiceAudioKeys(db, [item.id]);
+  const keys = await takeAudioKeys(db, eq(takes.agendaItemId, item.id));
   await db.delete(agendaItems).where(eq(agendaItems.id, item.id));
   if (keys.length > 0) await bucket.delete(keys);
 }

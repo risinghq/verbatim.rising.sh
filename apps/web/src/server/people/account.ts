@@ -10,13 +10,12 @@ import {
   lessons,
   lessonTracks,
   lines,
-  practiceTakes,
-  retries,
-  retryScores,
   runs,
+  takes,
   users,
 } from "../db/schema";
 import { Refused } from "../errors";
+import { takeAudioKeys } from "../study/takes";
 import { leavePartner } from "./pairing";
 import type { User } from "./users";
 
@@ -44,10 +43,9 @@ async function lessonObjectKeys(db: Db, lessonIds: SQLWrapper): Promise<string[]
       .where(inArray(lessonTracks.lessonId, lessonIds)),
     db.select({ key: runs.wordsKey }).from(runs).where(inArray(runs.lessonId, lessonIds)),
     db
-      .select({ key: practiceTakes.audioKey })
-      .from(practiceTakes)
-      .where(inArray(practiceTakes.agendaItemId, items)),
-    db.select({ key: retries.audioKey }).from(retries).where(inArray(retries.cardId, lessonCards)),
+      .select({ key: takes.audioKey })
+      .from(takes)
+      .where(or(inArray(takes.agendaItemId, items), inArray(takes.cardId, lessonCards))),
     db
       .select({ key: annotations.modelAudioKey })
       .from(annotations)
@@ -81,18 +79,7 @@ export async function deleteAccount(db: Db, bucket: R2Bucket, user: User): Promi
 
   const keys = [
     ...(await lessonObjectKeys(db, orphaned)),
-    ...keysOf(
-      await db
-        .select({ key: practiceTakes.audioKey })
-        .from(practiceTakes)
-        .where(eq(practiceTakes.recordedBy, user.id)),
-    ),
-    ...keysOf(
-      await db
-        .select({ key: retries.audioKey })
-        .from(retries)
-        .where(or(eq(retries.recordedBy, user.id), inArray(retries.cardId, ownCards))),
-    ),
+    ...(await takeAudioKeys(db, or(eq(takes.recordedBy, user.id), inArray(takes.cardId, ownCards)))),
     ...keysOf(
       await db
         .select({ key: annotations.modelAudioKey })
@@ -103,8 +90,7 @@ export async function deleteAccount(db: Db, bucket: R2Bucket, user: User): Promi
 
   await batch(db, [
     db.delete(lessons).where(inArray(lessons.id, orphaned)),
-    db.delete(practiceTakes).where(eq(practiceTakes.recordedBy, user.id)),
-    db.delete(retries).where(eq(retries.recordedBy, user.id)),
+    db.delete(takes).where(eq(takes.recordedBy, user.id)),
     db.delete(cards).where(eq(cards.studentId, user.id)),
     db
       .update(annotations)
@@ -140,7 +126,7 @@ export async function exportAccount(db: Db, user: User): Promise<AccountExport> 
   const mine = or(eq(lessons.tutorId, user.id), eq(lessons.studentId, user.id));
   const lessonIds = db.select({ id: lessons.id }).from(lessons).where(mine);
 
-  const [lessonRows, agendaRows, lineRows, noteRows, cardRows, practiceRows, retryRows] = await Promise.all([
+  const [lessonRows, agendaRows, lineRows, noteRows, cardRows, takeRows] = await Promise.all([
     db
       .select({
         id: lessons.id,
@@ -207,17 +193,14 @@ export async function exportAccount(db: Db, user: User): Promise<AccountExport> 
       .orderBy(asc(cards.dueAt)),
     db
       .select({
-        durationMs: practiceTakes.durationMs,
-        score: practiceTakes.score,
-        createdAt: practiceTakes.createdAt,
+        cardId: takes.cardId,
+        durationMs: takes.durationMs,
+        score: takes.score,
+        createdAt: takes.createdAt,
       })
-      .from(practiceTakes)
-      .where(eq(practiceTakes.recordedBy, user.id)),
-    db
-      .select({ durationMs: retries.durationMs, score: retryScores.score, createdAt: retries.createdAt })
-      .from(retries)
-      .leftJoin(retryScores, eq(retryScores.retryId, retries.id))
-      .where(eq(retries.recordedBy, user.id)),
+      .from(takes)
+      .where(eq(takes.recordedBy, user.id))
+      .orderBy(asc(takes.createdAt)),
   ]);
 
   const agenda = byLesson(agendaRows);
@@ -234,10 +217,10 @@ export async function exportAccount(db: Db, user: User): Promise<AccountExport> 
       notes: notes.get(lesson.id) ?? [],
     })),
     cards: cardRows,
-    takes: [
-      ...practiceRows.map((take) => ({ kind: "practice" as const, ...take })),
-      ...retryRows.map((take) => ({ kind: "retry" as const, ...take })),
-    ].toSorted((a, b) => a.createdAt - b.createdAt),
+    takes: takeRows.map(({ cardId, ...take }) => ({
+      kind: cardId === null ? ("practice" as const) : ("retry" as const),
+      ...take,
+    })),
   };
 }
 

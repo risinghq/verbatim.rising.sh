@@ -1,7 +1,6 @@
 import { configureServerFunctionsClient, UNKNOWN_HEADER } from "@solidjs/web/server-functions/client";
 import type { HeardWord } from "../shared/analysis";
 import type { ModelTake } from "../shared/notes";
-import type { RetryView } from "../shared/takes";
 
 /** Fired when a call comes back 401, so the shell can show sign-in. */
 export const SIGNED_OUT_EVENT = "verbatim:signed-out";
@@ -75,10 +74,10 @@ function upload<T>(
 export const saveModelTake = (noteId: string, take: Blob, durationMs: number) =>
   upload<ModelTake>("PUT", `/api/annotations/${noteId}/model`, take, { durationMs });
 
-export const saveRetry = (cardId: string, take: Blob, durationMs: number) =>
-  upload<RetryView>("POST", `/api/cards/${cardId}/retries`, take, { durationMs });
+export const saveCardTake = (cardId: string, take: Blob, durationMs: number) =>
+  upload<{ id: string }>("POST", `/api/cards/${cardId}/takes`, take, { durationMs });
 
-export const savePractice = (itemId: string, take: Blob, durationMs: number, part?: number) =>
+export const saveAgendaTake = (itemId: string, take: Blob, durationMs: number, part?: number) =>
   upload<{ id: string }>(
     "POST",
     `/api/agenda/${itemId}/takes`,
