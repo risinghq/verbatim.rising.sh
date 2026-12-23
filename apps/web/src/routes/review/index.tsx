@@ -2,9 +2,9 @@ import { createSignal, For, Match, refresh, Show, Switch } from "solid-js";
 import { takesRetry } from "../../shared/notes";
 import { applyReview, formatInterval, type Grade } from "../../shared/scheduling";
 import type { DueCard, ReviewQueue } from "../../shared/study";
-import { grade, queue as loadQueue, removeRetry } from "../../data/study";
+import { grade, queue as loadQueue, removeTake } from "../../data/study";
 import { useAccount } from "../../lib/account";
-import { saveRetry } from "../../lib/api";
+import { saveCardTake } from "../../lib/api";
 import { createPoll, createRead, createTask } from "../../lib/data";
 import { formatDate, formatDueIn } from "../../lib/format";
 import { createKeys } from "../../lib/keys";
@@ -80,7 +80,7 @@ function Study(props: { queue: ReviewQueue; done: number; reload: () => void; on
 
   createPoll(
     () => props.reload(),
-    () => (current().some((card) => isScoring(card.retries)) ? SCORING_POLL_MS : null),
+    () => (current().some((card) => isScoring(card.takes)) ? SCORING_POLL_MS : null),
   );
 
   return (
@@ -192,8 +192,8 @@ function CardView(props: { card: DueCard; reload: () => void; onGraded: () => vo
         <ErrorText>{player.error()}</ErrorText>
       </div>
 
-      <Show when={takesRetry(note()) || props.card.retries.length > 0}>
-        <Retries card={props.card} canRecord={takesRetry(note())} reload={props.reload} />
+      <Show when={takesRetry(note()) || props.card.takes.length > 0}>
+        <CardTakes card={props.card} canRecord={takesRetry(note())} reload={props.reload} />
       </Show>
 
       <Show
@@ -228,25 +228,25 @@ function CardView(props: { card: DueCard; reload: () => void; onGraded: () => vo
   );
 }
 
-function Retries(props: { card: DueCard; canRecord: boolean; reload: () => void }) {
+function CardTakes(props: { card: DueCard; canRecord: boolean; reload: () => void }) {
   const { me } = useAccount();
   return (
     <section class="stack-sm" aria-label="Say it again">
       <Show when={props.canRecord}>
         <TakeRecorder
           label="Record a take"
-          save={(blob, durationMs) => saveRetry(props.card.id, blob, durationMs)}
+          save={(blob, durationMs) => saveCardTake(props.card.id, blob, durationMs)}
           onSaved={() => props.reload()}
         />
       </Show>
-      <Show when={props.card.retries.length > 0}>
+      <Show when={props.card.takes.length > 0}>
         <List>
-          <For each={props.card.retries} keyed={(retry) => retry.id}>
-            {(retry) => (
+          <For each={props.card.takes} keyed={(take) => take.id}>
+            {(take) => (
               <TakeRow
-                take={retry()}
-                canDelete={retry().recordedBy === me().id}
-                remove={() => removeRetry(retry().id)}
+                take={take()}
+                canDelete={take().recordedBy === me().id}
+                remove={() => removeTake(take().id)}
                 onRemoved={() => props.reload()}
               />
             )}

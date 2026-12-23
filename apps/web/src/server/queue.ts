@@ -3,8 +3,7 @@ export type Job =
   | { kind: "submit-run"; runId: string; origin: string }
   | { kind: "expire-run"; runId: string }
   | { kind: "cancel-prediction"; predictionId: string }
-  | { kind: "score-retry"; retryId: string }
-  | { kind: "score-practice"; takeId: string }
+  | { kind: "score-take"; takeId: string }
   | { kind: "collect-tracks"; lessonId: string; recordingId: string }
   | { kind: "collect-mix"; lessonId: string; recordingId: string }
   | TranscribePiece;

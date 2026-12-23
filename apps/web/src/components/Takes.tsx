@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import type { ScoreView } from "../shared/takes";
+import type { TakeView } from "../shared/takes";
 import { createTask } from "../lib/data";
 import { formatDuration } from "../lib/format";
 import { scoreTone } from "../lib/labels";
@@ -9,15 +9,6 @@ import { Button } from "../ui/Button";
 import { ErrorText } from "../ui/ErrorText";
 import { ListMain, ListRow } from "../ui/List";
 import styles from "./Takes.module.css";
-
-/** A saved recording of the student: a retry of a note or a practice take on the agenda. */
-export type SavedTake = {
-  id: string;
-  url: string;
-  durationMs: number;
-  recordedBy: string;
-  score: ScoreView | null;
-};
 
 /** Record, listen back, then keep or discard. */
 export function TakeRecorder(props: {
@@ -76,7 +67,7 @@ export function TakeRecorder(props: {
 
 /** A saved take with its score. */
 export function TakeRow(props: {
-  take: SavedTake;
+  take: TakeView;
   canDelete: boolean;
   remove: () => Promise<unknown>;
   onRemoved: () => void;
@@ -136,4 +127,4 @@ export function TakeRow(props: {
 }
 
 /** True while any take waits on the scorer, so the page polls. */
-export const isScoring = (takes: SavedTake[]) => takes.some((take) => take.score?.status === "scoring");
+export const isScoring = (takes: TakeView[]) => takes.some((take) => take.score?.status === "scoring");

@@ -1,9 +1,8 @@
 import { connect } from "./db/client";
 import { Unavailable } from "./errors";
-import { scorePractice } from "./study/practice";
 import type { Job } from "./queue";
 import { collectMix, collectTracks } from "./transcript/recordings";
-import { scoreRetry } from "./study/retries";
+import { scoreTake } from "./study/takes";
 import { cancelPrediction, expireRun, submitRun } from "./review/scoring";
 import { transcribePiece } from "./transcript/transcribe";
 
@@ -22,10 +21,8 @@ async function run(env: Env, job: Job, attempts: number): Promise<void> {
       return expireRun(env, db, job.runId);
     case "cancel-prediction":
       return cancelPrediction(env, job.predictionId);
-    case "score-retry":
-      return scoreRetry(env, db, job.retryId, final);
-    case "score-practice":
-      return scorePractice(env, db, job.takeId, final);
+    case "score-take":
+      return scoreTake(env, db, job.takeId, final);
     case "collect-tracks":
       return collectTracks(env, db, job.lessonId, job.recordingId, final);
     case "collect-mix":

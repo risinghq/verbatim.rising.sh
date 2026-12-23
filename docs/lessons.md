@@ -41,18 +41,18 @@ lesson's header.
   the questions already on the agenda.
 - **Practice takes.** The student records takes on an item at home, and both
   people can play them. The latest take shows and the earlier ones are folded
-  ([`practice.ts`](../apps/web/src/server/study/practice.ts),
+  ([`takes.ts`](../apps/web/src/server/study/takes.ts),
   [`Takes.tsx`](../apps/web/src/components/Takes.tsx)). A topic take is free
   speech and is not scored. A reading is split by `readingParts` in
   [`agenda.ts`](../apps/web/src/shared/agenda.ts) into paragraphs, and a
   paragraph longer than 600 characters into runs of whole sentences. A take
   reads one part, and its score is shown under that part
-  ([scoring.md](scoring.md#retry-and-practice-scoring)). A take whose part no
-  longer matches the edited reading is listed under "Takes on an earlier
-  version". `POST /api/agenda/:id/takes?durationMs=&part=` takes the audio as
-  the body, at most 10 MB and 3 minutes, and `part` only for a reading. An item
-  holds at most 50 takes. `removePractice` removes a take. Deleting the item or
-  the plan deletes its takes and their audio.
+  ([scoring.md](scoring.md#take-scoring)). A take whose part no longer matches
+  the edited reading is listed under "Takes on an earlier version".
+  `POST /api/agenda/:id/takes?durationMs=&part=` takes the audio as the body, at
+  most 10 MB and 3 minutes, and `part` only for a reading. An item holds at most
+  50 takes. `removeTake` removes a take. Deleting the item or the plan deletes
+  its takes and their audio.
 - **Deleting.** **Delete plan** calls `removePlan`. Only a planned lesson can be
   deleted; any other gets 409.
 

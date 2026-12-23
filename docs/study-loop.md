@@ -125,13 +125,14 @@ larger ease penalty of grade 0.
   is due immediately.
 - **Editing.** `updateAnnotation` changes a note's text or type and leaves its
   card's schedule alone.
-- **Deletion.** `removeAnnotation` deletes the card, every retry on it, the
-  stored audio of each, each retry's score, and the note's model recording.
+- **Deletion.** `removeAnnotation` deletes the card, every take on it with its
+  audio, and the note's model recording.
 
-## Retry recordings
+## Takes
 
-A retry is a row in `retries`, separate from the lesson audio. The browser
-records with `getUserMedia` and `MediaRecorder`
+A take is a row in `takes`, on a card or on an agenda item
+([lessons.md](lessons.md)), separate from the lesson audio. The browser records
+with `getUserMedia` and `MediaRecorder`
 ([`recorder.ts`](../apps/web/src/lib/recorder.ts)). It asks for the site's own
 microphone permission.
 
@@ -140,23 +141,23 @@ microphone permission.
   A browser without `MediaRecorder` says so instead of showing a dead button.
 - **Duration.** It is measured while recording and sent with the upload, since
   `MediaRecorder` writes WebM without one.
-- **Upload.** `POST /api/cards/:id/retries?durationMs=` with the take as the
-  body returns 201 and the retry's id. `removeRetry` removes it.
+- **Upload.** `POST /api/cards/:id/takes?durationMs=` with the take as the body
+  returns 201 and the take's id. `removeTake` removes it.
 - **Limits.** The recorder stops itself at 60 seconds.
-  [`checkRetry`](../apps/web/src/server/study/retries.ts) refuses a duration
+  [`checkCardTake`](../apps/web/src/server/study/takes.ts) refuses a duration
   that is not positive or exceeds 120 seconds, and a card holds at most 20
   takes. A take is at most 10 MB. Every check runs before the body is read, so a
   refused take stores nothing.
 - **Which notes.** `pronunciation` and `filler` notes accept takes, and so does
   any note with a correction. `takesRetry` in
   [`notes.ts`](../apps/web/src/shared/notes.ts) decides it. The card hides the
-  recorder for other notes, and `checkRetry` refuses the upload. Changing a
+  recorder for other notes, and `checkCardTake` refuses the upload. Changing a
   note's type or removing its correction later leaves its takes listed and
   playable but offers no new recording.
-- **Playback.** Takes are served from `GET /api/retries/:id/audio`
+- **Playback.** Takes are served from `GET /api/takes/:id/audio`
   ([auth.md](auth.md#recording-audio)).
 - **Scoring.** When a pronunciation worker is configured, each saved take is
-  scored. See [scoring.md](scoring.md#retry-and-practice-scoring).
+  scored. See [scoring.md](scoring.md#take-scoring).
 
 ## Trends
 

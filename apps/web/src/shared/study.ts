@@ -1,6 +1,6 @@
 import type { AudioRef } from "./lesson";
 import type { AnnotationType, AnnotationSource, ModelTake } from "./notes";
-import type { RetryView } from "./takes";
+import type { TakeView } from "./takes";
 
 export type DeckCard = {
   id: string;
@@ -29,7 +29,7 @@ export type DeckCard = {
 };
 
 export type DueCard = DeckCard & {
-  retries: RetryView[];
+  takes: TakeView[];
 };
 
 export type ReviewQueue = {

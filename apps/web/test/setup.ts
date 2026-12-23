@@ -3,11 +3,9 @@ import { env } from "cloudflare:workers";
 import { afterEach, beforeAll, beforeEach, vi } from "vitest";
 
 const TABLES = [
-  "practice_takes",
+  "takes",
   "suggestions",
   "runs",
-  "retry_scores",
-  "retries",
   "cards",
   "annotations",
   "segments",

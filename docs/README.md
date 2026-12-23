@@ -14,8 +14,8 @@
    and write what, and how recordings are served.
 7. [Reviewing a lesson](lessons.md): planning a lesson, search, the transcript,
    playback, notes and reading review.
-8. [The study loop](study-loop.md): the review queue, SM-2 scheduling, retry
-   recordings and trends.
+8. [The study loop](study-loop.md): the review queue, SM-2 scheduling, takes and
+   trends.
 9. [Mock-interview coaching](interview.md): the question bank, tagged answers
    and rubric feedback.
 10. [Pronunciation scoring](scoring.md): the optional WhisperX and OpenPronounce

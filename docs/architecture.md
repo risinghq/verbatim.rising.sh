@@ -57,9 +57,9 @@ A feature module throws `Refused`
 
 [`queue.ts`](../apps/web/src/server/queue.ts) names the jobs the Worker queues
 for itself, and any module can send one. The queue handler, `handleJobs` in
-[`jobs.ts`](../apps/web/src/server/jobs.ts), runs all eight: `collect-tracks`,
+[`jobs.ts`](../apps/web/src/server/jobs.ts), runs all seven: `collect-tracks`,
 `collect-mix`, `transcribe-piece`, `submit-run`, `expire-run`,
-`cancel-prediction`, `score-retry` and `score-practice`.
+`cancel-prediction` and `score-take`.
 
 ## Pages
 
@@ -173,11 +173,11 @@ holds that rule.
 
 **Studying** (`study/`)
 
-| File                                                                                                               | Owns                                                       |
-| ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
-| [`cards.ts`](../apps/web/src/server/study/cards.ts)                                                                | The study queue, deck browser, grading and schedule reset. |
-| [`retries.ts`](../apps/web/src/server/study/retries.ts), [`practice.ts`](../apps/web/src/server/study/practice.ts) | Takes on a card or an agenda item, and their score.        |
-| [`pronounce.ts`](../apps/web/src/server/study/pronounce.ts)                                                        | The OpenPronounce request both kinds of take use.          |
+| File                                                        | Owns                                                       |
+| ----------------------------------------------------------- | ---------------------------------------------------------- |
+| [`cards.ts`](../apps/web/src/server/study/cards.ts)         | The study queue, deck browser, grading and schedule reset. |
+| [`takes.ts`](../apps/web/src/server/study/takes.ts)         | Every take, on a card or an agenda item, and its score.    |
+| [`pronounce.ts`](../apps/web/src/server/study/pronounce.ts) | The OpenPronounce request that scores a take.              |
 
 **Shared**
 
@@ -195,35 +195,33 @@ Migrations in `apps/web/drizzle/` are generated from it.
 
 ```text
 users ─┬─ partner_id ─▶ users
-       └─ tutor_id / student_id ─▶ lessons ─┬─▶ agenda_items ─▶ practice_takes
+       └─ tutor_id / student_id ─▶ lessons ─┬─▶ agenda_items ─▶ takes
                                             ├─▶ guests
                                             ├─▶ lesson_tracks
                                             ├─▶ turns ─▶ agenda_items
                                             ├─▶ lines ─▶ ink_strokes
-                                            ├─▶ annotations ─▶ cards ─▶ retries ─▶ retry_scores
+                                            ├─▶ annotations ─▶ cards ─▶ takes
                                             ├─▶ segments ─▶ questions
                                             └─▶ runs ─▶ suggestions
 ```
 
-| Table            | Holds                                                                                                                                                                                                                                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users`          | Google email, an editable name, the Google `picture` address, `role`, `partner_id`, `room_notice_at`, a one-time `invite_code`, `session_version`, and `deleted_at` on a deleted account's stand-in.                                                                                              |
-| `lessons`        | One lesson: tutor, student, an optional `title`, times, `status` (`planned` before it records), the room (`meeting_id`, `recording_id`, `mix_recording_id`) or the Meet or Zoom link (`meet_url`), the secret of its guest link (`guest_code`), the recording (`audio_key`, duration and offset). |
-| `guests`         | A person who joined a lesson by link, without an account: the name they typed and when. Their id is a speaker id.                                                                                                                                                                                 |
-| `lesson_tracks`  | One person's audio track in a room lesson: the speaker (a user or a guest), its R2 key and its offset from the lesson start.                                                                                                                                                                      |
-| `agenda_items`   | A topic or reading on a lesson: `kind`, the topic or reading title, the passage, and `author_id`.                                                                                                                                                                                                 |
-| `practice_takes` | A take on an agenda item: its R2 key, duration, `recorded_by`, the reading part it reads, and its OpenPronounce result.                                                                                                                                                                           |
-| `turns`          | One stretch of a lesson spent on an agenda item: who started it, and its start and end times. A lesson has at most one open turn.                                                                                                                                                                 |
-| `lines`          | One transcript line: text, `start_ms`, `end_ms`, `ord`, and the speaker. Text and `ord` never change.                                                                                                                                                                                             |
-| `ink_strokes`    | One pen stroke over a line, anchored to a word's character range.                                                                                                                                                                                                                                 |
-| `annotations`    | A note on a line: `type`, an optional character range, the text, an optional `correction`, `author_id`, `source` (`tutor` or `auto`), and the author's model recording (`model_audio_key`, duration).                                                                                             |
-| `cards`          | SM-2 state for one note, in the student's queue.                                                                                                                                                                                                                                                  |
-| `retries`        | A student's take at a flagged phrase: its R2 key and duration.                                                                                                                                                                                                                                    |
-| `retry_scores`   | OpenPronounce's result for one take.                                                                                                                                                                                                                                                              |
-| `questions`      | The question bank: topic, difficulty, prompt, tags.                                                                                                                                                                                                                                               |
-| `segments`       | Transcript lines where the student answered one question, with the tutor's rubric.                                                                                                                                                                                                                |
-| `runs`           | One WhisperX analysis of a lesson: status, prediction id, counts, error, `words_key`.                                                                                                                                                                                                             |
-| `suggestions`    | A flagged word waiting for the tutor: note, range, confidence, `status`, and once confirmed the `annotation_id`.                                                                                                                                                                                  |
+| Table           | Holds                                                                                                                                                                                                                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`         | Google email, an editable name, the Google `picture` address, `role`, `partner_id`, `room_notice_at`, a one-time `invite_code`, `session_version`, and `deleted_at` on a deleted account's stand-in.                                                                                              |
+| `lessons`       | One lesson: tutor, student, an optional `title`, times, `status` (`planned` before it records), the room (`meeting_id`, `recording_id`, `mix_recording_id`) or the Meet or Zoom link (`meet_url`), the secret of its guest link (`guest_code`), the recording (`audio_key`, duration and offset). |
+| `guests`        | A person who joined a lesson by link, without an account: the name they typed and when. Their id is a speaker id.                                                                                                                                                                                 |
+| `lesson_tracks` | One person's audio track in a room lesson: the speaker (a user or a guest), its R2 key and its offset from the lesson start.                                                                                                                                                                      |
+| `agenda_items`  | A topic or reading on a lesson: `kind`, the topic or reading title, the passage, and `author_id`.                                                                                                                                                                                                 |
+| `turns`         | One stretch of a lesson spent on an agenda item: who started it, and its start and end times. A lesson has at most one open turn.                                                                                                                                                                 |
+| `lines`         | One transcript line: text, `start_ms`, `end_ms`, `ord`, and the speaker. Text and `ord` never change.                                                                                                                                                                                             |
+| `ink_strokes`   | One pen stroke over a line, anchored to a word's character range.                                                                                                                                                                                                                                 |
+| `annotations`   | A note on a line: `type`, an optional character range, the text, an optional `correction`, `author_id`, `source` (`tutor` or `auto`), and the author's model recording (`model_audio_key`, duration).                                                                                             |
+| `cards`         | SM-2 state for one note, in the student's queue.                                                                                                                                                                                                                                                  |
+| `takes`         | A recording of the student on a card or an agenda item, never both: its R2 key, duration, `recorded_by`, the words it should say, and its OpenPronounce result.                                                                                                                                   |
+| `questions`     | The question bank: topic, difficulty, prompt, tags.                                                                                                                                                                                                                                               |
+| `segments`      | Transcript lines where the student answered one question, with the tutor's rubric.                                                                                                                                                                                                                |
+| `runs`          | One WhisperX analysis of a lesson: status, prediction id, counts, error, `words_key`.                                                                                                                                                                                                             |
+| `suggestions`   | A flagged word waiting for the tutor: note, range, confidence, `status`, and once confirmed the `annotation_id`.                                                                                                                                                                                  |
 
 Rows hold R2 keys, never URLs. Audio is read only through the routes in
 [auth](auth.md#recording-audio) and [scoring](scoring.md#worker-authorization).

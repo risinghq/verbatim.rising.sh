@@ -36,7 +36,7 @@ The Worker reads its secrets from `apps/web/.dev.vars`, which git ignores.
 | `SESSION_SECRET`                                                 | Signing the session cookie. Any long random string.                                           |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                       | Sign-in. The OAuth client must list `http://localhost:5173/auth/google/callback` as redirect. |
 | `REPLICATE_API_TOKEN`, `SCORING_CALLBACK_SECRET`                 | Lesson analysis ([scoring](scoring.md#setup)).                                                |
-| `OPENPRONOUNCE_URL`, `OPENPRONOUNCE_KEY`, `OPENPRONOUNCE_SECRET` | Retry scoring ([scoring](scoring.md#setup)).                                                  |
+| `OPENPRONOUNCE_URL`, `OPENPRONOUNCE_KEY`, `OPENPRONOUNCE_SECRET` | Take scoring ([scoring](scoring.md#setup)).                                                   |
 | `RTK_API_TOKEN`                                                  | Lesson rooms ([rooms](rooms.md#configuration)). Without it, entering a room answers 409.      |
 | `BOT_URL`, `BOT_SECRET`                                          | The notes bot in Google Meet ([rooms](rooms.md#configuration)).                               |
 

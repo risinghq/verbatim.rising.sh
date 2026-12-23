@@ -273,7 +273,41 @@ export const cards = sqliteTable(
   (table) => [index("cards_student_due").on(table.studentId, table.dueAt)],
 );
 
-/** A take recorded against a card. */
+/**
+ * A recording of the student saying one thing: the phrase on a card, or an
+ * agenda item practised at home. It holds the OpenPronounce reading of it.
+ */
+export const takes = sqliteTable(
+  "takes",
+  {
+    id: text().primaryKey(),
+    cardId: text("card_id").references(() => cards.id, { onDelete: "cascade" }),
+    agendaItemId: text("agenda_item_id").references(() => agendaItems.id, { onDelete: "cascade" }),
+    /** What the take should say, as it read when the take was saved; null for free speech. */
+    expectedText: text("expected_text"),
+    audioKey: text("audio_key").notNull(),
+    audioType: text("audio_type").notNull(),
+    recordedBy: text("recorded_by")
+      .notNull()
+      .references(() => users.id),
+    durationMs: integer("duration_ms").notNull(),
+    createdAt: integer("created_at").notNull(),
+    /** Null when the take is not scored. */
+    scoreStatus: text("score_status").$type<ScoreStatus>(),
+    score: real(),
+    transcript: text(),
+    words: text({ mode: "json" }).$type<ScoredWord[]>(),
+    error: text(),
+    scoredAt: integer("scored_at"),
+  },
+  (table) => [
+    index("takes_card").on(table.cardId),
+    index("takes_item").on(table.agendaItemId),
+    check("takes_one_target", sql`(${table.cardId} is null) <> (${table.agendaItemId} is null)`),
+  ],
+);
+
+/** Copied into `takes` and no longer read. The next migration drops it, `retry_scores` and `practice_takes`. */
 export const retries = sqliteTable(
   "retries",
   {
@@ -292,7 +326,6 @@ export const retries = sqliteTable(
   (table) => [index("retries_card").on(table.cardId)],
 );
 
-/** OpenPronounce's reading of one retry. */
 export const retryScores = sqliteTable("retry_scores", {
   retryId: text("retry_id")
     .primaryKey()
@@ -307,7 +340,6 @@ export const retryScores = sqliteTable("retry_scores", {
   completedAt: integer("completed_at"),
 });
 
-/** A take recorded at home on an agenda item, with OpenPronounce's reading of it. */
 export const practiceTakes = sqliteTable(
   "practice_takes",
   {

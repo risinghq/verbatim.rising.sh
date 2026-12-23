@@ -1,9 +1,9 @@
 import { createMemo, For, Show } from "solid-js";
 import { readingParts, type AgendaItemView } from "../shared/agenda";
 import type { Review } from "../shared/review";
-import { MAX_PRACTICE_MS, type PracticeTakeView } from "../shared/takes";
-import { removePractice } from "../data/lessons";
-import { savePractice } from "../lib/api";
+import { MAX_PRACTICE_MS, type TakeView } from "../shared/takes";
+import { removeTake } from "../data/study";
+import { saveAgendaTake } from "../lib/api";
 import { count } from "../lib/format";
 import { TakeRecorder, TakeRow } from "../components/Takes";
 import { List } from "../ui/List";
@@ -36,7 +36,7 @@ export function ReadingPractice(props: PracticeProps) {
               <TakeRecorder
                 label={parts().length === 1 ? "Record yourself reading it" : "Record this part"}
                 maxMs={MAX_PRACTICE_MS}
-                save={(blob, durationMs) => savePractice(props.item.id, blob, durationMs, index)}
+                save={(blob, durationMs) => saveAgendaTake(props.item.id, blob, durationMs, index)}
                 onSaved={props.reload}
               />
             </Show>
@@ -66,7 +66,7 @@ export function TopicPractice(props: PracticeProps) {
         <TakeRecorder
           label="Record yourself talking about it"
           maxMs={MAX_PRACTICE_MS}
-          save={(blob, durationMs) => savePractice(props.item.id, blob, durationMs)}
+          save={(blob, durationMs) => saveAgendaTake(props.item.id, blob, durationMs)}
           onSaved={props.reload}
         />
       </Show>
@@ -75,7 +75,7 @@ export function TopicPractice(props: PracticeProps) {
   );
 }
 
-type TakesProps = { takes: PracticeTakeView[]; viewerId: string; reload: () => void };
+type TakesProps = { takes: TakeView[]; viewerId: string; reload: () => void };
 
 /** The newest take, with the ones before it folded away. */
 function PracticeTakes(props: TakesProps) {
@@ -102,7 +102,7 @@ function TakeList(props: TakesProps) {
             <TakeRow
               take={take()}
               canDelete={take().recordedBy === props.viewerId}
-              remove={() => removePractice(take().id)}
+              remove={() => removeTake(take().id)}
               onRemoved={props.reload}
             />
           )}

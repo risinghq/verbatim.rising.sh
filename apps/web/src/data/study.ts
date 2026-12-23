@@ -6,7 +6,7 @@ import * as annotations from "../server/review/annotations";
 import * as cards from "../server/study/cards";
 import { id, signedIn } from "../server/people/context";
 import { parse } from "../server/http";
-import * as retries from "../server/study/retries";
+import * as takes from "../server/study/takes";
 
 const type = z.enum(ANNOTATION_TYPES);
 const note = z.object({
@@ -67,7 +67,7 @@ export async function resetCard(cardId: string) {
   return cards.resetCard(db, user, parse(id, cardId));
 }
 
-export async function removeRetry(retryId: string) {
+export async function removeTake(takeId: string) {
   const { db, bucket, user } = await signedIn();
-  await retries.removeRetry(db, bucket, user, parse(id, retryId));
+  await takes.removeTake(db, bucket, user, parse(id, takeId));
 }

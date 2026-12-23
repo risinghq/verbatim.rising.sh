@@ -3,9 +3,9 @@ import { MAX_TITLE_LENGTH, type AudioRef, type LessonSummary } from "../../share
 import { liveLesson, ownLesson, type Lesson } from "../people/access";
 import { agendaOrder } from "./agenda";
 import type { Db } from "../db/client";
-import { agendaItems, annotations, lessons, users } from "../db/schema";
+import { agendaItems, annotations, lessons, takes, users } from "../db/schema";
 import { conflict, notFound, Refused } from "../errors";
-import { practiceAudioKeys } from "../study/practice";
+import { takeAudioKeys } from "../study/takes";
 import { serveObject } from "../storage";
 import { findUser, type User } from "../people/users";
 
@@ -121,10 +121,11 @@ export async function removePlannedLesson(
 ): Promise<void> {
   const lesson = await liveLesson(db, user, lessonId);
   if (lesson.status !== "planned") throw conflict("Only a planned lesson can be deleted");
-  const keys = await practiceAudioKeys(
-    db,
-    db.select({ id: agendaItems.id }).from(agendaItems).where(eq(agendaItems.lessonId, lesson.id)),
-  );
+  const items = db
+    .select({ id: agendaItems.id })
+    .from(agendaItems)
+    .where(eq(agendaItems.lessonId, lesson.id));
+  const keys = await takeAudioKeys(db, inArray(takes.agendaItemId, items));
   await db.delete(lessons).where(and(eq(lessons.id, lesson.id), eq(lessons.status, "planned")));
   if (keys.length > 0) await bucket.delete(keys);
 }

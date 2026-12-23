@@ -15,7 +15,7 @@ import { modelTake } from "../review/annotations";
 import type { Db } from "../db/client";
 import { agendaItems, annotations, cards, lessons, lines, users } from "../db/schema";
 import { lessonAudio } from "../lesson/lessons";
-import { retriesFor } from "./retries";
+import { takesOn } from "./takes";
 import type { User } from "../people/users";
 
 /** How far ahead the queue counts cards coming due. */
@@ -101,12 +101,12 @@ export async function reviewQueue(db: Db, user: User): Promise<ReviewQueue | nul
   const isDue = and(eq(cards.studentId, studentId), lte(cards.dueAt, now))!;
   const [baseCards, takes] = await Promise.all([
     selectDeckCards(db, isDue),
-    retriesFor(db, db.select({ id: cards.id }).from(cards).where(isDue)),
+    takesOn(db, "cardId", db.select({ id: cards.id }).from(cards).where(isDue)),
   ]);
 
   const due: DueCard[] = baseCards.map((card) => ({
     ...card,
-    retries: takes.get(card.id) ?? [],
+    takes: takes.get(card.id) ?? [],
   }));
 
   const horizon = now + UPCOMING_WINDOW_DAYS * DAY_MS;

@@ -9,33 +9,23 @@ export type ScoreStatus = "scoring" | "complete" | "failed";
 /** One word OpenPronounce heard differently from the expected text. */
 export type ScoredWord = { word: string; expected: string; heard: string; confidence: number };
 
-/** A take recorded at home on an agenda item, oldest first. */
-export type PracticeTakeView = {
+/** A recording of the student: a retry of a card, or practice on an agenda item. */
+export type TakeView = {
   id: string;
   url: string;
-  /** The reading part the take reads; null for a topic. */
+  /** What the take should say; null for a topic. */
   expectedText: string | null;
   durationMs: number;
   recordedBy: string;
   createdAt: number;
-  /** Null for a topic take, or when no scorer is configured. */
+  /** Null when nothing scores it: a topic, a long text, or no scorer configured. */
   score: ScoreView | null;
 };
 
 export type ScoreView = {
   status: ScoreStatus;
-  expectedText: string;
   score: number | null;
   transcript: string | null;
   words: ScoredWord[];
   error: string | null;
-};
-
-export type RetryView = {
-  id: string;
-  url: string;
-  durationMs: number;
-  createdAt: number;
-  recordedBy: string;
-  score: ScoreView | null;
 };

@@ -91,20 +91,19 @@ a new invite.
 
 The export ([`account.ts`](../apps/web/src/server/people/account.ts)) holds the
 account, every lesson the user is a member of with its agenda, lines and notes,
-the user's cards, and the user's practice and retry takes with their scores. It
-holds no audio and no ink strokes, which are point lists that only make sense
-drawn over the transcript.
+the user's cards, and the user's takes with their scores. It holds no audio and
+no ink strokes, which are point lists that only make sense drawn over the
+transcript.
 
 Deleting needs `confirm` equal to the user's email, ignoring case and
 surrounding spaces; anything else gets 400. Deletion leaves the partner first,
-then deletes the user's cards, retries, practice takes and model recordings,
-with their R2 objects. The `users` row stays as a stand-in: its name becomes
-"Former tutor" or "Former student", its email `deleted-<id>@deleted.invalid`,
-its photo and invite code are cleared, `deleted_at` is set and the session
-version is bumped. Lessons stay with the partner and show the stand-in name,
-with the user's notes and ink strokes. A lesson whose other member was already
-deleted is deleted whole, with its recordings. The same Google account can sign
-up again as a new user.
+then deletes the user's cards, takes and model recordings, with their R2
+objects. The `users` row stays as a stand-in: its name becomes "Former tutor" or
+"Former student", its email `deleted-<id>@deleted.invalid`, its photo and invite
+code are cleared, `deleted_at` is set and the session version is bumped. Lessons
+stay with the partner and show the stand-in name, with the user's notes and ink
+strokes. A lesson whose other member was already deleted is deleted whole, with
+its recordings. The same Google account can sign up again as a new user.
 
 ## Setup pages
 
@@ -173,15 +172,14 @@ or the [guest pass](#guest-pass).
 
 A lesson from a past partnership is read-only: titles, agendas, notes, interview
 segments and analysis go through `liveLesson` or `tutorLesson`. The student's
-own study still goes through `ownLesson`: grading cards, retries and practice
-takes. Capture does too, so a pairing that ends during a call keeps its
-recording.
+own study still goes through `ownLesson`: grading cards and recording takes.
+Capture does too, so a pairing that ends during a call keeps its recording.
 
 Both members can read everything in a lesson. Both can write notes, and a note
 can be edited or deleted only by its author. Only the lesson's tutor can tag
-interview segments, write rubrics, or run and review the lesson analysis. A
-retry take or a practice take can be deleted only by whoever recorded it, and a
-note's model recording can be saved or deleted only by the note's author.
+interview segments, write rubrics, or run and review the lesson analysis. A take
+can be deleted only by whoever recorded it, and a note's model recording can be
+saved or deleted only by the note's author.
 
 The question bank is outside any lesson. `questions` needs only a signed-in
 user, so a student reads the whole bank. Writing a question calls
@@ -192,21 +190,20 @@ rule.
 
 ## Recording audio
 
-Recordings live in the R2 bucket bound as `AUDIO` and have no public URL. Four
+Recordings live in the R2 bucket bound as `AUDIO` and have no public URL. Three
 routes stream them after the membership check:
 
 ```text
 GET /api/lessons/<lessonId>/audio
-GET /api/retries/<retryId>/audio
 GET /api/annotations/<annotationId>/model
-GET /api/practice/<takeId>/audio
+GET /api/takes/<takeId>/audio
 ```
 
 All go through `serveObject` in
 [`storage.ts`](../apps/web/src/server/storage.ts), which answers `Range`
 requests with 206, sends an `ETag`, and answers a matching conditional request
-with 304. A retry is checked through its review card, a model recording through
-its note's lesson, and a practice take through its agenda item's lesson.
+with 304. A model recording is checked through its note's lesson, and a take
+through the lesson of its review card or agenda item.
 
 | Status | Cause                                       |
 | ------ | ------------------------------------------- |
@@ -215,11 +212,9 @@ its note's lesson, and a practice take through its agenda item's lesson.
 | 404    | Unknown id, or the lesson has no recording. |
 
 A lesson recording is sent with `Cache-Control: private, no-cache`, because a
-new upload replaces it under the same URL. A retry take never changes and is
-sent with `private, max-age=3600`. A model recording's URL carries its take id,
-which changes when it is re-recorded, so it is sent with
-`private, max-age=86400, immutable`. A practice take never changes and is sent
-with the same header.
+new upload replaces it under the same URL. A take never changes, and a model
+recording's URL carries its take id, which changes when it is re-recorded, so
+both are sent with `private, max-age=86400, immutable`.
 
 The words an analysis heard ([scoring.md](scoring.md#heard-words)) are served
 the same way, to either member of the run's lesson:
