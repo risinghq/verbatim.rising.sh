@@ -39,10 +39,12 @@ export function formatDateTime(ms: number): string {
   });
 }
 
-/** "1 note", "3 notes". */
 export function count(n: number, noun: string): string {
   return `${n} ${n === 1 ? noun : `${noun}s`}`;
 }
+
+/** A label with its total, or the label alone while there is nothing to count. */
+export const counted = (label: string, total: number) => (total > 0 ? `${label} ${total}` : label);
 
 export function formatTime(ms: number): string {
   return new Date(ms).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });

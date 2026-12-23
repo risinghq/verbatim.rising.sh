@@ -1,0 +1,201 @@
+import { createSignal, flush, For, Match, Show, Switch } from "solid-js";
+import { useLocation } from "@solidjs/router";
+import { counted, formatDateTime, formatLength } from "../lib/format";
+import { createKeys } from "../lib/keys";
+import { isUnderway, LESSON_STATUS } from "../lib/labels";
+import { Badge, ErrorText } from "../ui";
+import { InterviewPanel, type Span } from "./InterviewPanel";
+import { LessonHeader, type LessonViewProps } from "./LessonFrame";
+import type { Composer } from "./Notes";
+import { NotesPanel } from "./NotesPanel";
+import { createPanes } from "./panes";
+import { createPlayback } from "./playback";
+import { PlayerBar } from "./PlayerBar";
+import { ReadingPanel } from "./ReadingPanel";
+import { FindSlips, SuggestedNotes } from "./SuggestionsPanel";
+import { Transcript } from "./Transcript";
+import { TurnsPanel } from "./TurnsPanel";
+
+/** A lesson that was held: its transcript and recording, beside what the pair made of them. */
+export function LessonReview(props: LessonViewProps) {
+  const lesson = () => props.review.lesson;
+  const editable = () => !lesson().readOnly;
+  const canTag = () => lesson().viewerRole === "tutor" && editable();
+  const analysis = () => (editable() ? props.review.analysis : null);
+
+  const location = useLocation();
+  // A search result links to its line with ?line=.
+  const linkedLine = () => new URLSearchParams(location.search).get("line");
+  const [composer, setComposer] = createSignal<Composer | null>(null);
+  const [span, setSpan] = createSignal<Span | null>(null);
+  const playback = createPlayback(() => props.review, linkedLine);
+  const { player } = playback;
+  const panes = createPanes({ review: () => props.review, tagging: () => span() !== null, linkedLine });
+
+  const jump = (lineId: string) => {
+    if (playback.goTo(lineId)) panes.revealLine();
+  };
+  const compose = (next: Composer) => {
+    jump(next.lineId);
+    if (editable()) setComposer(next);
+  };
+  const tagSpan = (next: Span) => {
+    setSpan(next);
+    // The Answers tab may exist only once there is a span to tag.
+    flush();
+    panes.show("answers");
+  };
+
+  createKeys((key) => {
+    switch (key) {
+      case "j":
+      case "ArrowDown":
+        playback.move(1);
+        return true;
+      case "k":
+      case "ArrowUp":
+        playback.move(-1);
+        return true;
+      case " ":
+        playback.toggleLine();
+        return true;
+      case "p":
+        return playback.toggleRecording();
+      case "n": {
+        const line = props.review.lines[playback.current()];
+        if (!line || !editable()) return false;
+        setComposer({ lineId: line.id, range: null });
+        return true;
+      }
+      default:
+        return false;
+    }
+  });
+
+  return (
+    <>
+      <HeldHeader {...props} />
+      <LessonNotices lesson={lesson()} />
+      <audio ref={player.attach} preload="auto" hidden />
+      <div class="review" ref={panes.attach}>
+        <section class="transcript-pane stack-sm" aria-label="Transcript" hidden={panes.transcriptHidden()}>
+          <PlayerBar
+            player={player}
+            lines={props.review.lines}
+            follow={playback.following()}
+            onFollow={playback.follow}
+            onPlay={playback.playOn}
+            onLine={playback.setCurrent}
+          />
+          <ErrorText>{player.error()}</ErrorText>
+          <Transcript
+            review={props.review}
+            player={player}
+            current={playback.current()}
+            isTutor={canTag()}
+            composer={composer()}
+            onPlay={playback.playFromLine}
+            onCompose={setComposer}
+            onSpan={tagSpan}
+            reload={props.reload}
+          />
+        </section>
+        <aside class="side-pane stack">
+          <div class="tabs" role="tablist">
+            <For each={panes.tabs()} keyed={(item) => item.id}>
+              {(item) => (
+                <button
+                  type="button"
+                  role="tab"
+                  class="tab"
+                  aria-selected={panes.tab() === item().id ? "true" : "false"}
+                  onClick={() => panes.show(item().id)}
+                >
+                  {item().label}
+                </button>
+              )}
+            </For>
+          </div>
+          <Switch>
+            <Match when={panes.tab() === "notes"}>
+              <Show when={analysis()}>
+                {(found) => (
+                  <SuggestedNotes
+                    review={props.review}
+                    analysis={found()}
+                    onJump={jump}
+                    reload={props.reload}
+                  />
+                )}
+              </Show>
+              <NotesPanel review={props.review} onJump={jump} reload={props.reload} />
+              <Show when={props.review.audio !== null && analysis()}>
+                {(found) => <FindSlips lessonId={lesson().id} run={found().run} reload={props.reload} />}
+              </Show>
+            </Match>
+            <Match when={panes.tab() === "answers"}>
+              <Show when={props.review.turns.length > 0}>
+                <TurnsPanel review={props.review} onJump={jump} reload={props.reload} />
+              </Show>
+              <InterviewPanel
+                review={props.review}
+                isTutor={canTag()}
+                span={span()}
+                onSpanDone={() => setSpan(null)}
+                onJump={jump}
+                reload={props.reload}
+              />
+            </Match>
+            <Match when={panes.tab() === "reading"}>
+              <ReadingPanel review={props.review} player={player} onNote={compose} onJump={jump} />
+            </Match>
+          </Switch>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+function HeldHeader(props: LessonViewProps) {
+  const lesson = () => props.review.lesson;
+  const length = () => {
+    const { startedAt, endedAt } = lesson();
+    return endedAt === null ? null : formatLength(endedAt - startedAt);
+  };
+  return (
+    <LessonHeader
+      review={props.review}
+      reload={props.reload}
+      detail={[formatDateTime(lesson().startedAt), length()].filter(Boolean).join(" · ")}
+    >
+      <Show when={lesson().status !== "ready" && !isUnderway(lesson().status)}>
+        <Badge tone={LESSON_STATUS[lesson().status].tone}>{LESSON_STATUS[lesson().status].label}</Badge>
+      </Show>
+      <Show when={!lesson().readOnly || props.review.agenda.length > 0}>
+        <a class="button small" href={`/lessons/${lesson().id}/plan`}>
+          {counted("Plan", props.review.agenda.length)}
+        </a>
+      </Show>
+    </LessonHeader>
+  );
+}
+
+/** Why the lesson cannot be changed, or why it is not all here yet. */
+function LessonNotices(props: { lesson: LessonViewProps["review"]["lesson"] }) {
+  return (
+    <>
+      <Show when={props.lesson.readOnly}>
+        <p class="notice">
+          This lesson is from a past partnership. You can read and replay it, and keep studying its cards, but
+          nobody can change its notes or plan.
+        </p>
+      </Show>
+      <Show when={props.lesson.status === "recording"}>
+        <p class="notice">The lesson is still being captured. New lines appear as they arrive.</p>
+      </Show>
+      <Show when={props.lesson.status === "processing"}>
+        <p class="notice">The recording is being processed. This page updates by itself.</p>
+      </Show>
+    </>
+  );
+}

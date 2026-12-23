@@ -1,0 +1,51 @@
+import { createMemo, Show } from "solid-js";
+import { CopyRoomLink, GuestLink } from "../components/RoomLink";
+import { startRoomRecording } from "../data/rooms";
+import { useAccount } from "../lib/account";
+import { saveLivePiece } from "../lib/api";
+import { ErrorText, PageHeader } from "../ui";
+import { Board } from "./Board";
+import { type Call, createCall } from "./call";
+import { createEnd, EndButton } from "./leave";
+import { roomTitle } from "./title";
+
+/** What a person needs to join the room's call. */
+export type Entry = { lessonId: string; authToken: string };
+
+/** A lesson in this room's own video call. */
+export function VideoRoom(props: { entry: Entry }) {
+  const { me } = useAccount();
+  const call = createCall(
+    createMemo((): Call => {
+      const { lessonId, authToken } = props.entry;
+      return {
+        authToken,
+        save: (piece, agoMs) => saveLivePiece(lessonId, piece, agoMs),
+        onJoined: () => void startRoomRecording(lessonId),
+      };
+    }),
+  );
+  const { ending, end, follow } = createEnd(() => props.entry.lessonId, {
+    announce: () => call.channel()?.announce(),
+  });
+
+  return (
+    <>
+      <PageHeader title={roomTitle(me().partner)}>
+        <Show when={call.channel()}>
+          <span class="rec-mark" title="This room is being recorded">
+            REC
+          </span>
+        </Show>
+        <CopyRoomLink />
+        <GuestLink lessonId={props.entry.lessonId} />
+        <EndButton busy={ending.busy()} onEnd={end} />
+      </PageHeader>
+      <ErrorText>{ending.error() ?? call.error()}</ErrorText>
+      <div class="room">
+        <div class="room-stage" ref={call.setStage} />
+        <Board lessonId={props.entry.lessonId} channel={call.channel()} onEnded={follow} />
+      </div>
+    </>
+  );
+}

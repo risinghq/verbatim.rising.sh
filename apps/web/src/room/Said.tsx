@@ -1,0 +1,168 @@
+import type { JSX } from "@solidjs/web";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import type { AnnotationView, BoardLine, EarlierTake, SessionBoard } from "@verbatim/contract";
+import { NOTE_TYPES } from "../lib/labels";
+import type { Picked } from "../lib/textRange";
+import { notedText, noteRange, WordDiff } from "../review/Correction";
+import { Ink } from "../review/Ink";
+import { type Composer, LineText, NoteComposer, noteHighlights } from "../review/Notes";
+import { RubricEditor, RubricView } from "../review/Rubric";
+import { Selectable } from "../review/Selectable";
+import { Badge } from "../ui";
+
+/**
+ * What was said, large, since it is what the pair is there to look at, and the
+ * canvas they review it on: ink over the words, and a note on selected words.
+ * The newest line stays in view as lines arrive, unless a note is being written.
+ */
+export function Said(props: { board: SessionBoard; lessonId: string; changed: () => void }) {
+  const [scroller, setScroller] = createSignal<HTMLDivElement>();
+  const [composer, setComposer] = createSignal<Composer | null>(null);
+  const count = createMemo(() => props.board.lines.length);
+  createEffect(
+    () => ({ node: scroller(), count: count(), writing: composer() !== null }),
+    ({ node, writing }) => {
+      if (node && !writing) node.scrollTop = node.scrollHeight;
+    },
+  );
+
+  const pick = (picked: Picked) => {
+    if (picked.kind === "words") setComposer({ lineId: picked.lineId, range: picked.range });
+  };
+
+  return (
+    <Show when={props.board.lines.length > 0 || props.board.earlier.length > 0}>
+      <div class={{ "board-takes": props.board.earlier.length > 0 }}>
+        <div class="stack-sm">
+          <Show when={props.board.earlier[0]}>
+            {(previous) => <h2 class="board-heading">Take {previous().number + 1}</h2>}
+          </Show>
+          <Show
+            when={props.board.lines.length > 0}
+            fallback={
+              <p class="muted">
+                {props.board.turns.at(-1)?.endedAt === null ? "No words yet." : "No words heard."}
+              </p>
+            }
+          >
+            {/* The scroll sits outside the ink surface, so marks move with the words. */}
+            <div class="board-said-scroll" ref={setScroller}>
+              <Ink lessonId={props.lessonId} ink={props.board.ink} editable reload={props.changed}>
+                <Selectable
+                  label={(picked) => (picked.kind === "words" ? "Note these words" : null)}
+                  onPick={pick}
+                >
+                  <ol class="board-said" aria-label="What was said">
+                    <For each={props.board.lines} keyed={(line) => line.id}>
+                      {(line, index) => (
+                        <SaidLine
+                          line={line()}
+                          previous={props.board.lines[index() - 1]}
+                          annotations={props.board.annotations}
+                        >
+                          <Show when={composer()?.lineId === line().id ? composer() : null} keyed>
+                            {(open) => (
+                              <NoteComposer
+                                lessonId={props.lessonId}
+                                line={line()}
+                                composer={open}
+                                onClose={() => setComposer(null)}
+                                reload={props.changed}
+                              />
+                            )}
+                          </Show>
+                        </SaidLine>
+                      )}
+                    </For>
+                  </ol>
+                </Selectable>
+              </Ink>
+            </div>
+          </Show>
+        </div>
+        <Show when={props.board.earlier.length > 0}>
+          <EarlierTakes takes={props.board.earlier} annotations={props.board.annotations} />
+        </Show>
+      </div>
+      <Show when={props.board.answer}>
+        {(segment) => (
+          <section class="board-review stack-sm">
+            <h2 class="board-heading">How the answer went</h2>
+            <Show when={props.board.viewerRole === "tutor"} fallback={<RubricView segment={segment()} />}>
+              <RubricEditor segment={segment()} reload={props.changed} />
+            </Show>
+          </section>
+        )}
+      </Show>
+    </Show>
+  );
+}
+
+/** The takes before the current one, to read against it. They take no new marks. */
+function EarlierTakes(props: { takes: EarlierTake[]; annotations: AnnotationView[] }) {
+  return (
+    <div class="board-earlier">
+      <For each={props.takes} keyed={(take) => take.turnId}>
+        {(take) => (
+          <section class="stack-sm">
+            <h2 class="board-heading">Take {take().number}</h2>
+            <Show when={take().lines.length > 0} fallback={<p class="muted">No words heard.</p>}>
+              <ol class="board-said" aria-label={`What was said in take ${take().number}`}>
+                <For each={take().lines} keyed={(line) => line.id}>
+                  {(line, index) => (
+                    <SaidLine
+                      line={line()}
+                      previous={take().lines[index() - 1]}
+                      annotations={props.annotations}
+                    />
+                  )}
+                </For>
+              </ol>
+            </Show>
+          </section>
+        )}
+      </For>
+    </div>
+  );
+}
+
+/** One line with its notes, and its speaker's name where the speaker changes. */
+function SaidLine(props: {
+  line: BoardLine;
+  previous: BoardLine | undefined;
+  annotations: AnnotationView[];
+  children?: JSX.Element;
+}) {
+  return (
+    <li class="board-said-line">
+      <Show when={props.previous?.speakerId !== props.line.speakerId}>
+        <span class="board-said-speaker">{props.line.speakerLabel ?? "Someone"}</span>
+      </Show>
+      <LineText line={props.line} highlights={noteHighlights(props.annotations, props.line.id)} />
+      <LineNotes line={props.line} annotations={props.annotations} />
+      {props.children}
+    </li>
+  );
+}
+
+/** The notes on a line, each with the better wording when the note proposes one. */
+function LineNotes(props: { line: BoardLine; annotations: AnnotationView[] }) {
+  const notes = createMemo(() => props.annotations.filter((note) => note.lineId === props.line.id));
+  return (
+    <Show when={notes().length > 0}>
+      <ul class="board-notes">
+        <For each={notes()} keyed={(note) => note.id}>
+          {(note) => (
+            <li class="row wrap">
+              <Badge tone={NOTE_TYPES[note().type].tone}>{NOTE_TYPES[note().type].label}</Badge>
+              <Show when={note().correction}>
+                {(better) => <WordDiff from={notedText(props.line, noteRange(note()))} to={better()} />}
+              </Show>
+              <Show when={note().note}>{(text) => <span class="muted">{text()}</span>}</Show>
+            </li>
+          )}
+        </For>
+      </ul>
+    </Show>
+  );
+}
