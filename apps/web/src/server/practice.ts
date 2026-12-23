@@ -9,12 +9,11 @@ import { ownLesson } from "./access";
 import type { Db } from "./db/client";
 import { agendaItems, practiceTakes } from "./db/schema";
 import { forbidden, notFound, Refused } from "./errors";
-import type { Job } from "./jobs";
 import { readPronunciation } from "./pronounce";
+import { enqueue } from "./queue";
 import { audioTypeOf, putAudio, serveObject } from "./storage";
 import type { User } from "./users";
 
-export const MAX_PRACTICE_BYTES = 10_000_000;
 /** Enough for several tries at every part of a long reading. */
 const MAX_TAKES_PER_ITEM = 50;
 
@@ -23,7 +22,6 @@ export type PracticeTarget = { item: AgendaItem; expectedText: string | null };
 
 const practiceAudioUrl = (takeId: string) => `/api/practice/${takeId}/audio`;
 
-/** Every check runs before the upload is read, so a refused take costs no bytes. */
 export async function checkPractice(
   db: Db,
   user: User,
@@ -34,9 +32,6 @@ export async function checkPractice(
   const item = await db.select().from(agendaItems).where(eq(agendaItems.id, itemId)).get();
   if (!item) throw notFound("Agenda item not found");
   await ownLesson(db, user, item.lessonId);
-  if (!Number.isFinite(durationMs) || durationMs <= 0) {
-    throw new Refused("A practice take needs a positive duration");
-  }
   if (durationMs > MAX_PRACTICE_MS) {
     throw new Refused(`A practice take cannot be longer than ${MAX_PRACTICE_MS / 60_000} minutes`);
   }
@@ -85,7 +80,7 @@ export async function savePractice(
     createdAt: Date.now(),
     scoreStatus: scored ? "scoring" : null,
   });
-  if (scored) await env.JOBS.send({ kind: "score-practice", takeId: id } satisfies Job);
+  if (scored) await enqueue(env, { kind: "score-practice", takeId: id });
   return { id };
 }
 
@@ -106,7 +101,7 @@ export async function servePractice(db: Db, bucket: R2Bucket, user: User, takeId
   return serveObject(bucket, take.audioKey, request, "private, max-age=86400, immutable");
 }
 
-/** Both people hear a take; only the speaker deletes it. */
+/** Both people hear a take, and only its speaker deletes it. */
 export async function removePractice(db: Db, bucket: R2Bucket, user: User, takeId: string): Promise<void> {
   const take = await memberTake(db, user, takeId);
   if (take.recordedBy !== user.id) throw forbidden("That take was recorded by someone else");
@@ -157,15 +152,11 @@ export async function takesFor(db: Db, itemIds: string[]): Promise<Map<string, P
   return byItem;
 }
 
-/**
- * Scores one take against the part it reads. Throws Unavailable while
- * OpenPronounce cannot take it and attempts remain.
- */
+/** Scores one take against the part it reads. */
 export async function scorePractice(env: Env, db: Db, takeId: string, lastAttempt: boolean): Promise<void> {
   const base = env.OPENPRONOUNCE_URL;
   if (!base) return;
   const take = await db.select().from(practiceTakes).where(eq(practiceTakes.id, takeId)).get();
-  // Deleted before its turn, or already scored by an earlier delivery.
   if (!take || take.scoreStatus !== "scoring" || take.expectedText === null) return;
   const { status, ...fields } = await readPronunciation(
     env,

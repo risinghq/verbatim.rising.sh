@@ -56,14 +56,8 @@ async function lessonObjectKeys(db: Db, lessonIds: SQLWrapper): Promise<string[]
 }
 
 /**
- * Deletes what the person made for themselves and leaves a stand-in row.
- *
- * A lesson belongs to two people, so its transcript, recording and the notes
- * on it stay with a partner who keeps the account, credited to "Former tutor"
- * or "Former student". The person's own study goes: their cards, retries,
- * practice takes and model takes. A lesson whose other person is already gone
- * is deleted whole. The address is freed, so the same Google account can sign
- * up again as someone new.
+ * Deletes what the person made for themselves and leaves a stand-in row, since
+ * a lesson also belongs to its other person. docs/auth.md lists what stays.
  */
 export async function deleteAccount(db: Db, bucket: R2Bucket, user: User): Promise<void> {
   if (user.partnerId) await leavePartner(db, bucket, user);

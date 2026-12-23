@@ -46,13 +46,14 @@ only after one.
    Both recordings are stopped, and a `collect-tracks` and a `collect-mix` job
    are queued.
 4. **Collecting.** RealtimeKit uploads the files some time after the stop, so
-   `collectTracks` retries until the recording is `UPLOADED`. It copies each
-   audio track to R2 at `lessons/{id}/tracks/{file}` and writes a
-   `lesson_tracks` row with the speaker and the track's offset, counted from
-   `lessons.started_at`. A track can start seconds after the recording does and
-   after its speaker joins, and RealtimeKit does not say when. It ends when they
-   leave or the recording stops, so its start is that moment less the track's
-   length ([`webm.ts`](../apps/web/src/server/webm.ts)), and never before the
+   `collectTracks` ([`recordings.ts`](../apps/web/src/server/recordings.ts))
+   retries until the recording is `UPLOADED`. It copies each audio track to R2
+   at `lessons/{id}/tracks/{file}` and writes a `lesson_tracks` row with the
+   speaker and the track's offset, counted from `lessons.started_at`. A track
+   can start seconds after the recording does and after its speaker joins, and
+   RealtimeKit does not say when. It ends when they leave or the recording
+   stops, so its start is that moment less the track's length
+   ([`webm.ts`](../apps/web/src/server/webm.ts)), and never before the
    recording's start or the join.
 5. **Transcribing.** `queuePieces` in
    [`transcribe.ts`](../apps/web/src/server/transcribe.ts) cuts each track at
@@ -109,14 +110,15 @@ same batch as it opens the next. `endTurn` closes it, and so does `endRoom`.
 Turns exist only while the lesson is `recording`.
 
 [`turns.ts`](../apps/web/src/server/turns.ts) owns the rules. `sessionBoard`
-returns the agenda, the turns, the lines for the board, the last turn's card
-and, to the tutor only, the bank and the due cards. After a change the page
-sends a RealtimeKit broadcast of type `board` and the other person's page
-reloads the board. A page also reloads every 15 seconds, in case a broadcast is
-lost. With no broadcast channel, in a Meet or Zoom lesson or while the call is
-still joining, it reloads every 3 seconds. The board also says whether the
-lesson has ended. A page whose board says so moves to the lesson page, which
-opens on the questions ([The review screen](lessons.md#the-review-screen)).
+([`board.ts`](../apps/web/src/server/board.ts)) returns the agenda, the turns,
+the lines for the board, the last turn's card and, to the tutor only, the bank
+and the due cards. After a change the page sends a RealtimeKit broadcast of type
+`board` and the other person's page reloads the board. A page also reloads every
+15 seconds, in case a broadcast is lost. With no broadcast channel, in a Meet or
+Zoom lesson or while the call is still joining, it reloads every 3 seconds. The
+board also says whether the lesson has ended. A page whose board says so moves
+to the lesson page, which opens on the questions
+([The review screen](lessons.md#the-review-screen)).
 
 ## Live lines
 
@@ -175,7 +177,7 @@ live lines when the room ends and moves the segment with them.
 
 ## Lessons in Google Meet or Zoom
 
-`startCall` in [`meet.ts`](../apps/web/src/server/meet.ts) takes a link that
+`startCall` in [`calls.ts`](../apps/web/src/server/calls.ts) takes a link that
 [`callLink.ts`](../apps/web/src/lib/callLink.ts) knows: a Meet link of the form
 `https://meet.google.com/abc-defg-hij`, or a Zoom meeting or personal link. It
 refuses with 409 while a video room is open. Otherwise it starts a lesson, or

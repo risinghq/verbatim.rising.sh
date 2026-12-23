@@ -4,7 +4,7 @@ import { z } from "zod";
 import { connect } from "../../../../../server/db/client";
 import { parseQuery, pathId } from "../../../../../server/http";
 import { readPiece } from "../../../../../server/live";
-import { botLesson, saveBotPiece } from "../../../../../server/meet";
+import { botLesson, saveBotPiece } from "../../../../../server/bot";
 
 /** The speaker as Meet names them. */
 const query = z.object({ speaker: z.string().trim().min(1).max(100) });

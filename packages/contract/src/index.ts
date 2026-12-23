@@ -158,7 +158,7 @@ export type Me = {
   name: string;
   email: string;
   role: Role | null;
-  /** Whether the person has read that a lesson room records them. Entering a room is their agreement. */
+  /** Whether the person has agreed to be recorded in lessons. */
   seenRoomNotice: boolean;
   inviteCode: string | null;
   partner: Partner | null;

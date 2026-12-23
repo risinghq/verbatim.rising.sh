@@ -6,7 +6,7 @@ import { addQuestion, addSegment } from "../src/data/interview";
 import { review } from "../src/data/lessons";
 import { addNote, queue } from "../src/data/study";
 import { connect } from "../src/server/db/client";
-import type { Job } from "../src/server/jobs";
+import type { Job } from "../src/server/queue";
 import { queuePieces } from "../src/server/transcribe";
 import {
   CLUSTER_BYTES,
@@ -14,6 +14,7 @@ import {
   type Client,
   HEADER_BYTES,
   heard,
+  mockWhisper,
   pair,
   runJob,
   seedLesson,
@@ -94,7 +95,7 @@ describe("recording transcription", () => {
       { speakerId: student.id, index: 2, offsetMs: 2000, startMs: 0 },
     ]);
 
-    const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
+    const run = mockWhisper();
     // Both pieces hear the question across the seam, and each garbles the word at its own edge.
     run.mockResolvedValueOnce(
       heard(
@@ -175,7 +176,7 @@ describe("recording transcription", () => {
     const kept = await tutor.run(addStroke, lessonId, { ...ink, lineId: library, charStart: 2, charEnd: 5 });
     await tutor.run(addStroke, lessonId, { ...ink, lineId: hello, charStart: 0, charEnd: 8 });
 
-    const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
+    const run = mockWhisper();
     run.mockResolvedValueOnce(greeting());
     run.mockResolvedValueOnce(heard());
     run.mockResolvedValueOnce(answer());
@@ -208,7 +209,7 @@ describe("recording transcription", () => {
   it("retries a busy model, then keeps the earlier transcript when it never answers", async () => {
     const { tutor, student } = await pair();
     const { lessonId, pieces } = await bilingualLesson(tutor, student);
-    vi.spyOn(env.AI, "run").mockRejectedValue(new Error("7009: Upstream service unavailable"));
+    mockWhisper().mockRejectedValue(new Error("7009: Upstream service unavailable"));
 
     const retried = await runJob(pieces[0]!);
     expect(retried.acked).toBe(false);

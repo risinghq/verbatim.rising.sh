@@ -122,8 +122,8 @@ export async function setRole(db: Db, user: User, role: Role): Promise<void> {
 }
 
 /**
- * The user's open invite code, made on first request. Two first requests at
- * once both return the code that was stored, never one that was overwritten.
+ * The user's open invite code, made on first request. Racing requests get
+ * the same code.
  */
 export async function createInvite(db: Db, user: User): Promise<string> {
   if (!user.role) throw new Refused("Set a role before generating an invite code");

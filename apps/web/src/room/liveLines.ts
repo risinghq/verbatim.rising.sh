@@ -69,7 +69,7 @@ export function sendPieces(save: SavePiece, saved: () => void): PieceSender {
   let uploads = Promise.resolve();
 
   // Pieces go one at a time, so a slow upload does not stack requests. The
-  // age is taken as each request leaves, which keeps the browser's clock out of it.
+  // age is taken as each request leaves.
   const send = (file: Blob, startedAt: number) => {
     uploads = uploads.then(async () => {
       const agoMs = Date.now() - startedAt;

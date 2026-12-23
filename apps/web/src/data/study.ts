@@ -44,7 +44,6 @@ export async function removeModelTake(noteId: string) {
   await annotations.removeModelTake(db, bucket, user, parse(id, noteId));
 }
 
-/** The cards due now. */
 export async function queue() {
   const { db, user } = await signedIn();
   return cards.reviewQueue(db, user);

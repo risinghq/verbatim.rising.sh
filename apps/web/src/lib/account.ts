@@ -3,7 +3,6 @@ import type { Me } from "@verbatim/contract";
 
 type Account = {
   me: Accessor<Me>;
-  /** Loads the person again after their account or pairing changed. */
   reload: () => void;
 };
 

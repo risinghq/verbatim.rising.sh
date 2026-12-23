@@ -14,8 +14,8 @@ type Answer = {
 };
 
 /**
- * A line belongs to the turn that holds its middle, as on the room's board: the
- * recorded transcript replaces the live lines, so their ids do not last.
+ * Places lines by the same rule as the server's `turnLines`. A turn stores no
+ * line ids, because the recorded transcript replaces the live lines.
  */
 function answersOf({ lesson, agenda, turns, lines, annotations }: Review): Answer[] {
   const questions = new Map(agenda.map((item) => [item.id, item.text]));

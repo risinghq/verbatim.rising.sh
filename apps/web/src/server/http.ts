@@ -2,7 +2,6 @@ import type { APIEvent } from "filesystem-routing/api";
 import { z } from "zod";
 import { Refused } from "./errors";
 
-/** The id in the path of an `[id]` route. */
 export const pathId = (event: APIEvent): string => event.params?.["id"] ?? "";
 
 /** What every recorded take sends beside its audio. */

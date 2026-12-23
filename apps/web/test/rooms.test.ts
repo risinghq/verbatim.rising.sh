@@ -16,12 +16,13 @@ import {
   startRoomRecording,
   startTurn,
 } from "../src/data/rooms";
-import type { Job } from "../src/server/jobs";
+import type { Job } from "../src/server/queue";
 import {
   CLUSTER_MS,
   callWith,
   type Client,
   heard,
+  mockWhisper,
   ok,
   pair,
   refusal,
@@ -215,7 +216,7 @@ describe("lesson rooms", () => {
     ]);
 
     // Each person talks over the other once: their own tracks keep them apart.
-    const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
+    const run = mockWhisper();
     run.mockResolvedValueOnce(
       heard(segment(-0.2, ["Hola", 0.5, 0.8], ["Sam.", 0.8, 1.2]), segment(-0.2, ["Good!", 3.4, 3.8])),
     );
@@ -370,7 +371,7 @@ describe("the session board", () => {
  * piece's start.
  */
 function say(speaker: Client, lessonId: string, agoMs: number, ...words: [string, number, number][]) {
-  vi.spyOn(env.AI, "run").mockResolvedValueOnce(heard(segment(-0.2, ...words)) as never);
+  mockWhisper().mockResolvedValueOnce(heard(segment(-0.2, ...words)));
   return sendPiece(speaker, lessonId, agoMs);
 }
 
@@ -404,7 +405,7 @@ describe("live lines", () => {
     const planned = await tutor.run(planLesson, "Later");
     expect((await sendPiece(tutor, planned.id, 0)).status).toBe(409);
 
-    vi.spyOn(env.AI, "run").mockRejectedValueOnce(new Error("7009: Upstream service unavailable"));
+    mockWhisper().mockRejectedValueOnce(new Error("7009: Upstream service unavailable"));
     expect((await sendPiece(tutor, lessonId, 0)).status).toBe(503);
   });
 
@@ -439,7 +440,7 @@ describe("live lines", () => {
     await ok(say(tutor, lessonId, 0, ["Hola", 0.5, 0.8], ["Sam.", 0.8, 1.2]));
 
     const pieces = await endAndCollect(tutor, lessonId);
-    const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
+    const run = mockWhisper();
     run.mockResolvedValueOnce(heard(segment(-0.2, ["Hola", 0.5, 0.8], ["Sam.", 0.8, 1.2])));
     run.mockResolvedValueOnce(heard());
     for (const piece of pieces) await runJob(piece);
@@ -466,7 +467,7 @@ describe("live lines", () => {
     });
 
     const pieces = await endAndCollect(tutor, lessonId);
-    const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
+    const run = mockWhisper();
     // The tutor talks through all of the student's line.
     run.mockResolvedValueOnce(heard(segment(-0.2, ["Hello", 0.5, 2.5], ["Sam.", 2.5, 6])));
     run.mockResolvedValueOnce(heard(segment(-0.2, ["Ready.", 0.5, 1])));
@@ -491,7 +492,7 @@ describe("live lines", () => {
     await ok(say(student, lessonId, 0, ["Good", 0, 0.4], ["morning", 0.4, 0.8], ["Tina.", 0.8, 1.2]));
 
     const pieces = await endAndCollect(tutor, lessonId);
-    const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
+    const run = mockWhisper();
     run.mockResolvedValueOnce(heard());
     run.mockResolvedValueOnce(
       heard(segment(-0.2, ["Good", 0, 0.4], ["morning,", 0.4, 0.8], ["Tina.", 0.8, 1.6])),
@@ -522,7 +523,7 @@ describe("live lines", () => {
     );
 
     const pieces = await endAndCollect(tutor, lessonId);
-    const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
+    const run = mockWhisper();
     run.mockResolvedValueOnce(heard());
     run.mockResolvedValueOnce(heard(segment(-0.2, ["I", 0, 0.4], ["am", 0.4, 0.8], ["ready.", 0.8, 1.6])));
     for (const piece of pieces) await runJob(piece);
@@ -758,14 +759,14 @@ describe("guests by link", () => {
     await tutor.run(startRoomRecording, lessonId);
     const { pass } = await anyone(joinAsGuest, await tutor.run(guestCode, lessonId), "Gala Guest", null);
     later(10_000);
-    vi.spyOn(env.AI, "run").mockResolvedValueOnce(heard(segment(-0.2, ["Hello.", 0, 0.4])) as never);
+    mockWhisper().mockResolvedValueOnce(heard(segment(-0.2, ["Hello.", 0, 0.4])));
     await ok(sendGuestPiece(pass));
     const live = (await student.run(sessionBoard, lessonId)).lines;
     expect(live.map((line) => [line.text, line.speakerLabel])).toEqual([["Hello.", "Gala Guest"]]);
 
     fakeRealtimeKit(tutor, student, 0, { guests: [{ id: live[0]!.speakerId! }] });
     const pieces = await endAndCollect(tutor, lessonId);
-    const run = vi.spyOn(env.AI, "run") as unknown as ReturnType<typeof vi.fn>;
+    const run = mockWhisper();
     for (const word of ["Tutor.", "Student.", "Guest."]) {
       run.mockResolvedValueOnce(heard(segment(-0.2, [word, 0.5, 1])));
     }

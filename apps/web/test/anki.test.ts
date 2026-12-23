@@ -79,7 +79,6 @@ describe("deck browser and schedule management", () => {
     expect(await outsider.refused(readDeck, lessonId)).toBe(403);
     expect(await student.refused(readDeck, "missing")).toBe(404);
 
-    // Resetting returns the card to today's queue as new.
     expect(await outsider.refused(resetCard, cardId)).toBe(403);
     const reset = await student.run(resetCard, cardId);
     expect(reset).toMatchObject({ interval: 0, ease: 2.5, repetitions: 0, lapses: 0 });
@@ -115,7 +114,6 @@ describe("Anki .apkg builder", () => {
     const pronCard = beforeGrade.cards.find((card) => card.annotation.type === "pronunciation")!;
     const grammarCard = beforeGrade.cards.find((card) => card.annotation.type === "grammar")!;
 
-    // Grade one card so we verify both preserved review scheduling and unreviewed new cards.
     await student.run(grade, pronCard.id, 5);
     const deck = await student.run(readDeck);
 
@@ -189,7 +187,6 @@ describe("Anki .apkg builder", () => {
         ]),
       );
 
-      // Graded card preserves SM-2 schedule; ungraded card exports as new.
       expect(cardByNoteId.get(pronNote!.id)).toEqual({
         type: 2,
         queue: 2,
@@ -210,7 +207,7 @@ describe("Anki .apkg builder", () => {
       db.close();
     }
 
-    // Re-exporting produces the exact same GUIDs so Anki updates notes instead of duplicating them.
+    // Anki updates a note it already holds only when its GUID is the same.
     const second = await packAnkiApkg(sql, deck.cards, {
       deckName: "English",
       includeAudio: false,

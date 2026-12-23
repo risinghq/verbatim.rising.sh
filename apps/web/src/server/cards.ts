@@ -1,23 +1,10 @@
-import {
-  and,
-  asc,
-  eq,
-  gt,
-  inArray,
-  isNotNull,
-  lte,
-  notInArray,
-  sql,
-  type SQL,
-  type SQLWrapper,
-} from "drizzle-orm";
+import { and, asc, eq, gt, isNotNull, lte, notInArray, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import {
   applyReview,
   cardStage,
   DAY_MS,
   newCardState,
-  type AudioRef,
   type CardDeck,
   type DeckCard,
   type DrillCard,
@@ -25,13 +12,14 @@ import {
   type DueChoice,
   type Grade,
   type ReviewQueue,
-  type RetryView,
   type ScheduledState,
 } from "@verbatim/contract";
 import { ownCard, ownLesson, type Lesson } from "./access";
 import { modelTake } from "./annotations";
 import type { Db } from "./db/client";
-import { agendaItems, annotations, cards, lessons, lines, retries, retryScores, users } from "./db/schema";
+import { agendaItems, annotations, cards, lessons, lines, users } from "./db/schema";
+import { lessonAudio } from "./lessons";
+import { retriesFor } from "./retries";
 import type { User } from "./users";
 
 /** How far ahead the queue counts cards coming due. */
@@ -40,58 +28,8 @@ const UPCOMING_WINDOW_DAYS = 7;
 /** How many due cards the room offers at once. */
 const MAX_DUE_CHOICES = 20;
 
-export const lessonAudioUrl = (lessonId: string) => `/api/lessons/${lessonId}/audio`;
-export const retryAudioUrl = (retryId: string) => `/api/retries/${retryId}/audio`;
-
-export function lessonAudio(lesson: {
-  id: string;
-  audioKey: string | null;
-  audioDurationMs: number | null;
-  audioOffsetMs: number | null;
-}): AudioRef | null {
-  if (lesson.audioKey === null) return null;
-  return {
-    url: lessonAudioUrl(lesson.id),
-    durationMs: lesson.audioDurationMs,
-    offsetMs: lesson.audioOffsetMs ?? 0,
-  };
-}
-
 /** A student studies their own queue; a tutor sees their paired student's. */
 const queueOwner = (user: User): string | null => (user.role === "student" ? user.id : user.partnerId);
-
-/**
- * The retries on the given cards, oldest first, each with its score.
- * `cardIds` is a subquery rather than a list so D1 stays under its bound-parameter cap.
- */
-export async function retriesFor(db: Db, cardIds: SQLWrapper): Promise<Map<string, RetryView[]>> {
-  const rows = await db
-    .select({ retry: retries, score: retryScores })
-    .from(retries)
-    .leftJoin(retryScores, eq(retryScores.retryId, retries.id))
-    .where(inArray(retries.cardId, cardIds))
-    .orderBy(asc(retries.createdAt));
-  const byCard = new Map<string, RetryView[]>();
-  for (const { retry, score } of rows) {
-    const view: RetryView = {
-      id: retry.id,
-      url: retryAudioUrl(retry.id),
-      durationMs: retry.durationMs,
-      createdAt: retry.createdAt,
-      recordedBy: retry.recordedBy,
-      score: score && {
-        status: score.status,
-        expectedText: score.expectedText,
-        score: score.score,
-        transcript: score.transcript,
-        words: score.words ?? [],
-        error: score.error,
-      },
-    };
-    byCard.set(retry.cardId, [...(byCard.get(retry.cardId) ?? []), view]);
-  }
-  return byCard;
-}
 
 const author = alias(users, "author");
 const tutor = alias(users, "tutor");

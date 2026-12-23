@@ -1,9 +1,11 @@
 "use server";
 import { z } from "zod";
 import { callApp } from "../lib/callLink";
+import * as agenda from "../server/agenda";
+import { sessionBoard as readBoard } from "../server/board";
+import * as calls from "../server/calls";
 import { id, signedIn } from "../server/context";
 import { parse } from "../server/http";
-import * as meet from "../server/meet";
 import * as rooms from "../server/rooms";
 import * as turns from "../server/turns";
 
@@ -18,7 +20,7 @@ const callUrl = z
  */
 export async function startCall(url: string, acceptsNotice = false) {
   const { env, db, user, request } = await signedIn();
-  return meet.startCall(env, db, user, {
+  return calls.startCall(env, db, user, {
     origin: new URL(request.url).origin,
     callUrl: parse(callUrl, url),
     acceptsNotice: parse(z.boolean(), acceptsNotice),
@@ -27,7 +29,7 @@ export async function startCall(url: string, acceptsNotice = false) {
 
 export async function openLinkedCall() {
   const { db, user } = await signedIn();
-  return meet.openLinkedCall(db, user);
+  return calls.openLinkedCall(db, user);
 }
 
 /** `acceptsNotice` is true when the person entered from the room notice. */
@@ -48,7 +50,7 @@ export async function endRoom(lessonId: string) {
 
 export async function sessionBoard(lessonId: string) {
   const { db, user } = await signedIn();
-  return turns.sessionBoard(db, user, parse(id, lessonId));
+  return readBoard(db, user, parse(id, lessonId));
 }
 
 export async function startTurn(lessonId: string, agendaItemId: string) {
@@ -63,10 +65,10 @@ export async function endTurn(lessonId: string) {
 
 export async function addBankQuestion(lessonId: string, questionId: string) {
   const { db, user } = await signedIn();
-  return turns.addBankQuestion(db, user, parse(id, lessonId), parse(id, questionId));
+  return agenda.addBankQuestion(db, user, parse(id, lessonId), parse(id, questionId));
 }
 
 export async function addCard(lessonId: string, cardId: string) {
   const { db, user } = await signedIn();
-  return turns.addCard(db, user, parse(id, lessonId), parse(id, cardId));
+  return agenda.addCard(db, user, parse(id, lessonId), parse(id, cardId));
 }

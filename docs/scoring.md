@@ -57,9 +57,9 @@ startRun ──▶ queue: submit-run ──▶ Replicate
 ```
 
 1. `startRun` inserts a `runs` row (`queued`) and sends two jobs to the queue:
-   `submit-run`, and `expire-run` delayed by 30 minutes. A lesson that is not
-   `ready` or has no recording gets 400, and a lesson with an active run
-   gets 409.
+   `expire-run` delayed by 30 minutes, then `submit-run`. The expiry goes first
+   so that no submitted run is left without one. A lesson that is not `ready` or
+   has no recording gets 400, and a lesson with an active run gets 409.
 2. `submitRun` moves the run to `transcribing` and creates a Replicate
    prediction on the model version pinned as `WHISPERX_VERSION` in
    [`scoring.ts`](../apps/web/src/server/scoring.ts). The input is `audio_file`
@@ -81,16 +81,16 @@ stop Replicate.
 
 The server function `review` gives the tutor the latest run, the pending drafts
 (lowest confidence first), and counts of confirmed and dismissed ones
-([`review.ts`](../apps/web/src/server/review.ts)). The student gets no run or
-drafts.
+([`suggestions.ts`](../apps/web/src/server/suggestions.ts)). The student gets no
+run or drafts.
 
 ### Which words become drafts
 
-`flagWords` in [`scoring.ts`](../apps/web/src/server/scoring.ts) keeps a word
+`flagWords` in [`whisperx.ts`](../apps/web/src/server/whisperx.ts) keeps a word
 when:
 
 - it has both a `start` time and an alignment `score`, and the score is below
-  `LOW_CONFIDENCE` (0.35);
+  `UNCLEAR_WORD_SCORE` (0.35);
 - it is at least `MIN_WORD_LENGTH` (2) characters after stripping punctuation;
 - its time, `start × 1000 + audioOffsetMs`, falls within 1.5 seconds of a
   transcript line, and that line was spoken by the student.

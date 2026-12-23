@@ -57,10 +57,11 @@ A feature module throws `Refused`
 `middleware.ts` turns it into `{ "error": message }` for an endpoint.
 `worker.ts` turns it into `{ message, status }` for a server function.
 
-The queue handler, `handleJobs` in [`jobs.ts`](../apps/web/src/server/jobs.ts),
-runs eight jobs: `collect-tracks`, `collect-mix`, `transcribe-piece`,
-`submit-run`, `expire-run`, `cancel-prediction`, `score-retry` and
-`score-practice`.
+[`queue.ts`](../apps/web/src/server/queue.ts) names the jobs the Worker queues
+for itself, and any module can send one. The queue handler, `handleJobs` in
+[`jobs.ts`](../apps/web/src/server/jobs.ts), runs all eight: `collect-tracks`,
+`collect-mix`, `transcribe-piece`, `submit-run`, `expire-run`,
+`cancel-prediction`, `score-retry` and `score-practice`.
 
 ## Pages
 
@@ -70,45 +71,89 @@ The browser renders every page. The build renders
 the site. [`router.ts`](../apps/web/src/router.ts) builds the site's routes from
 the `.tsx` files in `src/routes/`.
 
-| Folder in `apps/web/src`                    | Holds                                                      |
-| ------------------------------------------- | ---------------------------------------------------------- |
-| [`routes/`](../apps/web/src/routes)         | Pages (`.tsx`) and HTTP endpoints (`.ts`).                 |
-| [`data/`](../apps/web/src/data)             | Server functions, the queries and actions that pages call. |
-| [`server/`](../apps/web/src/server)         | Feature modules, which run only in the Worker.             |
-| [`review/`](../apps/web/src/review)         | The parts of the lesson page.                              |
-| [`study/`](../apps/web/src/study)           | The deck and Anki panels.                                  |
-| [`setup/`](../apps/web/src/setup)           | Pairing for a new account.                                 |
-| [`anki/`](../apps/web/src/anki)             | Building the Anki package in the browser.                  |
-| [`components/`](../apps/web/src/components) | Sign-in and next steps.                                    |
-| [`lib/`](../apps/web/src/lib)               | Browser helpers: the player, the recorder, text alignment. |
+| Folder in `apps/web/src`                    | Holds                                                                     |
+| ------------------------------------------- | ------------------------------------------------------------------------- |
+| [`routes/`](../apps/web/src/routes)         | Pages (`.tsx`) and HTTP endpoints (`.ts`).                                |
+| [`data/`](../apps/web/src/data)             | Server functions, the queries and actions that pages call.                |
+| [`server/`](../apps/web/src/server)         | Feature modules, which run only in the Worker.                            |
+| [`room/`](../apps/web/src/room)             | The parts of the lesson room: the call, the captured voice and the board. |
+| [`review/`](../apps/web/src/review)         | The parts of the lesson page.                                             |
+| [`study/`](../apps/web/src/study)           | The deck and Anki panels.                                                 |
+| [`setup/`](../apps/web/src/setup)           | Pairing for a new account.                                                |
+| [`anki/`](../apps/web/src/anki)             | Building the Anki package in the browser.                                 |
+| [`components/`](../apps/web/src/components) | Sign-in and next steps.                                                   |
+| [`lib/`](../apps/web/src/lib)               | Browser helpers: the player, the recorder, text alignment.                |
 
 ## Worker modules
 
-| File                                                                                                                                              | Owns                                                                                  |
-| ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [`google.ts`](../apps/web/src/server/google.ts), [`session.ts`](../apps/web/src/server/session.ts), [`users.ts`](../apps/web/src/server/users.ts) | Google sign-in, the session cookie, finding or creating a user.                       |
-| [`context.ts`](../apps/web/src/server/context.ts), [`http.ts`](../apps/web/src/server/http.ts)                                                    | Who is calling, and parsing a request.                                                |
-| [`pairing.ts`](../apps/web/src/server/pairing.ts)                                                                                                 | Role, invite codes, pairing, leaving a partner.                                       |
-| [`account.ts`](../apps/web/src/server/account.ts)                                                                                                 | Exporting and deleting an account.                                                    |
-| [`access.ts`](../apps/web/src/server/access.ts)                                                                                                   | Who may read or write a lesson or card.                                               |
-| [`lessons.ts`](../apps/web/src/server/lessons.ts)                                                                                                 | Planning, renaming and starting a lesson, and its recording.                          |
-| [`rooms.ts`](../apps/web/src/server/rooms.ts), [`realtime.ts`](../apps/web/src/server/realtime.ts)                                                | Lesson rooms: the RealtimeKit meeting, the track recording and collecting the tracks. |
-| [`meet.ts`](../apps/web/src/server/meet.ts), [`callLink.ts`](../apps/web/src/lib/callLink.ts)                                                     | Lessons in Meet or Zoom: which link is a call, starting and ending it, and the bot.   |
-| [`agenda.ts`](../apps/web/src/server/agenda.ts)                                                                                                   | A lesson's topics and readings.                                                       |
-| [`search.ts`](../apps/web/src/server/search.ts)                                                                                                   | Searching titles, agendas, lines and notes across the viewer's lessons.               |
-| [`review.ts`](../apps/web/src/server/review.ts)                                                                                                   | The lesson list and one lesson's transcript, notes, segments and analysis.            |
-| [`annotations.ts`](../apps/web/src/server/annotations.ts)                                                                                         | Note writes and their review cards.                                                   |
-| [`cards.ts`](../apps/web/src/server/cards.ts)                                                                                                     | The study queue, deck browser, grading and schedule reset.                            |
-| [`retries.ts`](../apps/web/src/server/retries.ts)                                                                                                 | Retry takes and their OpenPronounce score.                                            |
-| [`practice.ts`](../apps/web/src/server/practice.ts)                                                                                               | Practice takes on agenda items and their score.                                       |
-| [`pronounce.ts`](../apps/web/src/server/pronounce.ts)                                                                                             | The OpenPronounce request both kinds of take use.                                     |
-| [`interview.ts`](../apps/web/src/server/interview.ts)                                                                                             | The question bank, answer segments and rubrics.                                       |
-| [`scoring.ts`](../apps/web/src/server/scoring.ts)                                                                                                 | Lesson analysis runs, flagging words, suggestions.                                    |
-| [`transcribe.ts`](../apps/web/src/server/transcribe.ts), [`webm.ts`](../apps/web/src/server/webm.ts)                                              | The Whisper transcript of each room track.                                            |
-| [`trends.ts`](../apps/web/src/server/trends.ts)                                                                                                   | Aggregates across the viewer's lessons.                                               |
-| [`storage.ts`](../apps/web/src/server/storage.ts)                                                                                                 | Serving an R2 object with ETag and range support.                                     |
-| [`db/schema.ts`](../apps/web/src/server/db/schema.ts), [`db/client.ts`](../apps/web/src/server/db/client.ts)                                      | The drizzle schema and the D1 client.                                                 |
-| [`packages/contract`](../packages/contract/src/index.ts)                                                                                          | Names and shapes the Worker and the site share.                                       |
+One module owns each rule, and other modules import it from there. No import
+runs in a circle, and nothing in `server/` imports a page. Names and shapes that
+the site also needs are in
+[`packages/contract`](../packages/contract/src/index.ts), and
+[`callLink.ts`](../apps/web/src/lib/callLink.ts) says for both which link is a
+call.
+
+**People and access**
+
+| File                                                                                                                                                                            | Owns                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| [`google.ts`](../apps/web/src/server/google.ts), [`handshake-cookie.ts`](../apps/web/src/server/handshake-cookie.ts), [`return-path.ts`](../apps/web/src/server/return-path.ts) | Google sign-in, and where it returns the person to.  |
+| [`session.ts`](../apps/web/src/server/session.ts), [`session-cookie.ts`](../apps/web/src/server/session-cookie.ts), [`users.ts`](../apps/web/src/server/users.ts)               | The session cookie, and finding or creating a user.  |
+| [`context.ts`](../apps/web/src/server/context.ts), [`http.ts`](../apps/web/src/server/http.ts), [`errors.ts`](../apps/web/src/server/errors.ts)                                 | Who is calling, parsing a request, and refusing one. |
+| [`access.ts`](../apps/web/src/server/access.ts)                                                                                                                                 | Who may read or write a lesson or card.              |
+| [`pairing.ts`](../apps/web/src/server/pairing.ts)                                                                                                                               | Role, invite codes, pairing, leaving a partner.      |
+| [`account.ts`](../apps/web/src/server/account.ts)                                                                                                                               | Exporting and deleting an account.                   |
+
+**Holding a lesson**
+
+| File                                                                                               | Owns                                                                       |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [`lessons.ts`](../apps/web/src/server/lessons.ts)                                                  | Planning, starting, naming and listing lessons, and playing the recording. |
+| [`agenda.ts`](../apps/web/src/server/agenda.ts)                                                    | A lesson's topics and readings, and the questions and cards put on it.     |
+| [`rooms.ts`](../apps/web/src/server/rooms.ts), [`realtime.ts`](../apps/web/src/server/realtime.ts) | The video room: its meeting, its two recordings, and ending it.            |
+| [`calls.ts`](../apps/web/src/server/calls.ts), [`bot.ts`](../apps/web/src/server/bot.ts)           | A lesson in Meet or Zoom, and the notes bot that hears Meet.               |
+| [`guests.ts`](../apps/web/src/server/guests.ts)                                                    | The guest link and the pass of a person without an account.                |
+| [`turns.ts`](../apps/web/src/server/turns.ts)                                                      | Who starts and ends a turn, and tagging the answer it held.                |
+| [`board.ts`](../apps/web/src/server/board.ts)                                                      | What the room shows next to the call.                                      |
+| [`live.ts`](../apps/web/src/server/live.ts)                                                        | Hearing a piece of a voice into lines during the call.                     |
+
+**Making the transcript**
+
+| File                                                                                                         | Owns                                                                        |
+| ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| [`recordings.ts`](../apps/web/src/server/recordings.ts)                                                      | Collecting a room's recordings into R2 after it ends.                       |
+| [`transcribe.ts`](../apps/web/src/server/transcribe.ts), [`webm.ts`](../apps/web/src/server/webm.ts)         | Cutting tracks into pieces and transcribing each one.                       |
+| [`whisper.ts`](../apps/web/src/server/whisper.ts)                                                            | The Whisper request, and which of its words are speech.                     |
+| [`transcript.ts`](../apps/web/src/server/transcript.ts), [`reanchor.ts`](../apps/web/src/server/reanchor.ts) | Grouping words into lines, replacing the live ones, and moving their marks. |
+| [`lines.ts`](../apps/web/src/server/lines.ts), [`language.ts`](../apps/web/src/server/language.ts)           | Reading a lesson's lines, and the language of each.                         |
+
+**Reviewing it**
+
+| File                                                                                                   | Owns                                                               |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| [`review.ts`](../apps/web/src/server/review.ts)                                                        | Everything the lesson page shows, read at once.                    |
+| [`annotations.ts`](../apps/web/src/server/annotations.ts), [`ink.ts`](../apps/web/src/server/ink.ts)   | Notes with their review cards and model recordings, and pen marks. |
+| [`interview.ts`](../apps/web/src/server/interview.ts)                                                  | The question bank, answer segments and rubrics.                    |
+| [`scoring.ts`](../apps/web/src/server/scoring.ts), [`whisperx.ts`](../apps/web/src/server/whisperx.ts) | An analysis run on Replicate, and which of its words are unclear.  |
+| [`suggestions.ts`](../apps/web/src/server/suggestions.ts)                                              | The drafts a run leaves for the tutor to confirm or dismiss.       |
+| [`search.ts`](../apps/web/src/server/search.ts), [`trends.ts`](../apps/web/src/server/trends.ts)       | Searching and measuring across the viewer's lessons.               |
+
+**Studying**
+
+| File                                                                                                   | Owns                                                       |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| [`cards.ts`](../apps/web/src/server/cards.ts)                                                          | The study queue, deck browser, grading and schedule reset. |
+| [`retries.ts`](../apps/web/src/server/retries.ts), [`practice.ts`](../apps/web/src/server/practice.ts) | Takes on a card or an agenda item, and their score.        |
+| [`pronounce.ts`](../apps/web/src/server/pronounce.ts)                                                  | The OpenPronounce request both kinds of take use.          |
+
+**Shared**
+
+| File                                                                                                         | Owns                                                                   |
+| ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| [`queue.ts`](../apps/web/src/server/queue.ts), [`jobs.ts`](../apps/web/src/server/jobs.ts)                   | The jobs the Worker queues for itself, and the handler that runs them. |
+| [`storage.ts`](../apps/web/src/server/storage.ts)                                                            | R2 uploads, and serving an object with ETag and range support.         |
+| [`crypto.ts`](../apps/web/src/server/crypto.ts), [`clock.ts`](../apps/web/src/server/clock.ts)               | Tokens, hashes and signatures, and the time in seconds.                |
+| [`db/schema.ts`](../apps/web/src/server/db/schema.ts), [`db/client.ts`](../apps/web/src/server/db/client.ts) | The drizzle schema and the D1 client.                                  |
 
 ## Data model
 
@@ -120,7 +165,8 @@ users ─┬─ partner_id ─▶ users
        └─ tutor_id / student_id ─▶ lessons ─┬─▶ agenda_items ─▶ practice_takes
                                             ├─▶ guests
                                             ├─▶ lesson_tracks
-                                            ├─▶ lines
+                                            ├─▶ turns ─▶ agenda_items
+                                            ├─▶ lines ─▶ ink_strokes
                                             ├─▶ annotations ─▶ cards ─▶ retries ─▶ retry_scores
                                             ├─▶ segments ─▶ questions
                                             └─▶ runs ─▶ suggestions
@@ -134,7 +180,9 @@ users ─┬─ partner_id ─▶ users
 | `lesson_tracks`  | One person's audio track in a room lesson: the speaker (a user or a guest), its R2 key and its offset from the lesson start.                                                                                                                                                                      |
 | `agenda_items`   | A topic or reading on a lesson: `kind`, the topic or reading title, the passage, and `author_id`.                                                                                                                                                                                                 |
 | `practice_takes` | A take on an agenda item: its R2 key, duration, `recorded_by`, the reading part it reads, and its OpenPronounce result.                                                                                                                                                                           |
+| `turns`          | One stretch of a lesson spent on an agenda item: who started it, and its start and end times. A lesson has at most one open turn.                                                                                                                                                                 |
 | `lines`          | One transcript line: text, `start_ms`, `end_ms`, `ord`, and the speaker. Text and `ord` never change.                                                                                                                                                                                             |
+| `ink_strokes`    | One pen stroke over a line, anchored to a word's character range.                                                                                                                                                                                                                                 |
 | `annotations`    | A note on a line: `type`, an optional character range, the text, an optional `correction`, `author_id`, `source` (`tutor` or `auto`), and the author's model recording (`model_audio_key`, duration).                                                                                             |
 | `cards`          | SM-2 state for one note, in the student's queue.                                                                                                                                                                                                                                                  |
 | `retries`        | A student's take at a flagged phrase: its R2 key and duration.                                                                                                                                                                                                                                    |

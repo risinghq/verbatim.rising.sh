@@ -1,9 +1,10 @@
 /**
  * Reads where the clusters of a WebM recording start, and how long it plays.
- * Its header holds no length. Chrome's MediaRecorder writes clusters of unknown size about every five seconds, each opening with
- * a Timecode element in milliseconds. The bytes before the first cluster are
- * the header. The header followed by any run of whole clusters is a file a
- * decoder plays, with its clock starting at that first cluster.
+ * Chrome's MediaRecorder writes no length in the header, the bytes before the
+ * first cluster. Its clusters have unknown size, last about five seconds, and
+ * each open with a Timecode element in milliseconds. The header followed by any
+ * run of whole clusters is a file a decoder plays, with its clock starting at
+ * the first of them.
  */
 
 const CLUSTER_ID = [0x1f, 0x43, 0xb6, 0x75];
