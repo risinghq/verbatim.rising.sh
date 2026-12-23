@@ -1,31 +1,9 @@
 import { createSignal, createUniqueId, For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { ChevronLeft } from "@lucide/solid";
 import type { Task } from "../lib/data";
 import { Button } from "../ui/Button";
 import { ErrorText } from "../ui/ErrorText";
-import styles from "./shared.module.css";
-
-export const SETUP = {
-  start: "/setup",
-  code: "/setup/code",
-  role: "/setup/role",
-  invite: "/setup/invite",
-} as const;
-
-/** How often a page that waits on the partner asks for the account again. */
-export const PARTNER_POLL_MS = 4000;
-
-export const firstName = (name: string) => name.split(" ")[0] ?? name;
-
-export function Back(props: { href: string }) {
-  return (
-    <a href={props.href} class={styles.back}>
-      <ChevronLeft size={14} aria-hidden="true" />
-      Back
-    </a>
-  );
-}
+import styles from "./Question.module.css";
 
 type Option<T> = { value: T; label: string; hint?: string };
 

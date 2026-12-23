@@ -38,6 +38,7 @@
 /* Opens upward from the trigger, which sits at the foot of the sidebar. */
 .menu {
   position: fixed;
+  box-shadow: var(--shadow-overlay);
   inset: auto auto calc(var(--space-2) + 2.75rem) var(--space-2);
   width: var(--menu-width);
   margin: 0;

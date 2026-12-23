@@ -92,6 +92,11 @@ A component owns its styles. `Board.tsx` reads `Board.module.css`, and no other
 file imports that module. To change how something looks, open the module beside
 the component that renders it.
 
+- A file has one job. `App.tsx` decides between sign-in, setup and the app;
+  `Shell.tsx` frames a page, `MainNav.tsx` holds the menu. A file may keep small
+  parts that only it uses. A part gets its own file and module when it has its
+  own reason to change: its own state, its own page, or a look with its own
+  media queries.
 - Another component adjusts one only from outside: it passes `class` for layout
   (`grow`, a margin, a width), or sets a custom property the component reads. A
   selector never reaches into another component.
@@ -105,7 +110,8 @@ the component that renders it.
 
 `bun run lint` runs [`check-styles.ts`](../apps/web/scripts/check-styles.ts),
 which refuses a module read by another component, a class that does not exist or
-that nothing uses, and a feature class in `styles/`.
+that nothing uses, a token that nothing reads, and a feature class in `styles/`.
+It cannot tell whether one file does two jobs, so a review has to.
 
 ## Worker modules
 

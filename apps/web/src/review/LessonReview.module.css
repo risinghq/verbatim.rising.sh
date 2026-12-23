@@ -44,53 +44,13 @@
     z-index: var(--layer-overlay);
   }
 
-  .review .tab {
-    min-height: var(--control);
-  }
+  .tabs {
+    --tab-height: var(--control);
 
-  .review .tabs {
     position: sticky;
     top: var(--page-top);
     z-index: var(--layer-overlay);
     order: -1;
     background: var(--card);
   }
-}
-
-/* A scroll container shrinks to nothing in a full side pane unless told not to. */
-.tabs {
-  display: flex;
-  flex: none;
-  gap: var(--space-4);
-  overflow-x: auto;
-  border-bottom: 1px solid var(--line);
-  scrollbar-width: none;
-}
-
-.tab {
-  flex: none;
-  white-space: nowrap;
-  padding: var(--space-2) 0;
-  border: 0;
-  border-bottom: 1px solid transparent;
-  background: transparent;
-  font-weight: var(--weight-medium);
-  color: var(--text-muted);
-}
-
-@media (pointer: coarse) {
-  .tab {
-    min-height: var(--control);
-  }
-}
-
-@media (hover: hover) {
-  .tab:hover {
-    color: var(--text);
-  }
-}
-
-.tab[aria-selected="true"] {
-  border-bottom-color: var(--text);
-  color: var(--text);
 }

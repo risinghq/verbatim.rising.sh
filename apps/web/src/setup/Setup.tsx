@@ -3,10 +3,14 @@ import { useLocation, useNavigate } from "@solidjs/router";
 import type { Me } from "@verbatim/contract";
 import { useAccount } from "../lib/account";
 import { pendingInvite } from "../lib/invite";
-import { AcceptPage, CodePage, InvitePage, RolePage, StartPage } from "./Pairing";
-import { SETUP } from "./shared";
 import { Brand } from "../ui/Brand";
 import { Button } from "../ui/Button";
+import { AcceptPage } from "./AcceptPage";
+import { CodePage } from "./CodePage";
+import { InvitePage } from "./InvitePage";
+import { SETUP } from "./paths";
+import { RolePage } from "./RolePage";
+import { StartPage } from "./StartPage";
 import styles from "./Setup.module.css";
 
 type Page = keyof typeof SETUP | "accept" | "done";
