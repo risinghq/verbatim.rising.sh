@@ -134,17 +134,17 @@ describe("retry takes", () => {
     expect((await recordRetry(student, cardId, "durationMs=3000")).status).toBe(201);
   });
 
-  it("scores a take with OpenPronounce, waiting out a cold start", async () => {
+  it("scores a take, waiting out a cold start", async () => {
     const { student, cardId } = await notedLesson();
-    const sent: { expected: unknown; key: string | null; type: string | undefined }[] = [];
+    const sent: { text: unknown; key: string | null; type: string | undefined }[] = [];
     let answer = new Response("starting", { status: 503 });
     vi.stubGlobal("fetch", async (input: RequestInfo, init?: RequestInit) => {
       const request = new Request(input, init);
-      if (request.url !== "https://openpronounce.test/pronunciation")
+      if (request.url !== "https://pronunciation.test/score")
         throw new Error(`unexpected fetch ${request.url}`);
       const form = await request.formData();
       sent.push({
-        expected: form.get("expected_text"),
+        text: form.get("text"),
         key: request.headers.get("Modal-Key"),
         type: (form.get("file") as File | null)?.type,
       });
@@ -160,35 +160,28 @@ describe("retry takes", () => {
     const scoring = (await dueCards(student))[0]!.takes[0]!;
     expect(scoring).toMatchObject({ expectedText: "library", score: { status: "scoring" } });
 
-    answer = Response.json({
-      score: 0.82,
-      transcribe: "library",
-      differences: {
-        errors: [
-          { word: "library", expected: "laɪbrɛri", actual: "laɪbri", confidence: 0.6 },
-          { word: "yesterday", expected: "jɛstərdeɪ", actual: "jɛstədeɪ" },
-        ],
-      },
-    });
+    const misses = ["l", "b", "ɹ", "ɛ", "i"].map((expected, i) => ({
+      word: "library",
+      expected,
+      heard: i === 0 ? null : "ə",
+      confidence: 1 - i / 1000,
+    }));
+    answer = Response.json({ score: 82.4, misses });
     expect(await runJob({ kind: "score-take", takeId: retryId }, 2)).toEqual({
       acked: true,
       retryDelay: undefined,
     });
     expect(sent).toEqual([
-      { expected: "library", key: env.OPENPRONOUNCE_KEY, type: "audio/webm" },
-      { expected: "library", key: env.OPENPRONOUNCE_KEY, type: "audio/webm" },
+      { text: "library", key: env.PRONUNCIATION_KEY, type: "audio/webm" },
+      { text: "library", key: env.PRONUNCIATION_KEY, type: "audio/webm" },
     ]);
 
     const [take] = (await dueCards(student))[0]!.takes;
     expect(take).toMatchObject({ id: retryId, url: `/api/takes/${retryId}/audio`, durationMs: 3000 });
     expect(take!.score).toEqual({
       status: "complete",
-      score: 0.82,
-      transcript: "library",
-      words: [
-        { word: "yesterday", expected: "jɛstərdeɪ", heard: "jɛstədeɪ", confidence: 1 },
-        { word: "library", expected: "laɪbrɛri", heard: "laɪbri", confidence: 0.6 },
-      ],
+      score: 82.4,
+      misses: misses.slice(0, 4),
       error: null,
     });
     // A repeated delivery leaves the score alone.
@@ -213,8 +206,8 @@ describe("retry takes", () => {
     expect(card.annotation.correction).toBe("I went to the public library.");
     const sent: unknown[] = [];
     vi.stubGlobal("fetch", async (input: RequestInfo, init?: RequestInit) => {
-      sent.push((await new Request(input, init).formData()).get("expected_text"));
-      return Response.json({ score: 0.9, transcribe: "I went to the public library" });
+      sent.push((await new Request(input, init).formData()).get("text"));
+      return Response.json({ score: 90, misses: [] });
     });
 
     const { id: retryId } = (await (await recordRetry(student, card.id, "durationMs=3000")).json()) as {
@@ -226,7 +219,7 @@ describe("retry takes", () => {
     expect(sent).toEqual(["I went to the public library."]);
   });
 
-  it("fails a take OpenPronounce still cannot take on the last attempt", async () => {
+  it("fails a take the scorer still cannot take on the last attempt", async () => {
     const { student, cardId } = await notedLesson();
     vi.stubGlobal("fetch", async () => new Response("starting", { status: 503 }));
     const { id: retryId } = (await (await recordRetry(student, cardId, "durationMs=3000")).json()) as {
@@ -237,7 +230,19 @@ describe("retry takes", () => {
       retryDelay: undefined,
     });
     const [take] = (await dueCards(student))[0]!.takes;
-    expect(take!.score).toMatchObject({ status: "failed", error: "OpenPronounce answered 503" });
+    expect(take!.score).toMatchObject({ status: "failed", error: "The pronunciation scorer answered 503" });
+  });
+
+  it("tells the student why the scorer refused a take", async () => {
+    const { student, cardId } = await notedLesson();
+    const detail = "This take does not sound like the words to say";
+    vi.stubGlobal("fetch", async () => Response.json({ detail }, { status: 422 }));
+    const { id: takeId } = (await (await recordRetry(student, cardId, "durationMs=3000")).json()) as {
+      id: string;
+    };
+    expect(await runJob({ kind: "score-take", takeId }, 1)).toEqual({ acked: true, retryDelay: undefined });
+    const [take] = (await dueCards(student))[0]!.takes;
+    expect(take!.score).toMatchObject({ status: "failed", error: detail });
   });
 
   it("deletes the take audio with its note", async () => {
@@ -402,13 +407,10 @@ describe("practice takes", () => {
 
     const sent: unknown[] = [];
     vi.stubGlobal("fetch", async (input: RequestInfo, init?: RequestInit) => {
-      sent.push((await new Request(input, init).formData()).get("expected_text"));
+      sent.push((await new Request(input, init).formData()).get("text"));
       return Response.json({
-        score: 0.7,
-        transcribe: "lima is its capital",
-        differences: {
-          errors: [{ word: "capital", expected: "kæpɪtəl", actual: "kapital", confidence: 0.8 }],
-        },
+        score: 70,
+        misses: [{ word: "capital", expected: "æ", heard: "ɑː", confidence: 0.99 }],
       });
     });
     const readingTake = await idOf(await recordPractice(student, readingId, "durationMs=3000&part=1"));
@@ -432,9 +434,8 @@ describe("practice takes", () => {
     const [reading, topic] = await agenda();
     expect(reading!.takes[0]!.score).toEqual({
       status: "complete",
-      score: 0.7,
-      transcript: "lima is its capital",
-      words: [{ word: "capital", expected: "kæpɪtəl", heard: "kapital", confidence: 0.8 }],
+      score: 70,
+      misses: [{ word: "capital", expected: "æ", heard: "ɑː", confidence: 0.99 }],
       error: null,
     });
     expect(topic!.takes).toEqual([

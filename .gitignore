@@ -8,4 +8,7 @@ dist
 !.env.example
 *.log
 __pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
 .DS_Store

@@ -1,0 +1,32 @@
+[project]
+name = "verbatim-scorer"
+version = "0"
+requires-python = "==3.12.*"
+# What the container needs. service.py installs these from uv.lock.
+dependencies = ["fastapi", "numpy", "python-multipart", "torch", "transformers"]
+
+[dependency-groups]
+dev = ["numpy", "pytest", "ruff"]
+deploy = ["modal"]
+
+[tool.uv]
+package = false
+default-groups = []
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

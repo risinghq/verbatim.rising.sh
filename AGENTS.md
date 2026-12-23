@@ -15,7 +15,7 @@ Read [docs/architecture.md](docs/architecture.md) and
 - Write an `annotations` row with `source: "auto"` only from
   `confirmSuggestion`. Model output goes to `suggestions`.
 - Never update a `lines` row's `text` or `ord`.
-- Send only takes to OpenPronounce, never a lesson recording.
+- Send only takes to the pronunciation scorer, never a lesson recording.
 - Change the schema in `apps/web/src/server/db/schema.ts` and run
   `bun run db:generate` in `apps/web`. Never edit `apps/web/drizzle/` or
   `apps/web/.cloudflare` by hand.

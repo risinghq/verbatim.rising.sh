@@ -118,7 +118,7 @@ function TakeList(props: TakesProps) {
   );
 }
 
-/** A saved take with its score, and the words to say again under it. */
+/** A saved take with its score, and the sounds to work on under it. */
 function TakeRow(props: { take: TakeView; canDelete: boolean; onRemoved: () => void }) {
   const removing = createTask();
   const complete = () => (props.take.score?.status === "complete" ? props.take.score : null);
@@ -158,23 +158,21 @@ function TakeRow(props: { take: TakeView; canDelete: boolean; onRemoved: () => v
       <Show when={props.take.score?.status === "failed"}>
         <ErrorText>{props.take.score?.error ?? "Scoring failed."}</ErrorText>
       </Show>
-      <Show
-        when={complete()?.words.length}
-        fallback={
-          <Show when={complete()?.transcript}>
-            {(transcript) => <span class="muted">Heard: {transcript()}</span>}
-          </Show>
-        }
-      >
-        <span class={styles.misses}>
-          <For each={complete()?.words}>
-            {(word) => (
-              <span class={styles.miss}>
-                {word.expected} → {word.heard || "nothing"}
-              </span>
+      <Show when={complete()?.misses.length}>
+        <ul class={styles.misses}>
+          <For each={complete()?.misses}>
+            {(miss) => (
+              <li>
+                <b>{miss.word}</b>{" "}
+                <span class="muted">
+                  {miss.heard === null
+                    ? `/${miss.expected}/ was not heard`
+                    : `/${miss.expected}/ sounded like /${miss.heard}/`}
+                </span>
+              </li>
             )}
           </For>
-        </span>
+        </ul>
       </Show>
       <ErrorText>{removing.error()}</ErrorText>
     </li>

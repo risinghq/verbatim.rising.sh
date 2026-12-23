@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 110,
-  "ignorePatterns": ["apps/web/drizzle/meta", "bun.lock", "infra"],
+  "ignorePatterns": ["apps/web/drizzle/meta", "bun.lock"],
   "overrides": [
     {
       "files": ["**/*.md"],

@@ -15,9 +15,9 @@ track per person ([rooms](rooms.md)).
                                     │  /scoring/*          │ ──▶ Queue verbatim-jobs ─┐
                                     └──────────────────────┘ ◀── queue handler ◀──────┘
                                        │            ▲                   │
-                     POST prediction   │            │ GET /scoring/audio│ POST /pronunciation
+                     POST prediction   │            │ GET /scoring/audio│ POST /score
                                        ▼            │ POST /scoring/... ▼
-                                  Replicate (WhisperX)               OpenPronounce (Modal)
+                                  Replicate (WhisperX)               apps/scorer (Modal)
 ```
 
 ## Packages
@@ -25,10 +25,11 @@ track per person ([rooms](rooms.md)).
 The repository is a Bun workspace. Each package has its own `package.json`,
 scripts and dependencies.
 
-| Package                   | Name            | Holds                                                        |
-| ------------------------- | --------------- | ------------------------------------------------------------ |
-| [`apps/web`](../apps/web) | `@verbatim/web` | The site, the Worker, the migrations and their tests.        |
-| [`apps/bot`](../apps/bot) | `@verbatim/bot` | The Meet notes bot, a Bun service ([meet bot](meet-bot.md)). |
+| Package                         | Name               | Holds                                                                                     |
+| ------------------------------- | ------------------ | ----------------------------------------------------------------------------------------- |
+| [`apps/web`](../apps/web)       | `@verbatim/web`    | The site, the Worker, the migrations and their tests.                                     |
+| [`apps/bot`](../apps/bot)       | `@verbatim/bot`    | The Meet notes bot, a Bun service ([meet bot](meet-bot.md)).                              |
+| [`apps/scorer`](../apps/scorer) | `@verbatim/scorer` | The pronunciation scorer, a Python service on Modal ([scoring](scoring.md#take-scoring)). |
 
 The Worker and the site are one package because they build and deploy as one
 Worker.
@@ -46,7 +47,7 @@ matches.
    its arguments with zod and calls one feature module.
 2. `/auth/*`, `/logout`, `/scoring/*` and `/api/*` are plain HTTP endpoints in
    [`src/routes/`](../apps/web/src/routes), where the file path is the URL.
-   Google, Replicate, OpenPronounce, audio players and downloads use them.
+   Google, Replicate, the scorer, audio players and downloads use them.
    [`middleware.ts`](../apps/web/src/middleware.ts) dispatches them and answers
    an unknown `/api/` path with a JSON 404.
 
@@ -188,7 +189,7 @@ holds that rule.
 | ----------------------------------------------------------- | ---------------------------------------------------------- |
 | [`cards.ts`](../apps/web/src/server/study/cards.ts)         | The study queue, deck browser, grading and schedule reset. |
 | [`takes.ts`](../apps/web/src/server/study/takes.ts)         | Every take, on a card or an agenda item, and its score.    |
-| [`pronounce.ts`](../apps/web/src/server/study/pronounce.ts) | The OpenPronounce request that scores a take.              |
+| [`pronounce.ts`](../apps/web/src/server/study/pronounce.ts) | The request that scores a take.                            |
 
 **Shared**
 
@@ -228,7 +229,7 @@ users ─┬─ partner_id ─▶ users
 | `ink_strokes`   | One pen stroke over a line, anchored to a word's character range.                                                                                                                                                                                                                                 |
 | `annotations`   | A note on a line: `type`, an optional character range, the text, an optional `correction`, `author_id`, `source` (`tutor` or `auto`), and the author's model recording (`model_audio_key`, duration).                                                                                             |
 | `cards`         | SM-2 state for one note, in the student's queue.                                                                                                                                                                                                                                                  |
-| `takes`         | A recording of the student on a card or an agenda item, never both: its R2 key, duration, `recorded_by`, the words it should say, and its OpenPronounce result.                                                                                                                                   |
+| `takes`         | A recording of the student on a card or an agenda item, never both: its R2 key, duration, `recorded_by`, the words it should say, and its score.                                                                                                                                                  |
 | `questions`     | The question bank: topic, difficulty, prompt, tags.                                                                                                                                                                                                                                               |
 | `segments`      | Transcript lines where the student answered one question, with the tutor's rubric.                                                                                                                                                                                                                |
 | `runs`          | One WhisperX analysis of a lesson: status, prediction id, counts, error, `words_key`.                                                                                                                                                                                                             |
