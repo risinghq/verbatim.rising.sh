@@ -1,4 +1,4 @@
-import { createSignal, Show } from "solid-js";
+import { createMemo, createSignal, Show } from "solid-js";
 import { Pause, Play } from "@lucide/solid";
 import { formatDuration } from "../lib/format";
 import { playAlone } from "../lib/solo";
@@ -26,6 +26,8 @@ export function Clip(props: {
   const [positionMs, setPositionMs] = createSignal(0);
   const [failed, setFailed] = createSignal(false);
   const started = () => playing() || positionMs() > 0;
+  // Writing `src` restarts the audio, even with the same address, and a poll brings the same one again.
+  const src = createMemo(() => props.src);
 
   const toggle = async () => {
     if (!audio) return;
@@ -49,8 +51,13 @@ export function Clip(props: {
         ref={(element) => {
           audio = element;
         }}
-        src={props.src}
+        src={src()}
         preload="none"
+        // A new address stops the audio without a pause event.
+        onEmptied={() => {
+          setPlaying(false);
+          setPositionMs(0);
+        }}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onTimeUpdate={(event) => setPositionMs(event.currentTarget.currentTime * 1000)}
