@@ -295,9 +295,6 @@ export const takes = sqliteTable(
     /** Null when the take is not scored. */
     scoreStatus: text("score_status").$type<ScoreStatus>(),
     score: real(),
-    /** Unused since misses replaced them. The next migration drops both. */
-    transcript: text(),
-    words: text({ mode: "json" }),
     misses: text({ mode: "json" }).$type<MissedSound[]>(),
     error: text(),
     scoredAt: integer("scored_at"),
