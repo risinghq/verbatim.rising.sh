@@ -1,6 +1,6 @@
 import initSqlJs, { type SqlJsStatic } from "sql.js";
 import sqlWasmUrl from "sql.js/dist/sql-wasm-browser.wasm?url";
-import type { DeckCard } from "@verbatim/contract";
+import type { DeckCard } from "../shared/study";
 import { httpAudioFetcher, packAnkiApkg, type PackApkgOptions } from "./package";
 
 let sqlPromise: Promise<SqlJsStatic> | null = null;

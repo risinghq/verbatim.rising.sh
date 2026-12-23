@@ -1,7 +1,7 @@
 import type { APIHandler } from "filesystem-routing/api";
-import { signedIn } from "../../../../server/context";
+import { signedIn } from "../../../../server/people/context";
 import { pathId } from "../../../../server/http";
-import { readPiece, readVoice, saveLivePiece } from "../../../../server/live";
+import { readPiece, readVoice, saveLivePiece } from "../../../../server/lesson/live";
 
 /** A piece of one person's voice in the open lesson, heard into live lines. */
 export const POST: APIHandler = async (event) => {

@@ -3,11 +3,11 @@ import { env, exports } from "cloudflare:workers";
 import { createRequestEvent } from "@solidjs/web";
 import { provideRequestEvent } from "@solidjs/web/storage";
 import { vi } from "vitest";
-import type { LessonStatus } from "@verbatim/contract";
+import type { LessonStatus } from "../src/shared/lesson";
 import { acceptInvite, createInvite, setRole } from "../src/data/account";
 import { Refused } from "../src/server/errors";
 import type { Job } from "../src/server/queue";
-import { SESSION_COOKIE, sessionCookieValue } from "../src/server/session-cookie";
+import { SESSION_COOKIE, sessionCookieValue } from "../src/server/people/session-cookie";
 import worker from "../src/worker";
 
 /**

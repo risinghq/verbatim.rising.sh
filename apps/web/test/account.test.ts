@@ -1,11 +1,11 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import type { AccountExport } from "@verbatim/contract";
+import type { AccountExport } from "../src/shared/account";
 import { acceptInvite, createInvite, deleteAccount, leavePartner, me, rename } from "../src/data/account";
 import { addAgendaItem, planLesson, review } from "../src/data/lessons";
 import { addNote, editNote, grade, queue } from "../src/data/study";
 import { connect } from "../src/server/db/client";
-import { findOrCreateUser } from "../src/server/users";
+import { findOrCreateUser } from "../src/server/people/users";
 import { audioBytes, ok, pair, recordedLesson, type Client } from "./helpers";
 
 /** A recorded lesson with a tutor's note, which gives the student a card. */

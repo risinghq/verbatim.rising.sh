@@ -1,13 +1,13 @@
 "use server";
 import { respond } from "@solidjs/web";
-import { ROLES } from "@verbatim/contract";
+import { ROLES } from "../shared/people";
 import { z } from "zod";
-import * as account from "../server/account";
-import { signedIn, visitor } from "../server/context";
+import * as account from "../server/people/account";
+import { signedIn, visitor } from "../server/people/context";
 import { parse } from "../server/http";
-import * as pairing from "../server/pairing";
-import { endedSession } from "../server/session";
-import { renameUser } from "../server/users";
+import * as pairing from "../server/people/pairing";
+import { endedSession } from "../server/people/session";
+import { renameUser } from "../server/people/users";
 
 const inviteCode = z.string().min(1).max(32);
 

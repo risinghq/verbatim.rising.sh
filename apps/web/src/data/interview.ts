@@ -1,9 +1,9 @@
 "use server";
-import { DIFFICULTIES, RUBRIC_DIMENSIONS, RUBRIC_RATINGS, TOPICS } from "@verbatim/contract";
+import { DIFFICULTIES, RUBRIC_DIMENSIONS, RUBRIC_RATINGS, TOPICS } from "../shared/interview";
 import { z } from "zod";
-import { id, signedIn } from "../server/context";
+import { id, signedIn } from "../server/people/context";
 import { parse } from "../server/http";
-import * as interview from "../server/interview";
+import * as interview from "../server/review/interview";
 
 const question = z.object({
   topic: z.enum(TOPICS),

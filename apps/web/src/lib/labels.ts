@@ -1,13 +1,8 @@
-import type {
-  AnnotationType,
-  Difficulty,
-  LessonStatus,
-  RubricDimension,
-  RubricRating,
-  RunStatus,
-  SearchKind,
-  Topic,
-} from "@verbatim/contract";
+import type { RunStatus } from "../shared/analysis";
+import type { Difficulty, RubricDimension, RubricRating, Topic } from "../shared/interview";
+import type { LessonStatus } from "../shared/lesson";
+import type { AnnotationType } from "../shared/notes";
+import type { SearchKind } from "../shared/search";
 
 /** A label colour from tokens.css. */
 export type Tone = "green" | "yellow" | "orange" | "red" | "purple" | "blue" | "neutral";

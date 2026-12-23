@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import type { LessonTrend, RecurringTerm } from "@verbatim/contract";
+import type { LessonTrend, RecurringTerm } from "../shared/trends";
 import { trends as loadTrends } from "../data/lessons";
 import { createRead } from "../lib/data";
 import { count, formatDate, formatDay } from "../lib/format";

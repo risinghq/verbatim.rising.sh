@@ -2,7 +2,7 @@ import { unzipSync } from "fflate";
 import initSqlJs from "sql.js";
 import sqlWasmModule from "sql.js/dist/sql-wasm-browser.wasm";
 import { describe, expect, it, vi } from "vitest";
-import { cardStage, DAY_MS, formatInterval } from "@verbatim/contract";
+import { cardStage, DAY_MS, formatInterval } from "../src/shared/scheduling";
 import { httpAudioFetcher, packAnkiApkg } from "../src/anki/package";
 import { ankiNoteGuid } from "../src/anki/format";
 import { renameLesson } from "../src/data/lessons";

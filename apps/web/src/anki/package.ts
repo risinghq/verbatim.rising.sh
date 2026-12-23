@@ -1,6 +1,7 @@
 import { zipSync, type Zippable } from "fflate";
 import type { SqlJsStatic } from "sql.js";
-import { DAY_MS, type DeckCard } from "@verbatim/contract";
+import { DAY_MS } from "../shared/scheduling";
+import type { DeckCard } from "../shared/study";
 import { ANKI_CARD_CSS, ankiAudioFilename, formatAnkiNote, type AnkiFormatOptions } from "./format";
 
 const MODEL_ID = 1_704_067_200_100;

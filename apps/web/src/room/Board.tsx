@@ -1,5 +1,6 @@
 import { createEffect, createMemo, createSignal, For, refresh, Show } from "solid-js";
-import { MAX_TOPIC_LENGTH, type AgendaItemView, type SessionBoard, type TurnView } from "@verbatim/contract";
+import { MAX_TOPIC_LENGTH, type AgendaItemView } from "../shared/agenda";
+import type { SessionBoard, TurnView } from "../shared/room";
 import { AddFrom, bankChoices } from "../components/AddFrom";
 import { addAgendaItem } from "../data/lessons";
 import { addBankQuestion, addCard, endTurn, sessionBoard, startTurn } from "../data/rooms";

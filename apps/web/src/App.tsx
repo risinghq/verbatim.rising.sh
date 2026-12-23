@@ -5,7 +5,7 @@ import "./styles/utilities.css";
 import { type Accessor, Errored, Loading, onSettled, refresh, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useLocation } from "@solidjs/router";
-import type { Me } from "@verbatim/contract";
+import type { Me } from "./shared/people";
 import { OutdatedNotice } from "./components/OutdatedNotice";
 import { Shell } from "./components/Shell";
 import { SignIn } from "./components/SignIn";

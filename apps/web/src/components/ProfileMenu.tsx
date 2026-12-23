@@ -1,5 +1,5 @@
 import { ChevronsUpDown, LogOut, Settings } from "@lucide/solid";
-import type { Me } from "@verbatim/contract";
+import type { Me } from "../shared/people";
 import { useAccount } from "../lib/account";
 import { Avatar } from "../ui/Avatar";
 import styles from "./ProfileMenu.module.css";

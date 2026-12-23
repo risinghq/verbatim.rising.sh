@@ -335,7 +335,9 @@ describe("the session board", () => {
     expect(ended).toBe(true);
     expect(turns).toHaveLength(1);
     expect(turns[0]!.endedAt).not.toBeNull();
-    expect((await tutor.run(review, lessonId)).turns).toEqual(turns);
+    expect((await tutor.run(review, lessonId)).turns).toEqual(
+      turns.map((turn) => ({ ...turn, lineIds: [] })),
+    );
   });
 
   it("shows the tutor's bank to the tutor only, and adds a bank question once", async () => {
@@ -429,6 +431,10 @@ describe("live lines", () => {
     later(10_000);
     await ok(say(student, lessonId, 1000, ["Thanks.", 0, 0.4]));
     expect(await said()).toEqual(["I led five."]);
+
+    const { turns, lines } = await tutor.run(review, lessonId);
+    const inTurn = lines.filter((line) => turns[0]!.lineIds.includes(line.id));
+    expect(inTurn.map((line) => line.text)).toEqual(["I led five."]);
   });
 
   it("gives way to the recording's transcript when the room ends", async () => {

@@ -1,4 +1,4 @@
-import { UNCLEAR_WORD_SCORE, type HeardWord } from "@verbatim/contract";
+import { UNCLEAR_WORD_SCORE, type HeardWord } from "../shared/analysis";
 import { align, words, type Word } from "./align";
 
 export type WordMark = "heard" | "unclear" | "misheard" | "missed";

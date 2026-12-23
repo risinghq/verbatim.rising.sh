@@ -1,11 +1,6 @@
 import { createSignal, For, Show } from "solid-js";
-import {
-  MAX_READING_LENGTH,
-  MAX_TOPIC_LENGTH,
-  type AgendaItemView,
-  type AgendaKind,
-  type Review,
-} from "@verbatim/contract";
+import { MAX_READING_LENGTH, MAX_TOPIC_LENGTH, type AgendaItemView, type AgendaKind } from "../shared/agenda";
+import type { Review } from "../shared/review";
 import { AddFrom, bankChoices } from "../components/AddFrom";
 import { questions } from "../data/interview";
 import { addAgendaItem, editAgendaItem, removeAgendaItem } from "../data/lessons";

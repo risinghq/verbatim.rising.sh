@@ -1,19 +1,12 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, real, sqliteTable, text, unique, uniqueIndex } from "drizzle-orm/sqlite-core";
-import type {
-  AgendaKind,
-  AnnotationSource,
-  AnnotationType,
-  Difficulty,
-  LessonStatus,
-  Role,
-  Rubric,
-  RunStatus,
-  ScoredWord,
-  ScoreStatus,
-  SuggestionStatus,
-  Topic,
-} from "@verbatim/contract";
+import type { AgendaKind } from "../../shared/agenda";
+import type { RunStatus, SuggestionStatus } from "../../shared/analysis";
+import type { Difficulty, Rubric, Topic } from "../../shared/interview";
+import type { LessonStatus } from "../../shared/lesson";
+import type { AnnotationSource, AnnotationType } from "../../shared/notes";
+import type { Role } from "../../shared/people";
+import type { ScoredWord, ScoreStatus } from "../../shared/takes";
 
 // Times are Unix milliseconds unless a comment says otherwise.
 

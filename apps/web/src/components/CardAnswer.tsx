@@ -1,7 +1,7 @@
 import { Show } from "solid-js";
-import type { AnnotationType } from "@verbatim/contract";
+import type { AnnotationType } from "../shared/notes";
 import { NOTE_TYPES } from "../lib/labels";
-import { SyllableMarks } from "../review/Syllables";
+import { SyllableMarks } from "../marks/Syllables";
 import styles from "./CardAnswer.module.css";
 
 type Answer = { syllables: string | null; correction: string | null; note: string };

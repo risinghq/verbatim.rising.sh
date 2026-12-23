@@ -30,7 +30,7 @@ lesson's header.
   `renameLesson`. A title is at most 120 characters. A blank title clears it,
   and the lesson shows its date instead.
 - **Agenda.** Either person adds items, before the lesson or after it
-  ([`agenda.ts`](../apps/web/src/server/agenda.ts),
+  ([`agenda.ts`](../apps/web/src/server/lesson/agenda.ts),
   [`AgendaPanel.tsx`](../apps/web/src/review/AgendaPanel.tsx)). An item is a
   **topic** of at most 300 characters, or a **reading**: a title and the passage
   the student reads aloud, at most 6000 characters. A lesson holds at most 30
@@ -41,11 +41,11 @@ lesson's header.
   the questions already on the agenda.
 - **Practice takes.** The student records takes on an item at home, and both
   people can play them. The latest take shows and the earlier ones are folded
-  ([`practice.ts`](../apps/web/src/server/practice.ts),
-  [`Takes.tsx`](../apps/web/src/review/Takes.tsx)). A topic take is free speech
-  and is not scored. A reading is split by `readingParts` in
-  [`packages/contract`](../packages/contract/src/index.ts) into paragraphs, and
-  a paragraph longer than 600 characters into runs of whole sentences. A take
+  ([`practice.ts`](../apps/web/src/server/study/practice.ts),
+  [`Takes.tsx`](../apps/web/src/components/Takes.tsx)). A topic take is free
+  speech and is not scored. A reading is split by `readingParts` in
+  [`agenda.ts`](../apps/web/src/shared/agenda.ts) into paragraphs, and a
+  paragraph longer than 600 characters into runs of whole sentences. A take
   reads one part, and its score is shown under that part
   ([scoring.md](scoring.md#retry-and-practice-scoring)). A take whose part no
   longer matches the edited reading is listed under "Takes on an earlier
@@ -59,7 +59,7 @@ lesson's header.
 ## Searching lessons
 
 The search box on `/` calls `search` once the query has two characters
-([`search.ts`](../apps/web/src/server/search.ts)). It matches the query
+([`search.ts`](../apps/web/src/server/review/search.ts)). It matches the query
 literally, ignoring ASCII case, across the viewer's lessons:
 
 | Kind     | Matches                                                               |
@@ -109,7 +109,7 @@ returns to where the reader left it.
 On a touch screen, selecting text shows a button at the bottom of the screen,
 **Note these words** or **Tag these lines as an answer**. The action waits for
 it because the person may still be moving the selection's handles
-([`Selectable.tsx`](../apps/web/src/review/Selectable.tsx)).
+([`Selectable.tsx`](../apps/web/src/marks/Selectable.tsx)).
 
 In the composer, `Ctrl+Enter` saves and `Escape` closes. The shortcuts are
 ignored while typing in a field and when a modifier key is held
@@ -119,11 +119,11 @@ ignored while typing in a field and when a modifier key is held
 
 A lesson switches between Spanish and English. Whisper transcribes a whole
 lesson under one language setting, so it cannot say which line switched.
-[`language.ts`](../apps/web/src/server/language.ts) judges each line when the
-review is read. It counts common words that belong to one language only, and
-counts a word with any of `áéíóúñ¿¡` as Spanish. The language with more words
-wins. A tie, or a line with no telling word, has no language. Nothing is stored,
-so a better detector can replace it without a migration.
+[`language.ts`](../apps/web/src/server/transcript/language.ts) judges each line
+when the review is read. It counts common words that belong to one language
+only, and counts a word with any of `áéíóúñ¿¡` as Spanish. The language with
+more words wins. A tie, or a line with no telling word, has no language. Nothing
+is stored, so a better detector can replace it without a migration.
 
 The transcript shows `EN` or `ES` on the line where the talk changes language,
 not on every line.
@@ -140,8 +140,8 @@ A note has one of six types, each with its own highlight colour:
   is written, so ranges stay valid. A range that covers the whole line is stored
   as no range.
 - A note's text is optional and at most 2000 characters
-  ([`annotations.ts`](../apps/web/src/server/annotations.ts)). The type, the
-  marked words and a correction can say enough on their own. The server
+  ([`annotations.ts`](../apps/web/src/server/review/annotations.ts)). The type,
+  the marked words and a correction can say enough on their own. The server
   functions are `addNote`, `editNote` and `removeNote`. `editNote` changes the
   type, the text or the correction, and the anchor never moves.
 - **Better wording.** The composer's second field starts as the marked words.
@@ -149,7 +149,7 @@ A note has one of six types, each with its own highlight colour:
   shows the change as a word diff: added words green, removed words struck
   through. Left as is, the note proposes none. The notes panel shows a
   correction the same way, after "Better:", and its edit form changes it
-  ([`Correction.tsx`](../apps/web/src/review/Correction.tsx),
+  ([`Correction.tsx`](../apps/web/src/marks/Correction.tsx),
   [`wordDiff.ts`](../apps/web/src/lib/wordDiff.ts)). A retry of a note with a
   correction is scored against it; see [study-loop.md](study-loop.md).
 - **Syllables.** A pronunciation note can split its words into syllables, typed
@@ -158,12 +158,12 @@ A note has one of six types, each with its own highlight colour:
   (`li·ˈbrar·y`), in a column of its own so the correction stays the scoring
   target. Changing the note to another type clears them. The notes panel, the
   deck, the card back and the Anki export show the stressed syllable in the note
-  type's colour ([`Syllables.tsx`](../apps/web/src/review/Syllables.tsx)).
+  type's colour ([`Syllables.tsx`](../apps/web/src/marks/Syllables.tsx)).
 - **Model recording.** Under a note, its author can click **Record how to say
   it** and record the words as they should sound, up to 30 seconds. After a
   preview, **Keep recording** saves it, **Record again** replaces it and
   **Remove recording** deletes it. The other person sees a player only
-  ([`ModelTake.tsx`](../apps/web/src/review/ModelTake.tsx)).
+  ([`ModelTake.tsx`](../apps/web/src/marks/ModelTake.tsx)).
   `PUT /api/annotations/:id/model?durationMs=` takes the audio as the body, at
   most 3 MB, and `GET` on the same path plays it. `removeModelTake` deletes it.
 - Both people see both people's notes. Only a note's author can edit or delete
@@ -178,7 +178,7 @@ A note has one of six types, each with its own highlight colour:
 ## Ink
 
 **Draw** above the transcript turns the pointer into a pen
-([`Ink.tsx`](../apps/web/src/review/Ink.tsx)). A stroke can circle a word,
+([`Ink.tsx`](../apps/web/src/marks/Ink.tsx)). A stroke can circle a word,
 underline a syllable or link two words. The colour chips use the note type
 colours, so a red circle means the same thing as a red note.
 
@@ -187,8 +187,8 @@ colours, so a red circle means the same thing as a red note.
   When the text reflows on another screen, the stroke moves with its word and
   scales with the font.
 - A stroke holds at most 2000 points, each at most 40 line heights from its word
-  ([`ink.ts`](../apps/web/src/server/ink.ts)). Pressure is read from a pen only.
-  A finger or mouse draws at an even width.
+  ([`ink.ts`](../apps/web/src/server/review/ink.ts)). Pressure is read from a
+  pen only. A finger or mouse draws at an even width.
 - **Erase** removes a stroke on tap. **Undo** removes your last stroke. Only a
   stroke's author can remove it.
 - Both people see both people's strokes. The other person sees a new stroke the
@@ -199,8 +199,9 @@ colours, so a red circle means the same thing as a red note.
 
 ## Playback
 
-The server function `review` ([`review.ts`](../apps/web/src/server/review.ts))
-returns the transcript, notes and the audio URL `/api/lessons/:id/audio`
+The server function `review`
+([`review.ts`](../apps/web/src/server/review/review.ts)) returns the transcript,
+notes and the audio URL `/api/lessons/:id/audio`
 ([auth.md](auth.md#recording-audio)). The page downloads the recording once into
 a blob and plays every clip from it, so clicking through lines makes no further
 requests.
@@ -248,7 +249,8 @@ Each sentence of the passage shows:
 - its words marked **misheard** (the source holds another word, shown on hover),
   **missed** (the source holds nothing for it), or, from the recording only,
   **unclear** (said as written, with an alignment score below
-  `UNCLEAR_WORD_SCORE`, 0.35, in the contract);
+  `UNCLEAR_WORD_SCORE`, 0.35, in
+  [`analysis.ts`](../apps/web/src/shared/analysis.ts));
 - **Play**, which plays the recording over the sentence: from its first to its
   last heard word, or from the first to the last transcript line it was heard
   in;

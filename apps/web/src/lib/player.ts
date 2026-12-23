@@ -1,5 +1,5 @@
 import { type Accessor, createEffect, createMemo, createSignal } from "solid-js";
-import type { AudioRef } from "@verbatim/contract";
+import type { AudioRef } from "../shared/lesson";
 import { send } from "./api";
 import { clipWindow } from "./clip";
 

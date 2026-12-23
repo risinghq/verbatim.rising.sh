@@ -1,7 +1,7 @@
 "use server";
 import { z } from "zod";
-import { signedIn, visitor, id } from "../server/context";
-import * as guests from "../server/guests";
+import { signedIn, visitor, id } from "../server/people/context";
+import * as guests from "../server/lesson/guests";
 import { parse } from "../server/http";
 
 const secret = z.string().min(1).max(200);

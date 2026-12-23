@@ -1,5 +1,5 @@
 import { createSignal, For, Show } from "solid-js";
-import type { AgendaItemView } from "@verbatim/contract";
+import type { AgendaItemView } from "../shared/agenda";
 import { createTask } from "../lib/data";
 import { Button } from "../ui/Button";
 import { ErrorText } from "../ui/ErrorText";

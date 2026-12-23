@@ -1,15 +1,16 @@
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
-import type { Language, LineView, Review } from "@verbatim/contract";
+import type { Language, LineView } from "../shared/lesson";
+import type { Review } from "../shared/review";
 import { formatClock } from "../lib/format";
 import { isUnderway, NOTE_TYPES } from "../lib/labels";
 import type { Player } from "../lib/player";
 import type { Picked } from "../lib/textRange";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
-import { Ink } from "./Ink";
+import { Ink } from "../marks/Ink";
 import type { Span } from "./InterviewPanel";
-import { type Composer, type Highlight, LineText, NoteComposer, noteHighlights } from "./Notes";
-import { Selectable } from "./Selectable";
+import { type Composer, type Highlight, LineText, NoteComposer, noteHighlights } from "../marks/Notes";
+import { Selectable } from "../marks/Selectable";
 import styles from "./Transcript.module.css";
 
 type TranscriptProps = {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { HeardWord } from "@verbatim/contract";
+import type { HeardWord } from "../src/shared/analysis";
 import { review } from "../src/data/lessons";
 import { confirmSuggestion, dismissSuggestion, startRun } from "../src/data/scoring";
 import { queue } from "../src/data/study";

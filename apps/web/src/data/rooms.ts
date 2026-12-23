@@ -1,13 +1,13 @@
 "use server";
 import { z } from "zod";
-import { callApp } from "../lib/callLink";
-import * as agenda from "../server/agenda";
-import { sessionBoard as readBoard } from "../server/board";
-import * as calls from "../server/calls";
-import { id, signedIn } from "../server/context";
+import { callApp } from "../shared/callLink";
+import * as agenda from "../server/lesson/agenda";
+import { sessionBoard as readBoard } from "../server/lesson/board";
+import * as calls from "../server/lesson/calls";
+import { id, signedIn } from "../server/people/context";
 import { parse } from "../server/http";
-import * as rooms from "../server/rooms";
-import * as turns from "../server/turns";
+import * as rooms from "../server/lesson/rooms";
+import * as turns from "../server/lesson/turns";
 
 const callUrl = z
   .string()

@@ -1,4 +1,4 @@
-import type { Role } from "@verbatim/contract";
+import type { Role } from "../shared/people";
 import { setRole } from "../data/account";
 import { useAccount } from "../lib/account";
 import { createTask } from "../lib/data";

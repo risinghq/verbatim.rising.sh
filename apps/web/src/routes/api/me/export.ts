@@ -1,6 +1,6 @@
 import type { APIHandler } from "filesystem-routing/api";
-import { exportAccount } from "../../../server/account";
-import { signedIn } from "../../../server/context";
+import { exportAccount } from "../../../server/people/account";
+import { signedIn } from "../../../server/people/context";
 
 export const GET: APIHandler = async () => {
   const { db, user } = await signedIn();

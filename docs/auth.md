@@ -14,8 +14,8 @@ for a visitor. `me` and the other account functions on this page are in
 
 Google is the only provider
 ([`routes/auth/google/`](../apps/web/src/routes/auth/google),
-[`google.ts`](../apps/web/src/server/google.ts)). `/auth/google` stores the
-OAuth state, the PKCE verifier and the page to return to in a 10-minute
+[`google.ts`](../apps/web/src/server/people/google.ts)). `/auth/google` stores
+the OAuth state, the PKCE verifier and the page to return to in a 10-minute
 `verbatim_google` cookie and redirects to Google. The callback checks the state,
 exchanges the code, and accepts the ID token only when its audience, issuer and
 expiry are valid and the email is verified. The first sign-in creates the user
@@ -25,15 +25,15 @@ user can change.
 
 A visitor who opens a page signs in and comes back to that page. The sign-in
 link carries its path as `/auth/google?next=PATH`. `returnPath`
-([`return-path.ts`](../apps/web/src/server/return-path.ts)) accepts only a path
-on this site outside `/auth`, and uses `/` for anything else. A failed sign-in
-goes back to the same page with `login=failed` in the query.
+([`return-path.ts`](../apps/web/src/server/people/return-path.ts)) accepts only
+a path on this site outside `/auth`, and uses `/` for anything else. A failed
+sign-in goes back to the same page with `login=failed` in the query.
 
 The session is the `verbatim_session` cookie: `httpOnly`, `Secure`,
 `SameSite=Lax`, 30 days. Its value is the user id, a session version and the
 expiry, signed with HMAC-SHA256 under `SESSION_SECRET`
-([`session.ts`](../apps/web/src/server/session.ts)). A cookie whose signature,
-expiry or version does not match is refused with 401.
+([`session.ts`](../apps/web/src/server/people/session.ts)). A cookie whose
+signature, expiry or version does not match is refused with 401.
 
 Signing out bumps the user's session version, so every cookie the user holds, in
 every browser, stops working. Rotating `SESSION_SECRET` signs out everyone.
@@ -49,7 +49,7 @@ The OAuth client and the secrets are set up in [deploy.md](deploy.md).
 | `previewInvite(code)` | `{ inviter, role }`, before accepting. |
 | `acceptInvite(code)`  | Pairs the user with the code's owner.  |
 
-[`pairing.ts`](../apps/web/src/server/pairing.ts) holds the rules:
+[`pairing.ts`](../apps/web/src/server/people/pairing.ts) holds the rules:
 
 - A second role change is refused with 409.
 - An invite code is six characters from an alphabet without look-alikes (no `I`,
@@ -79,17 +79,17 @@ on `/settings/data`. `GET /api/me/export` downloads the user's data as a JSON
 attachment.
 
 A name is trimmed, cannot be empty and holds at most 80 characters
-([`users.ts`](../apps/web/src/server/users.ts)). It is the name the partner sees
-in the room and on each transcript line. The speaker of a line comes from the
-room track it was heard on, not from the name.
+([`users.ts`](../apps/web/src/server/people/users.ts)). It is the name the
+partner sees in the room and on each transcript line. The speaker of a line
+comes from the room track it was heard on, not from the name.
 
-Leaving ([`pairing.ts`](../apps/web/src/server/pairing.ts)) clears `partner_id`
-on both users and keeps both roles. The pair's planned lessons are deleted with
-their practice takes. Recorded lessons stay readable to both and become
-read-only (see `liveLesson` below). Either person can pair again through a new
-invite.
+Leaving ([`pairing.ts`](../apps/web/src/server/people/pairing.ts)) clears
+`partner_id` on both users and keeps both roles. The pair's planned lessons are
+deleted with their practice takes. Recorded lessons stay readable to both and
+become read-only (see `liveLesson` below). Either person can pair again through
+a new invite.
 
-The export ([`account.ts`](../apps/web/src/server/account.ts)) holds the
+The export ([`account.ts`](../apps/web/src/server/people/account.ts)) holds the
 account, every lesson the user is a member of with its agenda, lines and notes,
 the user's cards, and the user's practice and retry takes with their scores. It
 holds no audio and no ink strokes, which are point lists that only make sense
@@ -132,10 +132,10 @@ Every lesson records, so starting one is the person's agreement. Until a person
 has seen the notice, `/room` and `/room/link` say that Verbatim transcribes each
 lesson and which lessons it also records for both people to keep. Entering the
 room and sending the notes bot both pass `acceptsNotice`. `agreeToRecording`
-([`users.ts`](../apps/web/src/server/users.ts)) refuses with 409 a person whose
-`room_notice_at` is null unless that flag is set, and on the first start stores
-the time. `me` returns `seenRoomNotice`, and the notice stays hidden after that.
-The page shows a REC mark while the lesson records.
+([`users.ts`](../apps/web/src/server/people/users.ts)) refuses with 409 a person
+whose `room_notice_at` is null unless that flag is set, and on the first start
+stores the time. `me` returns `seenRoomNotice`, and the notice stays hidden
+after that. The page shows a REC mark while the lesson records.
 
 The notice belongs to the person, not the pair, so leaving a partner keeps it. A
 person who no longer wants to be recorded stops entering the room.
@@ -155,12 +155,12 @@ only the lesson's tutor can read.
 ## Who can read and write what
 
 Anyone can call a server function or an endpoint directly, so each one finds the
-caller with a helper from [`context.ts`](../apps/web/src/server/context.ts) and
-validates its arguments with zod. Each one that touches a lesson then checks the
-user against it with a helper from
-[`access.ts`](../apps/web/src/server/access.ts). The guest functions are the
-exception: they find the caller by the link's code or the
-[guest pass](#guest-pass).
+caller with a helper from
+[`context.ts`](../apps/web/src/server/people/context.ts) and validates its
+arguments with zod. Each one that touches a lesson then checks the user against
+it with a helper from [`access.ts`](../apps/web/src/server/people/access.ts).
+The guest functions are the exception: they find the caller by the link's code
+or the [guest pass](#guest-pass).
 
 | Helper         | Rule                                                      | Refusal                     |
 | -------------- | --------------------------------------------------------- | --------------------------- |

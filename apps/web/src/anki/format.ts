@@ -1,4 +1,5 @@
-import { parseSyllables, type DeckCard } from "@verbatim/contract";
+import { parseSyllables } from "../shared/notes";
+import type { DeckCard } from "../shared/study";
 import { CARD_PROMPTS, NOTE_TYPES } from "../lib/labels";
 
 export const DEFAULT_ANKI_DECK = "Verbatim";

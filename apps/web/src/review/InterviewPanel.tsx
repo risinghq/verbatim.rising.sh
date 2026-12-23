@@ -1,5 +1,6 @@
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
-import type { Question, Review, SegmentView } from "@verbatim/contract";
+import type { Question, SegmentView } from "../shared/interview";
+import type { Review } from "../shared/review";
 import { addSegment, editSegment, questions as loadQuestions, removeSegment } from "../data/interview";
 import { createRead, createTask } from "../lib/data";
 import { TOPIC } from "../lib/labels";
@@ -8,7 +9,7 @@ import { Button } from "../ui/Button";
 import { ErrorText } from "../ui/ErrorText";
 import { Panel } from "../ui/Panel";
 import { Ready } from "../ui/Ready";
-import { RubricEditor, RubricView } from "./Rubric";
+import { RubricEditor, RubricView } from "../marks/Rubric";
 import styles from "./InterviewPanel.module.css";
 
 /** A stretch of lines the tutor selected, waiting for a question. */

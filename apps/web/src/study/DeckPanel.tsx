@@ -1,16 +1,12 @@
 import { createMemo, createSignal, For, refresh, Show } from "solid-js";
-import {
-  ANNOTATION_TYPES,
-  cardStage,
-  type AnnotationType,
-  type CardDeck,
-  type DeckCard,
-} from "@verbatim/contract";
+import { ANNOTATION_TYPES, type AnnotationType } from "../shared/notes";
+import { cardStage } from "../shared/scheduling";
+import type { CardDeck, DeckCard } from "../shared/study";
 import { deck as loadDeck, resetCard } from "../data/study";
 import { createRead, createTask } from "../lib/data";
 import { formatDate, formatDueIn } from "../lib/format";
 import { NOTE_TYPES } from "../lib/labels";
-import { SyllableMarks } from "../review/Syllables";
+import { SyllableMarks } from "../marks/Syllables";
 import { Badge } from "../ui/Badge";
 import { Button, LinkButton } from "../ui/Button";
 import { Empty } from "../ui/Empty";
