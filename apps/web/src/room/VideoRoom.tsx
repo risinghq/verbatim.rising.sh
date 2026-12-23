@@ -36,6 +36,7 @@ export function VideoRoom(props: { entry: Entry }) {
     (channel) => channel?.announce(),
   );
   const { ending, end, follow } = createEnd(() => props.entry.lessonId, {
+    before: call.flushLines,
     announce: () => call.channel()?.announce(),
   });
 

@@ -206,6 +206,35 @@ describe("recording transcription", () => {
     );
   });
 
+  it("moves a mark that is added while the lines are being replaced", async () => {
+    const { tutor, student } = await pair();
+    const { lessonId, pieces } = await bilingualLesson(tutor, student);
+    const library = (await tutor.run(review, lessonId)).lines[1]!.id;
+    const run = mockWhisper();
+    run.mockResolvedValueOnce(greeting());
+    run.mockResolvedValueOnce(heard());
+    run.mockResolvedValueOnce(answer());
+    const last = pieces.pop()!;
+    for (const piece of pieces) await runJob(piece);
+
+    // The swap has read the marks when it sends its batch, so these come too late for that read.
+    const send = env.DB.batch.bind(env.DB);
+    vi.spyOn(env.DB, "batch").mockImplementationOnce(async (statements) => {
+      const fui = { lineId: library, type: "grammar" as const, charStart: 2, charEnd: 5 };
+      await tutor.run(addNote, lessonId, { ...fui, note: "Past of go", correction: "went" });
+      await tutor.run(addStroke, lessonId, { ...fui, points: [[0, 0, 0.5]] });
+      return send(statements);
+    });
+    expect(await runJob(last)).toMatchObject({ acked: true });
+
+    const { lesson, lines, annotations, ink } = await tutor.run(review, lessonId);
+    expect(lesson.status).toBe("ready");
+    expect(lines.map((line) => line.text)).toEqual(["Hola, Sam.", "Yo fui to the library."]);
+    const fui = { lineId: lines[1]!.id, charStart: 3, charEnd: 6 };
+    expect(annotations).toEqual([expect.objectContaining(fui)]);
+    expect(ink).toEqual([expect.objectContaining(fui)]);
+  });
+
   it("retries a busy model, then keeps the earlier transcript when it never answers", async () => {
     const { tutor, student } = await pair();
     const { lessonId, pieces } = await bilingualLesson(tutor, student);

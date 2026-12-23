@@ -151,7 +151,9 @@ to `/api/guest/live` instead, with its pass in the `X-Guest-Pass` header.
 and saves its lines with ids that start with `live-`. The sender is the speaker,
 and the times count from `lessons.started_at`. A piece is refused with 409 once
 the room is closed, which stops that browser's capture, and with 503 when
-Whisper is down. A piece with a bad guest pass is refused with 401.
+Whisper is down. A piece with a bad guest pass is refused with 401. When the
+tutor ends the lesson, their browser first sends what they said up to then, and
+waits for it at most 10 seconds.
 
 The board shows the lines said during the open turn, else during the last turn,
 else the last six lines. A line belongs to the turn that holds its middle, so an
@@ -159,13 +161,15 @@ answer that starts just before the click stays whole. Whisper costs about
 $0.0005 per minute of speech.
 
 When the room ends, the transcript of the recorded tracks replaces the live
-lines and moves their notes, segments and ink. Live lines, recorded lines and
-turns all count from `lessons.started_at`, so a line stays with its turn. A live
-line said before its speaker's track began is in no recording, so it stays in
-the transcript. When the track began during a line, only the words before the
-first recorded one stay. A track's offset can be about a second late, so a line
-just before it is dropped when the recording holds most of its words within two
-seconds of it. When every recorded track is silent, all the live lines stay.
+lines and moves their notes, segments and ink. A mark added while that happens
+moves too: the swap refuses to run with a mark it has not read, and reads them
+again. Live lines, recorded lines and turns all count from `lessons.started_at`,
+so a line stays with its turn. A live line said before its speaker's track began
+is in no recording, so it stays in the transcript. When the track began during a
+line, only the words before the first recorded one stay. A track's offset can be
+about a second late, so a line just before it is dropped when the recording
+holds most of its words within two seconds of it. When every recorded track is
+silent, all the live lines stay.
 
 ## Reviewing an answer
 

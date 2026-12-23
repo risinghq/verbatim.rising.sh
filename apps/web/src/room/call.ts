@@ -15,6 +15,7 @@ export function createCall(call: Accessor<Call | null>) {
   const [meeting, setMeeting] = createSignal<Meeting>();
   const [channel, setChannel] = createSignal<BoardChannel>();
   const [error, setError] = createSignal<string>();
+  let flush: (() => Promise<void>) | undefined;
   const joining = () => !channel() && !error();
 
   createEffect(call, (joined) => {
@@ -28,13 +29,16 @@ export function createCall(call: Accessor<Call | null>) {
     connect(joined, show).then(
       (connected) => {
         const board = boardChannel(connected);
-        const stopLines = startLiveLines(connected, joined.save, board.notify);
+        const lines = startLiveLines(connected, joined.save, board.notify);
         leave = () => {
-          stopLines();
+          lines.stop();
           return connected.leave();
         };
         if (left) void leave();
-        else setChannel(board);
+        else {
+          flush = lines.flush;
+          setChannel(board);
+        }
       },
       (cause: unknown) => {
         console.error("The call did not connect", cause);
@@ -43,13 +47,17 @@ export function createCall(call: Accessor<Call | null>) {
     );
     return () => {
       left = true;
+      flush = undefined;
       setChannel(undefined);
       setMeeting(undefined);
       void leave?.();
     };
   });
 
-  return { meeting, channel, joining, error };
+  /** Sends what this person said up to now. */
+  const flushLines = async () => flush?.();
+
+  return { meeting, channel, joining, error, flushLines };
 }
 
 /** Joins the call, and shows it as soon as this person's own camera is there. */
