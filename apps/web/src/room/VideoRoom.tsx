@@ -1,4 +1,4 @@
-import { createMemo, Show } from "solid-js";
+import { createEffect, createMemo, Show } from "solid-js";
 import { CopyRoomLink, GuestLink } from "../components/RoomLink";
 import { useAccount } from "../lib/account";
 import { saveLivePiece } from "../lib/api";
@@ -29,6 +29,11 @@ export function VideoRoom(props: { entry: Entry }) {
       };
     }),
   );
+  // A guest's page shows REC from the server, so it hears of the start here.
+  createEffect(
+    () => (recording.on() ? call.channel() : undefined),
+    (channel) => channel?.announce(),
+  );
   const { ending, end, follow } = createEnd(() => props.entry.lessonId, {
     announce: () => call.channel()?.announce(),
   });
@@ -44,7 +49,7 @@ export function VideoRoom(props: { entry: Entry }) {
         <EndButton busy={ending.busy()} onEnd={end} />
       </PageHeader>
       <ErrorText>{ending.error() ?? call.error() ?? recording.error()}</ErrorText>
-      <RoomLayout stage={call.setStage}>
+      <RoomLayout stage={call.setStage} joining={call.joining()}>
         <Board lessonId={props.entry.lessonId} channel={call.channel()} onEnded={follow} />
       </RoomLayout>
     </>

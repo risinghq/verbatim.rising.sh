@@ -4,8 +4,8 @@ import type { QuestionView, SegmentView } from "./interview";
 import type { AnnotationType, AnnotationView } from "./notes";
 import type { Role } from "./people";
 
-/** What a guest sees beside the call: the question being answered, if there is one. */
-export type GuestRoom = { open: boolean; question: string | null };
+/** What a guest sees beside the call: whether it is being recorded, and the question being answered. */
+export type GuestRoom = { open: boolean; recording: boolean; question: string | null };
 
 /** The time the pair spent on one agenda item in the room. */
 export type TurnView = {
