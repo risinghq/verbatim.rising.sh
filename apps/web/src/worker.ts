@@ -2,7 +2,8 @@
 import { handleRequest } from "virtual:solid-ssr-handler";
 import { respond } from "@solidjs/web";
 import { Refused } from "./server/errors";
-import { handleJobs, type Job } from "./server/jobs";
+import { handleJobs } from "./server/jobs";
+import type { Job } from "./server/queue";
 
 /** Runs a server function. Production hides a thrown error's message, so a refusal travels as a value. */
 async function refusable(run: () => unknown): Promise<unknown> {

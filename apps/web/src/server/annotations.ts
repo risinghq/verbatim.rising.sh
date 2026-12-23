@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import {
   formatSyllables,
   MAX_CORRECTION_LENGTH,
@@ -8,16 +8,18 @@ import {
   parseSyllables,
   type AnnotationSource,
   type AnnotationType,
+  type AnnotationView,
   type ModelTake,
 } from "@verbatim/contract";
 import { liveLesson, ownLesson, type Lesson } from "./access";
 import { batch, type Db } from "./db/client";
-import { annotations, cards, lines, retries } from "./db/schema";
+import { annotations, cards, retries, users } from "./db/schema";
 import { forbidden, notFound, Refused } from "./errors";
+import { lessonLine, type Line } from "./lines";
 import { putAudio, serveObject } from "./storage";
 import type { User } from "./users";
 
-export const MAX_NOTE_LENGTH = 2000;
+const MAX_NOTE_LENGTH = 2000;
 
 /** The text is optional: the type, the marked words and a correction already say what to practise. */
 export function normalizeNote(note: string): string {
@@ -69,17 +71,38 @@ export function normalizeRange(text: string, charStart?: number | null, charEnd?
   return { charStart, charEnd };
 }
 
-export type Line = typeof lines.$inferSelect;
+export const lessonAnnotations = (db: Db, lessonId: string) =>
+  db
+    .select({ annotation: annotations, authorName: users.name })
+    .from(annotations)
+    .leftJoin(users, eq(users.id, annotations.authorId))
+    .where(eq(annotations.lessonId, lessonId))
+    .orderBy(asc(annotations.createdAt));
 
-/** A transcript line of this lesson. */
-export async function lessonLine(db: Db, lesson: Lesson, lineId: string): Promise<Line> {
-  const line = await db.select().from(lines).where(eq(lines.id, lineId)).get();
-  if (!line) throw notFound("Transcript line not found");
-  if (line.lessonId !== lesson.id) throw new Refused("That transcript line belongs to a different lesson");
-  return line;
-}
+type AnnotationRow = Awaited<ReturnType<typeof lessonAnnotations>>[number];
 
-export type NewAnnotation = {
+export const annotationView = (
+  { annotation, authorName }: AnnotationRow,
+  editable: boolean,
+  userId: string,
+): AnnotationView => ({
+  id: annotation.id,
+  lineId: annotation.lineId,
+  type: annotation.type,
+  note: annotation.note,
+  correction: annotation.correction,
+  syllables: annotation.syllables,
+  charStart: annotation.charStart,
+  charEnd: annotation.charEnd,
+  authorId: annotation.authorId,
+  authorName,
+  isOwn: editable && annotation.authorId === userId,
+  source: annotation.source,
+  createdAt: annotation.createdAt,
+  model: modelTake(annotation),
+});
+
+type NewAnnotation = {
   lesson: Lesson;
   line: Line;
   type: AnnotationType;
@@ -212,7 +235,6 @@ export function modelTake(annotation: Annotation): ModelTake | null {
   };
 }
 
-/** Every check runs before the upload is read, so a refused take costs no bytes. */
 export async function checkModelTake(
   db: Db,
   user: User,

@@ -16,7 +16,7 @@ import {
   startRoomRecording,
   startTurn,
 } from "../src/data/rooms";
-import type { Job } from "../src/server/jobs";
+import type { Job } from "../src/server/queue";
 import {
   CLUSTER_MS,
   callWith,

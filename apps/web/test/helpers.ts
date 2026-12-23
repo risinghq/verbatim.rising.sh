@@ -6,7 +6,7 @@ import { vi } from "vitest";
 import type { LessonStatus } from "@verbatim/contract";
 import { acceptInvite, createInvite, setRole } from "../src/data/account";
 import { Refused } from "../src/server/errors";
-import type { Job } from "../src/server/jobs";
+import type { Job } from "../src/server/queue";
 import { SESSION_COOKIE, sessionCookieValue } from "../src/server/session-cookie";
 import worker from "../src/worker";
 

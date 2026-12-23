@@ -1,15 +1,17 @@
-import { and, count, desc, eq, gte, inArray, lte, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lte, ne } from "drizzle-orm";
 import {
   RUBRIC_DIMENSIONS,
   type Difficulty,
   type Question,
+  type QuestionView,
   type Rubric,
   type RubricEntry,
+  type SegmentView,
   type Topic,
 } from "@verbatim/contract";
 import { requireTutor, tutorLesson, type Lesson } from "./access";
 import type { Db } from "./db/client";
-import { agendaItems, lines, questions, segments } from "./db/schema";
+import { agendaItems, lines, questions, segments, users } from "./db/schema";
 import { notFound, Refused } from "./errors";
 import type { User } from "./users";
 
@@ -44,6 +46,15 @@ function normalizeTags(tags: readonly string[]): string[] {
 
 export type QuestionInput = { topic: Topic; difficulty: Difficulty; prompt: string; tags?: string[] };
 
+/** A bank question as the lesson pages show it. */
+export const questionView = ({ id, topic, difficulty, prompt, tags }: QuestionView): QuestionView => ({
+  id,
+  topic,
+  difficulty,
+  prompt,
+  tags,
+});
+
 /** The shared question bank, newest first, with how many segments cite each. */
 export async function listQuestions(db: Db): Promise<Question[]> {
   const rows = await db
@@ -51,11 +62,7 @@ export async function listQuestions(db: Db): Promise<Question[]> {
     .from(questions)
     .orderBy(desc(questions.createdAt));
   return rows.map(({ question, usageCount }) => ({
-    id: question.id,
-    topic: question.topic,
-    difficulty: question.difficulty,
-    prompt: question.prompt,
-    tags: question.tags,
+    ...questionView(question),
     createdAt: question.createdAt,
     updatedAt: question.updatedAt,
     usageCount,
@@ -232,6 +239,33 @@ export async function createSegment(
   });
   return { id };
 }
+
+export const lessonSegments = (db: Db, lessonId: string) =>
+  db
+    .select({ segment: segments, question: questions, rubricAuthorName: users.name })
+    .from(segments)
+    .leftJoin(questions, eq(questions.id, segments.questionId))
+    .leftJoin(users, eq(users.id, segments.rubricAuthorId))
+    .where(eq(segments.lessonId, lessonId))
+    .orderBy(asc(segments.startOrd));
+
+type SegmentRow = Awaited<ReturnType<typeof lessonSegments>>[number];
+
+export const segmentView = ({ segment, question, rubricAuthorName }: SegmentRow): SegmentView => ({
+  id: segment.id,
+  questionId: segment.questionId,
+  question: question && questionView(question),
+  startLineId: segment.startLineId,
+  endLineId: segment.endLineId,
+  startOrder: segment.startOrd,
+  endOrder: segment.endOrd,
+  createdAt: segment.createdAt,
+  rubric: segment.rubric && {
+    ...segment.rubric,
+    authorName: rubricAuthorName,
+    updatedAt: segment.rubricUpdatedAt ?? segment.createdAt,
+  },
+});
 
 async function tutorSegment(db: Db, user: User, segmentId: string) {
   const segment = await db.select().from(segments).where(eq(segments.id, segmentId)).get();

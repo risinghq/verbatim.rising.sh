@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
-import { MAX_TITLE_LENGTH, type LessonSummary } from "@verbatim/contract";
-import { liveLesson, ownLesson } from "./access";
+import { MAX_TITLE_LENGTH, type AudioRef, type LessonSummary } from "@verbatim/contract";
+import { liveLesson, ownLesson, type Lesson } from "./access";
 import { agendaOrder } from "./agenda";
 import type { Db } from "./db/client";
 import { agendaItems, annotations, lessons, users } from "./db/schema";
@@ -174,6 +174,16 @@ export async function listLessons(db: Db, user: User): Promise<LessonSummary[]> 
       viewerRole: isTutor ? "tutor" : "student",
     };
   });
+}
+
+/** Where the lesson's recording plays from, or null without one. */
+export function lessonAudio(lesson: Lesson): AudioRef | null {
+  if (lesson.audioKey === null) return null;
+  return {
+    url: `/api/lessons/${lesson.id}/audio`,
+    durationMs: lesson.audioDurationMs,
+    offsetMs: lesson.audioOffsetMs ?? 0,
+  };
 }
 
 /** The lesson recording for either person, revalidated against its ETag. */

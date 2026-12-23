@@ -6,7 +6,7 @@ import { addQuestion, addSegment } from "../src/data/interview";
 import { review } from "../src/data/lessons";
 import { addNote, queue } from "../src/data/study";
 import { connect } from "../src/server/db/client";
-import type { Job } from "../src/server/jobs";
+import type { Job } from "../src/server/queue";
 import { queuePieces } from "../src/server/transcribe";
 import {
   CLUSTER_BYTES,

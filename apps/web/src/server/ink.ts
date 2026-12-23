@@ -7,10 +7,10 @@ import {
   type InkStrokeView,
 } from "@verbatim/contract";
 import { liveLesson } from "./access";
-import { lessonLine } from "./annotations";
 import type { Db } from "./db/client";
 import { inkStrokes } from "./db/schema";
 import { forbidden, notFound, Refused } from "./errors";
+import { lessonLine } from "./lines";
 import type { User } from "./users";
 
 export type NewStroke = {

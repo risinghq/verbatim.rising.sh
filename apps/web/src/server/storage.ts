@@ -1,6 +1,13 @@
 import { Refused } from "./errors";
 
-/** Caps the bytes a request may store. A body without a length is refused, so R2 never holds a partial upload. */
+/** The longest spoken takes the site stores, a practice take or a retry. */
+export const MAX_TAKE_BYTES = 10_000_000;
+
+/**
+ * Caps the bytes a request may store. A body without a length is refused, so R2
+ * never holds a partial upload. Every check of an upload runs before putAudio
+ * reads the body, so a refused take costs no bytes.
+ */
 export function declaredSize(request: Request, maxBytes: number, what: string): number {
   const length = Number(request.headers.get("Content-Length"));
   if (!request.body || !Number.isInteger(length) || length <= 0) {

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { id, signedIn } from "../server/context";
 import { parse } from "../server/http";
 import * as scoring from "../server/scoring";
+import * as suggestions from "../server/suggestions";
 
 const confirmation = z.object({ note: z.string().optional(), type: z.enum(ANNOTATION_TYPES).optional() });
 
@@ -19,10 +20,10 @@ export async function cancelRun(runId: string) {
 
 export async function confirmSuggestion(suggestionId: string, input: z.input<typeof confirmation>) {
   const { db, user } = await signedIn();
-  return scoring.confirmSuggestion(db, user, parse(id, suggestionId), parse(confirmation, input));
+  return suggestions.confirmSuggestion(db, user, parse(id, suggestionId), parse(confirmation, input));
 }
 
 export async function dismissSuggestion(suggestionId: string) {
   const { db, user } = await signedIn();
-  await scoring.dismissSuggestion(db, user, parse(id, suggestionId));
+  await suggestions.dismissSuggestion(db, user, parse(id, suggestionId));
 }
