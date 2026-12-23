@@ -8,7 +8,7 @@ import { transcribePiece } from "./transcript/transcribe";
 
 /** Matches the queue trigger's maxRetries in cloudflare.config.ts. */
 const MAX_ATTEMPTS = 10;
-/** OpenPronounce on Modal needs about this long to start a cold container, and Whisper to shed load. */
+/** Whisper needs about this long to shed load, and Modal to start a container. */
 const UNAVAILABLE_RETRY_SECONDS = 30;
 
 async function run(env: Env, job: Job, attempts: number): Promise<void> {

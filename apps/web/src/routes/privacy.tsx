@@ -89,8 +89,8 @@ export default function PrivacyPage() {
               WhisperX. Replicate fetches the audio through a link that works only while that analysis runs.
             </li>
             <li>
-              To score a practice take, Verbatim sends the take and the words it reads to an OpenPronounce
-              service on Modal.
+              To score a practice take, Verbatim sends the take and the words it reads to our own scorer,
+              which runs on Modal and keeps neither.
             </li>
             <li>Neither Replicate nor Modal gets your name or email address.</li>
           </ul>

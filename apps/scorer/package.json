@@ -1,0 +1,9 @@
+{
+  "name": "@verbatim/scorer",
+  "private": true,
+  "scripts": {
+    "lint": "uv run --only-group dev ruff check && uv run --only-group dev ruff format --check",
+    "test": "uv run --only-group dev pytest -q",
+    "deploy": "uv run --only-group deploy modal deploy service.py"
+  }
+}

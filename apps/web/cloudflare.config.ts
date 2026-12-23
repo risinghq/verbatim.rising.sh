@@ -10,9 +10,9 @@ import * as entrypoint from "./src/worker.ts" with { type: "cf-worker" };
 const optionalSecrets = {
   REPLICATE_API_TOKEN: bindings.secret(),
   SCORING_CALLBACK_SECRET: bindings.secret(),
-  OPENPRONOUNCE_URL: bindings.secret(),
-  OPENPRONOUNCE_KEY: bindings.secret(),
-  OPENPRONOUNCE_SECRET: bindings.secret(),
+  PRONUNCIATION_URL: bindings.secret(),
+  PRONUNCIATION_KEY: bindings.secret(),
+  PRONUNCIATION_SECRET: bindings.secret(),
   RTK_API_TOKEN: bindings.secret(),
   BOT_URL: bindings.secret(),
   BOT_SECRET: bindings.secret(),

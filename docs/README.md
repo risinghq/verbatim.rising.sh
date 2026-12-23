@@ -18,5 +18,5 @@
    trends.
 9. [Mock-interview coaching](interview.md): the question bank, tagged answers
    and rubric feedback.
-10. [Pronunciation scoring](scoring.md): the optional WhisperX and OpenPronounce
-    services, how drafts are chosen, and how they are authorized.
+10. [Pronunciation scoring](scoring.md): the optional lesson analysis and take
+    scorer, how drafts are chosen, and how they are authorized.

@@ -95,7 +95,7 @@ export async function saveTake(
   const id = crypto.randomUUID();
   const audioKey = `takes/${id}`;
   const scored =
-    Boolean(env.OPENPRONOUNCE_URL) &&
+    Boolean(env.PRONUNCIATION_URL) &&
     target.expectedText !== null &&
     target.expectedText.length <= MAX_SCORED_TEXT_LENGTH;
   await putAudio(env.AUDIO, audioKey, upload.request, upload.size);
@@ -168,8 +168,7 @@ export async function takesOn(
       score: take.scoreStatus && {
         status: take.scoreStatus,
         score: take.score,
-        transcript: take.transcript,
-        words: take.words ?? [],
+        misses: take.misses ?? [],
         error: take.error,
       },
     };
@@ -180,7 +179,7 @@ export async function takesOn(
 
 /** Scores one take against the words it should say. */
 export async function scoreTake(env: Env, db: Db, takeId: string, lastAttempt: boolean): Promise<void> {
-  const base = env.OPENPRONOUNCE_URL;
+  const base = env.PRONUNCIATION_URL;
   if (!base) return;
   const take = await db.select().from(takes).where(eq(takes.id, takeId)).get();
   if (!take || take.scoreStatus !== "scoring" || take.expectedText === null) return;

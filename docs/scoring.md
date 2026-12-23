@@ -3,10 +3,10 @@
 Two optional services add pronunciation feedback. Without them the rest of
 Verbatim works unchanged.
 
-| Service                                                     | Input                    | Output                                |
-| ----------------------------------------------------------- | ------------------------ | ------------------------------------- |
-| WhisperX on [Replicate](https://replicate.com)              | A whole lesson recording | Draft notes for the tutor to confirm. |
-| [OpenPronounce](https://github.com/Halleck45/OpenPronounce) | One take                 | A read-only score on the take.        |
+| Service                                                              | Input                    | Output                                       |
+| -------------------------------------------------------------------- | ------------------------ | -------------------------------------------- |
+| WhisperX on [Replicate](https://replicate.com)                       | A whole lesson recording | Draft notes for the tutor to confirm.        |
+| [Our scorer](../apps/scorer/README.md) on [Modal](https://modal.com) | One take                 | A read-only score and the sounds to work on. |
 
 ## Setup
 
@@ -26,21 +26,21 @@ tokens derived from a secret you generate:
 bunx cf workers secrets update SCORING_CALLBACK_SECRET --worker verbatim --type secret_text --text "$(openssl rand -hex 32)"
 ```
 
-**OpenPronounce.** Deploy it with
-[`infra/openpronounce`](../infra/openpronounce/README.md), then:
+**Pronunciation scorer.** CI deploys it ([deploy](deploy.md)). Create a proxy
+token in Modal under Settings, Proxy tokens, then:
 
 ```sh
-bunx cf workers secrets update OPENPRONOUNCE_URL --worker verbatim --type secret_text --text "https://<workspace>--verbatim-openpronounce.modal.run"
-bunx cf workers secrets update OPENPRONOUNCE_KEY --worker verbatim --type secret_text --text "<Modal proxy token id>"
-bunx cf workers secrets update OPENPRONOUNCE_SECRET --worker verbatim --type secret_text --text "<Modal proxy token secret>"
+bunx cf workers secrets update PRONUNCIATION_URL --worker verbatim --type secret_text --text "https://<workspace>--verbatim-pronunciation-pronunciation-web.modal.run"
+bunx cf workers secrets update PRONUNCIATION_KEY --worker verbatim --type secret_text --text "<Modal proxy token id>"
+bunx cf workers secrets update PRONUNCIATION_SECRET --worker verbatim --type secret_text --text "<Modal proxy token secret>"
 ```
 
 | Variable                                    | Needed by       | When unset                                                                           |
 | ------------------------------------------- | --------------- | ------------------------------------------------------------------------------------ |
 | `REPLICATE_API_TOKEN`                       | Lesson analysis | The run fails at once with "REPLICATE_API_TOKEN is not set on this deployment".      |
 | `SCORING_CALLBACK_SECRET`                   | Lesson analysis | The run fails at once with a message naming it. Both `/scoring/*` routes answer 503. |
-| `OPENPRONOUNCE_URL`                         | Take scoring    | Takes are not scored and nothing errors.                                             |
-| `OPENPRONOUNCE_KEY`, `OPENPRONOUNCE_SECRET` | Take scoring    | The request goes without `Modal-Key` and `Modal-Secret` headers.                     |
+| `PRONUNCIATION_URL`                         | Take scoring    | Takes are not scored and nothing errors.                                             |
+| `PRONUNCIATION_KEY`, `PRONUNCIATION_SECRET` | Take scoring    | The request goes without `Modal-Key` and `Modal-Secret` headers.                     |
 
 ## Lesson analysis
 
@@ -171,7 +171,7 @@ the run on, and a late or repeated delivery gets 200 and changes nothing.
 
 ## Take scoring
 
-Saving a take sends a `score-take` job when `OPENPRONOUNCE_URL` is set.
+Saving a take sends a `score-take` job when `PRONUNCIATION_URL` is set.
 `scoreTake` in [`takes.ts`](../apps/web/src/server/study/takes.ts) runs it.
 
 1. The expected text is what the student was asked to say. It is fixed when the
@@ -182,20 +182,18 @@ Saving a take sends a `score-take` job when `OPENPRONOUNCE_URL` is set.
    take whose expected text is empty or longer than 600 characters is not
    scored, and neither is a take on a topic.
 2. `readPronunciation` in
-   [`pronounce.ts`](../apps/web/src/server/study/pronounce.ts) posts one
-   multipart request to `<OPENPRONOUNCE_URL>/pronunciation` with `file` (the
-   take, as `take.webm`), `expected_text` and `lang=en`, adding `Modal-Key` and
+   [`pronounce.ts`](../apps/web/src/server/study/pronounce.ts) posts the take
+   and its text to [the scorer](../apps/scorer/README.md), with `Modal-Key` and
    `Modal-Secret` when both are set.
 3. The `takes` row keeps the status (`scoring`, then `complete` or `failed`),
-   the `score`, what the recognizer heard (`transcript`), and up to 12 word
-   errors with expected and heard phonemes, highest confidence first. The full
-   response is not stored.
+   the `score` from 0 to 100, and the four surest missed sounds, each with its
+   word, the expected sound and the sound heard.
 
-When OpenPronounce is starting or overloaded, the job retries after 30 seconds.
-Any other error retries at once. After 10 attempts the error is recorded on the
-take. The score does not feed the SM-2 grade. Deleting a take deletes its score.
-Deleting a note, an agenda item or a plan deletes its takes.
+When the scorer is starting or overloaded, the job retries after 30 seconds, up
+to 10 attempts. Any other error is recorded on the take at once. A take the
+scorer refuses, such as a silent one or one of other words, shows the reason to
+the student. The score does not feed the SM-2 grade. Deleting a take deletes its
+score. Deleting a note, an agenda item or a plan deletes its takes.
 
-Only takes are sent to OpenPronounce, never a lesson recording: the server loads
-the whole waveform and runs unchunked inference, so it needs phrase-length
-audio.
+Only takes are sent to the scorer, never a lesson recording: it reads the whole
+recording at once, so it needs phrase-length audio.

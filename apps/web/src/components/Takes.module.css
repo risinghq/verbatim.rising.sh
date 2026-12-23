@@ -11,15 +11,5 @@
 }
 
 .misses {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.miss {
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--label-red-bg);
-  font-size: var(--text-xs);
-  color: var(--label-red-text);
+  font-size: var(--text-sm);
 }

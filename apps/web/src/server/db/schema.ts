@@ -6,7 +6,7 @@ import type { Difficulty, Rubric, Topic } from "../../shared/interview";
 import type { LessonStatus } from "../../shared/lesson";
 import type { AnnotationSource, AnnotationType } from "../../shared/notes";
 import type { Role } from "../../shared/people";
-import type { ScoredWord, ScoreStatus } from "../../shared/takes";
+import type { MissedSound, ScoreStatus } from "../../shared/takes";
 
 // Times are Unix milliseconds unless a comment says otherwise.
 
@@ -275,7 +275,7 @@ export const cards = sqliteTable(
 
 /**
  * A recording of the student saying one thing: the phrase on a card, or an
- * agenda item practised at home. It holds the OpenPronounce reading of it.
+ * agenda item practised at home. It holds the score of it.
  */
 export const takes = sqliteTable(
   "takes",
@@ -295,8 +295,10 @@ export const takes = sqliteTable(
     /** Null when the take is not scored. */
     scoreStatus: text("score_status").$type<ScoreStatus>(),
     score: real(),
+    /** Unused since misses replaced them. The next migration drops both. */
     transcript: text(),
-    words: text({ mode: "json" }).$type<ScoredWord[]>(),
+    words: text({ mode: "json" }),
+    misses: text({ mode: "json" }).$type<MissedSound[]>(),
     error: text(),
     scoredAt: integer("scored_at"),
   },

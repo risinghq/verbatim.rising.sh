@@ -4,11 +4,11 @@ interface OptionalSecrets {
   REPLICATE_API_TOKEN?: string;
   /** Signs the per-run audio and callback URLs Replicate is given. */
   SCORING_CALLBACK_SECRET?: string;
-  /** Unset disables retry scoring. */
-  OPENPRONOUNCE_URL?: string;
-  /** Modal proxy auth in front of OpenPronounce. */
-  OPENPRONOUNCE_KEY?: string;
-  OPENPRONOUNCE_SECRET?: string;
+  /** Unset disables take scoring. The base URL of the pronunciation scorer. */
+  PRONUNCIATION_URL?: string;
+  /** Modal proxy auth in front of the scorer. */
+  PRONUNCIATION_KEY?: string;
+  PRONUNCIATION_SECRET?: string;
   /** Unset disables lesson rooms. A token with Realtime Admin on the account. */
   RTK_API_TOKEN?: string;
   /** Unset disables the Google Meet notes bot. The base URL of its service. */
