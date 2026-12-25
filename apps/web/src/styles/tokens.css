@@ -3,48 +3,28 @@
   color-scheme: light dark;
 }
 
+/* What this app sets over the kit's tokens, which `kit.css` loads. Space, weights, control
+   heights, motion and the small radii are the kit's own. */
 :root {
-  /* Type. Every font size and weight in the app is one of these. */
+  /* Type. The kit's --text-xs is for labels and details under a title, --text-base for the
+     interface, and --text-lg for a page's name and words the student reads or says. */
   font-family: "Inter Variable", system-ui, sans-serif;
   font-feature-settings: "cv11", "ss01";
-  /* Labels and details under a title. */
-  --text-xs: 0.75rem;
-  /* Everything else in the interface. */
-  --text-base: 0.875rem;
-  /* A page's name, and words the student reads or says. */
-  --text-lg: 1rem;
   /* The title of a page outside the app's menu. */
   --text-title: 1.5rem;
   /* The question on the room's board, read from across a call. */
   --text-display: clamp(1.5rem, 1rem + 2vw, 2.25rem);
-  /* A text field's size. Touch screens raise it to 16px in the media query below. */
-  --text-field: var(--text-base);
-  --weight-regular: 400;
-  --weight-medium: 500;
-  --weight-strong: 600;
+  /* The kit sets its controls at --text-sm. Here they match the text around them. */
+  --text-sm: var(--text-base);
+  --label-size-sm: var(--text-xs);
   --leading: 1.5;
   --leading-tight: 1.25;
 
-  /* Space. One unit of 4px, in rem so the browser's text size scales it. */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-12: 3rem;
-
   /* Radius */
-  --radius-sm: 4px;
-  --radius-md: 6px;
   --radius-card: 8px;
   --radius-list: 8px;
   --radius-overlay: 12px;
-  --radius-full: 9999px;
 
-  --control: 1.75rem;
-  --field: 2rem;
-  --icon-button: 1.5rem;
   --header-height: 2.4375rem;
   --notice-height: 0px;
   --sidebar-width: 13.75rem;
@@ -52,10 +32,6 @@
   --dialog-narrow-width: 26rem;
   --reading-width: 42rem;
   --page-width: 48rem;
-
-  /* Motion */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --duration-fast: 120ms;
 
   /* Stacking. The body isolates the app, so these only compete with each other. */
   --layer-overlay: 20;
@@ -95,44 +71,40 @@
   --success-9: light-dark(oklch(0.56 0.14 154), oklch(0.58 0.14 154));
 
   /* Text. Three neutral tones and the accent. */
-  --text: var(--neutral-12);
-  --text-muted: var(--neutral-11);
-  --text-subtle: var(--neutral-10);
-  --text-accent: var(--accent-11);
-  --text-danger: var(--danger-11);
-  --text-on-solid: oklch(0.985 0 0);
-  --scrim: oklch(0.2 0 0 / 0.7);
+  --fg: var(--neutral-12);
+  --fg-muted: var(--neutral-11);
+  --fg-subtle: var(--neutral-10);
+  --accent: var(--accent-11);
+  --danger: var(--danger-11);
+  --on-danger: oklch(0.985 0 0);
+  --overlay: oklch(0.2 0 0 / 0.7);
 
-  /* Surfaces. The app sits on --board; the page is a --card panel on it. */
-  --board: light-dark(var(--neutral-2), oklch(0.16 0 0));
-  --card: var(--neutral-1);
-  --card-hover: light-dark(var(--neutral-2), var(--neutral-3));
-  --overlay: light-dark(oklch(1 0 0), var(--neutral-3));
-  --field-background: light-dark(oklch(1 0 0), oklch(0.16 0 0));
+  /* Surfaces. The app sits on --surface-sunken; the page is a --surface panel on it. */
+  --surface-sunken: light-dark(var(--neutral-2), oklch(0.16 0 0));
+  --surface: var(--neutral-1);
+  --control-bg: var(--surface);
+  --field-bg: light-dark(oklch(1 0 0), oklch(0.16 0 0));
   --border: var(--neutral-5);
-  --border-control: var(--neutral-7);
+  --border-strong: var(--neutral-7);
   --focus: light-dark(var(--accent-9), var(--accent-11));
-  --focus-ring: light-dark(
-    oklch(from var(--accent-9) l c h / 0.3),
-    oklch(from var(--accent-11) l c h / 0.45)
-  );
   --line: light-dark(var(--neutral-4), oklch(1 0 0 / 0.07));
   --line-strong: light-dark(var(--neutral-7), oklch(1 0 0 / 0.16));
 
   /* Interaction. Alpha layers of the text colour work on every surface. */
-  --hover: oklch(from var(--neutral-12) l c h / 0.04);
-  --pressed: oklch(from var(--neutral-12) l c h / 0.08);
+  --surface-hover: oklch(from var(--neutral-12) l c h / 0.04);
+  --surface-active: oklch(from var(--neutral-12) l c h / 0.08);
   --chip: oklch(from var(--neutral-12) l c h / 0.06);
-  --inverse: var(--neutral-12);
-  --inverse-text: var(--neutral-1);
-  --inverse-hover: light-dark(oklch(0.32 0 0), oklch(0.84 0 0));
+  --primary: var(--neutral-12);
+  --on-primary: var(--neutral-1);
+  --primary-hover: light-dark(oklch(0.32 0 0), oklch(0.84 0 0));
 
-  --accent: var(--accent-9);
-  --accent-wash: var(--accent-3);
+  --accent-fill: var(--accent-9);
+  --on-accent: oklch(1 0 0);
+  --accent-soft: var(--accent-3);
   --success: var(--success-9);
-  --danger: var(--danger-9);
+  --danger-fill: var(--danger-9);
   --danger-hover: light-dark(var(--danger-10), var(--danger-8));
-  --danger-wash: var(--danger-3);
+  --danger-soft: var(--danger-3);
 
   /* Label colours: a pastel fill and the coloured text on it, per theme. */
   --label-green-bg: light-dark(color(srgb 0.913 0.964 0.925), color(srgb 0.09 0.2 0.13));
@@ -148,20 +120,21 @@
   --label-blue-bg: light-dark(color(srgb 0.933 0.948 0.992), color(srgb 0.105 0.141 0.275));
   --label-blue-text: light-dark(color(srgb 0.256 0.354 0.755), color(srgb 0.63 0.69 1));
 
-  /* Depth. Sections use a hairline border; shadows are for what floats. */
-  --shadow-overlay:
+  /* Depth. Sections and buttons use a hairline border; shadows are for what floats. */
+  --control-shadow: 0 0 #0000;
+  --popover-shadow:
     0 0 0 1px var(--border), 0 2px 4px light-dark(oklch(0 0 0 / 0.08), oklch(0 0 0 / 0.3)),
     2px 4px 16px light-dark(oklch(0 0 0 / 0.16), oklch(0 0 0 / 0.45));
 }
 
-/* A control is 44px on touch, and a text field is 16px so iOS does not zoom
-   the page into it. */
+/* Every control is 44px on touch. A small button is as tall as the others there, so its
+   words are as large too. */
 @media (pointer: coarse) {
   :root {
     --control: 2.75rem;
-    --icon-button: 2.75rem;
+    --control-sm: 2.75rem;
+    --control-lg: 2.75rem;
+    --label-size-sm: var(--text-base);
     --header-height: 3.3125rem;
-    --field: 2.75rem;
-    --text-field: 1rem;
   }
 }

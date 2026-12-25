@@ -245,6 +245,7 @@ function AgendaFields(props: {
   return (
     <>
       <input
+        data-slot="input"
         aria-label={isReading() ? "Reading title" : "Topic"}
         placeholder={isReading() ? "Title, such as “Countries of South America”" : "What to talk about"}
         maxlength={MAX_TOPIC_LENGTH}
@@ -253,6 +254,7 @@ function AgendaFields(props: {
       />
       <Show when={isReading()}>
         <textarea
+          data-slot="textarea"
           rows={6}
           aria-label="Passage"
           placeholder="Paste the text the student reads aloud"

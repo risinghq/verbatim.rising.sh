@@ -14,6 +14,7 @@ import { List, ListAction, ListDetail, ListMain, ListRow, ListTitle } from "../u
 import { PageHeader } from "../ui/PageHeader";
 import { Panel } from "../ui/Panel";
 import { Ready } from "../ui/Ready";
+import { Select } from "../ui/Select";
 
 const NEW = "new";
 
@@ -72,6 +73,7 @@ function QuestionBank() {
         >
           <Show when={questions().length > FILTER_ABOVE}>
             <input
+              data-slot="input"
               type="search"
               value={filter()}
               onInput={(event) => setFilter(event.currentTarget.value)}
@@ -182,6 +184,7 @@ function QuestionForm(props: { question?: Question; onSaved: () => void; onCance
     <Panel as="form" class="stack-sm" onSubmit={submit}>
       <Field label="Question">
         <textarea
+          data-slot="textarea"
           ref={prompt}
           rows={3}
           value={draft.prompt}
@@ -196,7 +199,7 @@ function QuestionForm(props: { question?: Question; onSaved: () => void; onCance
       </Field>
       <div class="row wrap">
         <Field label="Topic">
-          <select
+          <Select
             value={draft.topic}
             onChange={(event) => {
               const value = event.currentTarget.value as Topic;
@@ -206,10 +209,10 @@ function QuestionForm(props: { question?: Question; onSaved: () => void; onCance
             }}
           >
             <For each={TOPICS}>{(topic) => <option value={topic}>{TOPIC[topic].label}</option>}</For>
-          </select>
+          </Select>
         </Field>
         <Field label="Difficulty">
-          <select
+          <Select
             value={draft.difficulty}
             onChange={(event) => {
               const value = event.currentTarget.value as Difficulty;
@@ -221,10 +224,11 @@ function QuestionForm(props: { question?: Question; onSaved: () => void; onCance
             <For each={DIFFICULTIES}>
               {(difficulty) => <option value={difficulty}>{DIFFICULTY[difficulty].label}</option>}
             </For>
-          </select>
+          </Select>
         </Field>
         <Field grow label="Tags, separated by commas">
           <input
+            data-slot="input"
             value={draft.tags}
             onInput={(event) => {
               const { value } = event.currentTarget;

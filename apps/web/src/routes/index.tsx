@@ -83,6 +83,7 @@ function LessonsBody(props: { lessons: Read<LessonSummary[]>; planning: Task; on
       {/* With no lessons the next step above is the whole page: nothing to search or list. */}
       <Show when={props.lessons().length > 0}>
         <input
+          data-slot="input"
           type="search"
           placeholder="Search what was said, notes and plans"
           aria-label="Search lessons"

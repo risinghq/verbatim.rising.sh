@@ -1,5 +1,5 @@
 @layer ui {
   .error {
-    color: var(--text-danger);
+    color: var(--danger);
   }
 }

@@ -7,7 +7,7 @@
 }
 
 .answered {
-  color: var(--text-muted);
+  color: var(--fg-muted);
 }
 
 .item {
@@ -19,7 +19,7 @@
 }
 
 .item.open {
-  background: var(--accent-wash);
+  background: var(--accent-soft);
 }
 
 .itemText {

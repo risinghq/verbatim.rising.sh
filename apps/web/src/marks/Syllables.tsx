@@ -42,6 +42,7 @@ export function SyllablesField(props: { value: string; tone: Tone; onInput: (val
     <div class="stack-sm">
       <Field label="Syllables">
         <input
+          data-slot="input"
           maxlength={MAX_SYLLABLES_LENGTH}
           placeholder="li-brar-y"
           autocapitalize="none"

@@ -1,6 +1,6 @@
 .note {
   max-width: var(--reading-width);
-  color: var(--text-muted);
+  color: var(--fg-muted);
 }
 
 .wording {

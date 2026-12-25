@@ -88,6 +88,7 @@ export function AnkiPanel(props: { deck: CardDeck }) {
           <div class={["stack-sm", styles.options]}>
             <Field label="Deck name">
               <input
+                data-slot="input"
                 class={styles.name}
                 value={typedName()}
                 maxlength={120}

@@ -69,6 +69,7 @@ function DeleteAccount() {
         <form class="stack-sm" onSubmit={submit}>
           <Field label={`Type ${me().email} to confirm`}>
             <input
+              data-slot="input"
               type="email"
               value={typed()}
               autocomplete="off"

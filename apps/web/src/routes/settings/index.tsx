@@ -56,6 +56,7 @@ function Profile() {
           <div class={styles.name}>
             <Field label="Name" grow>
               <input
+                data-slot="input"
                 value={name()}
                 maxlength={MAX_NAME_LENGTH}
                 autocomplete="name"
@@ -65,7 +66,6 @@ function Profile() {
             </Field>
             <Button
               type="submit"
-              class={styles.save}
               aria-label="Save name"
               disabled={saving.busy() || name().trim() === me().name}
             >

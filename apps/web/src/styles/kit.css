@@ -1,0 +1,7 @@
+/* The kit's tokens and parts, and the order of every layer in the app. A part wins over a
+   utility, and `ui/` over a part. Page and feature modules are outside the layers, so they
+   win over all of them. */
+@layer ui-sdk, rising-tokens, rising-brand, reset, base, rising-base, rising-sdk, rising-layout, utilities, rising-components, ui;
+
+@import "@risinghq/ui/theme/tokens.css";
+@import "@risinghq/ui/theme/components.css";

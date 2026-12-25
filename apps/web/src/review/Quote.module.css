@@ -4,12 +4,12 @@
   border-left: 2px solid var(--line-strong);
   background: transparent;
   text-align: left;
-  color: var(--text-muted);
+  color: var(--fg-muted);
 }
 
 @media (hover: hover) {
   .quote:hover {
-    background: var(--hover);
-    color: var(--text);
+    background: var(--surface-hover);
+    color: var(--fg);
   }
 }

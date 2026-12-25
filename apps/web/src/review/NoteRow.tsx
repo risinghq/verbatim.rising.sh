@@ -18,6 +18,7 @@ import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { ErrorText } from "../ui/ErrorText";
 import { ListItem } from "../ui/List";
+import { Select } from "../ui/Select";
 import { Quote } from "./Quote";
 
 /** One note, which its author can edit in place. */
@@ -141,12 +142,17 @@ function NoteForm(props: {
   return (
     <>
       <div class="stack-sm">
-        <select value={type()} onChange={(event) => setType(event.currentTarget.value as AnnotationType)}>
+        <Select value={type()} onChange={(event) => setType(event.currentTarget.value as AnnotationType)}>
           <For each={ANNOTATION_TYPES}>
             {(option) => <option value={option}>{NOTE_TYPES[option].label}</option>}
           </For>
-        </select>
-        <textarea rows={2} value={text()} onInput={(event) => setText(event.currentTarget.value)} />
+        </Select>
+        <textarea
+          data-slot="textarea"
+          rows={2}
+          value={text()}
+          onInput={(event) => setText(event.currentTarget.value)}
+        />
         <Show when={type() === "pronunciation"}>
           <SyllablesField value={syllables()} tone={NOTE_TYPES.pronunciation.tone} onInput={setSyllables} />
         </Show>

@@ -4,8 +4,8 @@ import styles from "./Field.module.css";
 /** A control under its label. */
 export function Field(props: { label: string; grow?: boolean; children: JSX.Element }) {
   return (
-    <label class={[styles.field, props.grow && styles.grow]}>
-      <span>{props.label}</span>
+    <label data-slot="field" class={[styles.field, props.grow && styles.grow]}>
+      <span data-slot="field-label">{props.label}</span>
       {props.children}
     </label>
   );

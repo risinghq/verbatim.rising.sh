@@ -6,7 +6,7 @@
   z-index: var(--layer-popover);
   width: max-content;
   margin-inline: auto;
-  box-shadow: var(--shadow-overlay);
+  box-shadow: var(--popover-shadow);
 }
 
 /* Clear of the phone's tab bar. */

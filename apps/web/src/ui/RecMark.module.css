@@ -5,8 +5,8 @@
     gap: var(--space-1);
     padding: 0 var(--space-2);
     border-radius: var(--radius-sm);
-    background: var(--danger);
-    color: var(--text-on-solid);
+    background: var(--danger-fill);
+    color: var(--on-danger);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: 0.04em;

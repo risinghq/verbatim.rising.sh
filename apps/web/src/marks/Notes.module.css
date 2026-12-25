@@ -14,6 +14,6 @@ mark.suggested {
   margin: var(--space-2) 0;
   padding: var(--space-3);
   border-radius: var(--radius-card);
-  background: var(--overlay);
-  box-shadow: var(--shadow-overlay);
+  background: var(--popover-bg);
+  box-shadow: var(--popover-shadow);
 }

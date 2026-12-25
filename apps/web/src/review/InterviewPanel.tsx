@@ -9,6 +9,7 @@ import { Button } from "../ui/Button";
 import { ErrorText } from "../ui/ErrorText";
 import { Panel } from "../ui/Panel";
 import { Ready } from "../ui/Ready";
+import { Select } from "../ui/Select";
 import { RubricEditor, RubricView } from "../marks/Rubric";
 import styles from "./InterviewPanel.module.css";
 
@@ -75,7 +76,7 @@ function Answers(props: PanelProps & { questions: Question[] }) {
 /** Shows `value`; a pick is only reported, so the shown question changes once `value` does. */
 function QuestionSelect(props: { questions: Question[]; value: string; onPick: (id: string) => void }) {
   return (
-    <select
+    <Select
       value={props.value}
       onChange={(event) => {
         const picked = event.currentTarget.value;
@@ -87,7 +88,7 @@ function QuestionSelect(props: { questions: Question[]; value: string; onPick: (
         Pick a question
       </option>
       <For each={props.questions}>{(question) => <option value={question.id}>{question.prompt}</option>}</For>
-    </select>
+    </Select>
   );
 }
 

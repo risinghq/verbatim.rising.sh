@@ -14,5 +14,5 @@
   height: var(--notice-height);
   padding: env(safe-area-inset-top, 0px) var(--space-4) 0;
   border-bottom: 1px solid var(--border);
-  background: var(--overlay);
+  background: var(--popover-bg);
 }

@@ -51,6 +51,6 @@
     top: var(--page-top);
     z-index: var(--layer-overlay);
     order: -1;
-    background: var(--card);
+    background: var(--surface);
   }
 }

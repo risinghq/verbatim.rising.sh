@@ -14,6 +14,7 @@ import { List, ListDetail, ListItem, ListSummary, ListTitle } from "../ui/List";
 import { MarkedLine } from "../ui/MarkedLine";
 import { PageHeader } from "../ui/PageHeader";
 import { Ready, WhenLoaded } from "../ui/Ready";
+import { Select } from "../ui/Select";
 import styles from "./DeckPanel.module.css";
 
 /** A deck this short is quicker to look through than to filter. */
@@ -87,13 +88,14 @@ function DeckPanel(props: { deck: CardDeck; onReset: () => void }) {
         <Show when={props.deck.cards.length > SCANNABLE}>
           <div class={styles.filters}>
             <input
+              data-slot="input"
               type="search"
               aria-label="Search cards"
               placeholder="Search cards"
               value={query()}
               onInput={(event) => setQuery(event.currentTarget.value)}
             />
-            <select
+            <Select
               aria-label="Filter by schedule"
               value={status()}
               onChange={(event) => setStatus(event.currentTarget.value as StatusFilter)}
@@ -103,8 +105,8 @@ function DeckPanel(props: { deck: CardDeck; onReset: () => void }) {
               <option value="upcoming">Due later ({props.deck.counts.total - props.deck.counts.due})</option>
               <option value="new">New ({props.deck.counts.newCards})</option>
               <option value="mature">Known well ({props.deck.counts.mature})</option>
-            </select>
-            <select
+            </Select>
+            <Select
               aria-label="Filter by note type"
               value={typeFilter()}
               onChange={(event) => setTypeFilter(event.currentTarget.value as AnnotationType | "all")}
@@ -113,7 +115,7 @@ function DeckPanel(props: { deck: CardDeck; onReset: () => void }) {
               <For each={ANNOTATION_TYPES}>
                 {(type) => <option value={type}>{NOTE_TYPES[type].label}</option>}
               </For>
-            </select>
+            </Select>
           </div>
         </Show>
 

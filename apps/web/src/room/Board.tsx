@@ -243,6 +243,7 @@ function AddQuestion(props: { lessonId: string; changed: () => void }) {
   return (
     <form class="row" onSubmit={add}>
       <input
+        data-slot="input"
         type="text"
         aria-label="New question"
         placeholder="Ask something new"

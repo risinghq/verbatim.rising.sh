@@ -3,6 +3,7 @@ import type { AgendaItemView } from "../shared/agenda";
 import { createTask } from "../lib/data";
 import { Button } from "../ui/Button";
 import { ErrorText } from "../ui/ErrorText";
+import { Select } from "../ui/Select";
 
 type Choice = { id: string; text: string };
 
@@ -40,7 +41,7 @@ export function AddFrom(props: Props) {
   return (
     <Show when={props.choices.length > 0}>
       <form class="row" onSubmit={add}>
-        <select
+        <Select
           class="grow"
           aria-label={props.label}
           value={chosen()}
@@ -50,7 +51,7 @@ export function AddFrom(props: Props) {
           <For each={props.choices} keyed={(choice) => choice.id}>
             {(choice) => <option value={choice().id}>{choice().text}</option>}
           </For>
-        </select>
+        </Select>
         <Button type="submit" size="small" disabled={adding.busy() || chosen() === ""}>
           Add
         </Button>

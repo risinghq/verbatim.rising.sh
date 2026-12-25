@@ -27,7 +27,7 @@
 }
 
 .choose[aria-expanded="true"] {
-  background: var(--hover);
+  background: var(--surface-hover);
 }
 
 .sentence > p {
@@ -40,7 +40,7 @@
 
 @media (hover: hover) {
   .choose:hover {
-    background: var(--hover);
+    background: var(--surface-hover);
   }
 }
 

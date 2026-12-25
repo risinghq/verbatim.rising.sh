@@ -138,6 +138,7 @@ export function NoteComposer(props: {
         </For>
       </div>
       <textarea
+        data-slot="textarea"
         ref={noteField}
         rows={2}
         placeholder="What to work on (optional)"

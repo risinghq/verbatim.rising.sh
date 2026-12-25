@@ -21,10 +21,10 @@
     width: var(--control);
     height: var(--control);
     border-radius: var(--radius-full);
-    background: var(--accent-wash);
+    background: var(--accent-soft);
     font-size: var(--text-xs);
     font-weight: var(--weight-strong);
-    color: var(--text-accent);
+    color: var(--accent);
   }
 
   .steps li > :only-child {
