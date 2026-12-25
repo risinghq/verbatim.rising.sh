@@ -19,7 +19,7 @@
     border-bottom: 1px solid transparent;
     background: transparent;
     font-weight: var(--weight-medium);
-    color: var(--text-muted);
+    color: var(--fg-muted);
   }
 
   @media (pointer: coarse) {
@@ -30,12 +30,12 @@
 
   @media (hover: hover) {
     .tab:hover {
-      color: var(--text);
+      color: var(--fg);
     }
   }
 
   .tab[aria-selected="true"] {
-    border-bottom-color: var(--text);
-    color: var(--text);
+    border-bottom-color: var(--fg);
+    color: var(--fg);
   }
 }

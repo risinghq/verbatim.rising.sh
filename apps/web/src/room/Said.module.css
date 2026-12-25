@@ -70,5 +70,5 @@
   margin-top: var(--space-2);
   font-size: var(--text-base);
   font-weight: var(--weight-strong);
-  color: var(--text-muted);
+  color: var(--fg-muted);
 }

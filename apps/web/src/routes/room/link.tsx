@@ -48,6 +48,7 @@ function LinkForm() {
     <Panel as="form" class="stack" onSubmit={start}>
       <Field label="Link of the call">
         <input
+          data-slot="input"
           type="url"
           required
           autocomplete="off"

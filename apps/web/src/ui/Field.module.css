@@ -1,10 +1,7 @@
 @layer ui {
-  /* Forms */
+  /* The rows of a form are 8px apart, so a label stands nearer than that to its control. */
   .field {
-    display: flex;
-    flex-direction: column;
     gap: var(--space-1);
-    font-weight: var(--weight-medium);
   }
 
   /* In a wrapping row it keeps room to type in, or takes the next line. */

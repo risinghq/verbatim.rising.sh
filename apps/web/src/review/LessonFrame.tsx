@@ -119,6 +119,7 @@ function TitleEditor(props: LessonViewProps & { onClose: () => void }) {
   return (
     <form class="row wrap" onSubmit={save}>
       <input
+        data-slot="input"
         class="grow"
         aria-label="Lesson title"
         placeholder="Name this lesson, such as “Countries”"

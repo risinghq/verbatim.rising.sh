@@ -50,18 +50,18 @@ function InviteLink(props: { code: string }) {
     <div class="stack-sm">
       <div class={styles.link}>
         <input
+          data-slot="input"
           class={styles.address}
           readonly
           value={link()}
           aria-label="Invite link"
           onFocus={(event) => event.currentTarget.select()}
         />
-        <Button variant="primary" class={styles.action} onClick={() => void copy(link())}>
+        <Button variant="primary" onClick={() => void copy(link())}>
           {copied() ? "Copied" : "Copy link"}
         </Button>
         <Show when={typeof navigator.share === "function"}>
           <Button
-            class={styles.action}
             onClick={() => void navigator.share({ title: "Verbatim", url: link() }).catch(() => undefined)}
           >
             Share

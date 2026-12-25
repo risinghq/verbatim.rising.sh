@@ -1,7 +1,7 @@
 .line {
   max-width: var(--reading-width);
   padding-left: var(--space-3);
-  border-left: 2px solid var(--border-control);
+  border-left: 2px solid var(--border-strong);
   font-size: var(--text-lg);
   line-height: var(--leading);
 }

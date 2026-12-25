@@ -40,6 +40,7 @@ export function CodePage() {
             <ErrorText>Enter all six letters and numbers of the code.</ErrorText>
           </Show>
           <input
+            data-slot="input"
             id="invite-code"
             class={styles.code}
             value={code()}

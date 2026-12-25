@@ -23,6 +23,7 @@ export function CorrectionField(props: { noted: string; value: string; onInput: 
     <div class="stack-sm">
       <Field label="Better wording">
         <textarea
+          data-slot="textarea"
           rows={2}
           maxlength={MAX_CORRECTION_LENGTH}
           value={props.value}

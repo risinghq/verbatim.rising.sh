@@ -1,6 +1,6 @@
 @layer ui {
   .seek {
-    --track: linear-gradient(to right, var(--text) var(--played), var(--border-control) var(--played));
+    --track: linear-gradient(to right, var(--fg) var(--played), var(--border-strong) var(--played));
 
     flex: 1 1 6rem;
     min-width: 3rem;
@@ -33,7 +33,7 @@
     margin-top: -4px;
     appearance: none;
     border-radius: 50%;
-    background: var(--text);
+    background: var(--fg);
   }
 
   .seek::-moz-range-thumb {
@@ -41,6 +41,6 @@
     height: 12px;
     border: 0;
     border-radius: 50%;
-    background: var(--text);
+    background: var(--fg);
   }
 }

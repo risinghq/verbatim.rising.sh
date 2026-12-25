@@ -14,5 +14,5 @@
 }
 
 .lines dt {
-  color: var(--text-muted);
+  color: var(--fg-muted);
 }

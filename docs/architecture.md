@@ -103,11 +103,18 @@ the component that renders it.
   selector never reaches into another component.
 - A look that two features need becomes a component, in `ui/` when it knows
   nothing of lessons and in `components/` when it does.
-- `styles/` holds what has no component: `tokens.css` (values), `global.css`
-  (element defaults and the `data-tone` colours) and `utilities.css`
-  (one-purpose layout classes). A class for one feature never goes there.
+- `@risinghq/ui` draws buttons, fields and selects. `Button`, `Field` and
+  `Select` in `ui/` put its `data-slot` names on the markup; a bare text input
+  carries `data-slot="input"`, and a textarea `data-slot="textarea"`. A look the
+  kit lacks goes in the part's own module.
+- `styles/` holds what has no component: `kit.css` (the kit's sheets and the
+  order of the layers), `tokens.css` (the values this app sets over the kit's),
+  `global.css` (element defaults and the `data-tone` colours) and
+  `utilities.css` (one-purpose layout classes). A class for one feature never
+  goes there.
 - Styles in `styles/` and `ui/` sit in cascade layers, so a feature's own module
-  wins over them without a longer selector.
+  wins over them without a longer selector. The tokens stay outside the layers,
+  so they win over the kit's.
 
 Pages share these parts, so that one thing looks the same everywhere:
 

@@ -12,6 +12,7 @@ import { ErrorText } from "../ui/ErrorText";
 import { List, ListAction, ListDetail, ListMain, ListRow, ListTitle } from "../ui/List";
 import { PageHeader } from "../ui/PageHeader";
 import { Ready } from "../ui/Ready";
+import { Select } from "../ui/Select";
 import { STARTER_QUESTIONS, type PracticeQuestion } from "./starters";
 import styles from "./Practice.module.css";
 
@@ -39,7 +40,7 @@ function QuestionList(props: { questions: PracticeQuestion[] }) {
 
   return (
     <>
-      <select
+      <Select
         class={styles.filter}
         aria-label="Filter by topic"
         value={topic()}
@@ -47,7 +48,7 @@ function QuestionList(props: { questions: PracticeQuestion[] }) {
       >
         <option value="all">All topics</option>
         <For each={topics()}>{(option) => <option value={option}>{TOPIC[option].label}</option>}</For>
-      </select>
+      </Select>
       <List>
         <For each={shown()} keyed={(question) => question.id}>
           {(question) => (

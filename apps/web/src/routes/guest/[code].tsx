@@ -104,7 +104,14 @@ function JoinForm(props: { code: string; tutorName: string; onJoined: (entry: En
     <Notice title={`Join ${props.tutorName}’s lesson`}>
       <form class="stack" onSubmit={join}>
         <Field label="Your name">
-          <input name="name" required maxlength={MAX_NAME_LENGTH} autocomplete="name" enterkeyhint="go" />
+          <input
+            data-slot="input"
+            name="name"
+            required
+            maxlength={MAX_NAME_LENGTH}
+            autocomplete="name"
+            enterkeyhint="go"
+          />
         </Field>
         <h2>This lesson is recorded</h2>
         <p>

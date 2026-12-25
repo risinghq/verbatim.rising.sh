@@ -1,7 +1,7 @@
 @layer ui {
   .shell {
     min-height: 100dvh;
-    background: var(--card);
+    background: var(--surface);
   }
 
   .bar {

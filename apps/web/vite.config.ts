@@ -1,4 +1,5 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { ui } from "@risinghq/ui/vite";
 import { defineConfig, type Plugin } from "vite";
 import { app } from "./vite.app.ts";
 
@@ -19,6 +20,7 @@ const shellWithoutBindings: Plugin = {
 export default defineConfig(({ command }) => ({
   plugins: [
     ...app,
+    ui({ context: "app" }),
     shellWithoutBindings,
     // In dev the Worker is the one server environment, so all server code runs in workerd.
     cloudflare({

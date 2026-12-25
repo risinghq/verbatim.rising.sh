@@ -52,6 +52,7 @@ export function RubricEditor(props: { segment: SegmentView; reload: () => void }
               </For>
             </div>
             <input
+              data-slot="input"
               placeholder="Note (optional)"
               value={draft()[dimension]?.note ?? ""}
               onInput={(event) => update(dimension, { note: event.currentTarget.value })}
