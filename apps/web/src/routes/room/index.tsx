@@ -95,9 +95,7 @@ function StartScreen(props: { onEntered: (entry: Entry) => void; checkCall: () =
             {me().roomOpen ? "Join the lesson" : "Enter the room"}
           </Button>
           <Show when={!me().roomOpen}>
-            <LinkButton variant="quiet" href="/room/link">
-              Use Google Meet or Zoom
-            </LinkButton>
+            <LinkButton href="/room/link">Use Google Meet or Zoom</LinkButton>
           </Show>
         </div>
         <ErrorText>{entering.error()}</ErrorText>

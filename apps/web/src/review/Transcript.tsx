@@ -39,7 +39,7 @@ export function Transcript(props: TranscriptProps) {
     else props.onSpan({ startLineId: picked.startLineId, endLineId: picked.endLineId });
   };
 
-  // A line is tagged where the talk changes language, so a run of English stands out.
+  // The language is named where the talk changes to it, so a run of English stands out.
   // A lesson in one language has no change to show.
   const switches = createMemo(() => {
     const tagged = new Map<string, Language>();
@@ -155,8 +155,11 @@ function TranscriptLine(
 
   return (
     <div>
-      <Show when={startsSpeaker()}>
-        <p class={styles.speaker}>{speakerOf(props.line) ?? "Speaker"}</p>
+      <Show when={startsSpeaker() || props.switchesTo}>
+        <p class={styles.speaker}>
+          {speakerOf(props.line) ?? "Speaker"}
+          <Show when={props.switchesTo}>{(language) => ` · ${LANGUAGE_NAMES[language()]}`}</Show>
+        </p>
       </Show>
       <div
         class={styles.line}
@@ -176,11 +179,6 @@ function TranscriptLine(
         </button>
         <LineText line={props.line} highlights={highlightsOf(props.review, props.line.id)} />
         <span class={styles.tools}>
-          <Show when={props.switchesTo}>
-            {(language) => (
-              <Badge title={`Switches to ${LANGUAGE_NAMES[language()]}`}>{language().toUpperCase()}</Badge>
-            )}
-          </Show>
           <For each={lineNotes()} keyed={(note) => note.id}>
             {(note) => (
               <Badge tone={NOTE_TYPES[note().type].tone} title={note().note || undefined}>

@@ -52,9 +52,11 @@ export function AddFrom(props: Props) {
             {(choice) => <option value={choice().id}>{choice().text}</option>}
           </For>
         </Select>
-        <Button type="submit" size="small" disabled={adding.busy() || chosen() === ""}>
-          Add
-        </Button>
+        <Show when={chosen()}>
+          <Button type="submit" size="small" disabled={adding.busy()}>
+            Add
+          </Button>
+        </Show>
         <ErrorText>{adding.error()}</ErrorText>
       </form>
     </Show>

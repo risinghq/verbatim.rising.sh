@@ -2,7 +2,7 @@ import { createMemo, For, Show } from "solid-js";
 import type { AnnotationView } from "../shared/notes";
 import type { Review } from "../shared/review";
 import { count, formatClock } from "../lib/format";
-import { NoteRow } from "./NoteRow";
+import { NoteList } from "./NoteList";
 import { Button } from "../ui/Button";
 import { List, ListDetail, ListItem, ListSummary, ListTitle } from "../ui/List";
 
@@ -73,19 +73,13 @@ export function TurnsPanel(props: { review: Review; onJump: (lineId: string) => 
                         </Button>
                       </div>
                       <Show when={answer().notes.length > 0}>
-                        <List>
-                          <For each={answer().notes} keyed={(note) => note.id}>
-                            {(note) => (
-                              <NoteRow
-                                note={note()}
-                                lesson={props.review.lesson}
-                                line={lines().get(note().lineId)}
-                                onJump={props.onJump}
-                                reload={props.reload}
-                              />
-                            )}
-                          </For>
-                        </List>
+                        <NoteList
+                          notes={answer().notes}
+                          lesson={props.review.lesson}
+                          lines={lines()}
+                          onJump={props.onJump}
+                          reload={props.reload}
+                        />
                       </Show>
                     </div>
                   </details>

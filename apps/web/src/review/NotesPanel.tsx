@@ -1,9 +1,8 @@
-import { createMemo, For, Show } from "solid-js";
+import { createMemo, Show } from "solid-js";
 import type { Review } from "../shared/review";
 import { Empty } from "../ui/Empty";
-import { List } from "../ui/List";
 import { LessonAnkiExport } from "./LessonAnkiExport";
-import { NoteRow } from "./NoteRow";
+import { NoteList } from "./NoteList";
 
 export function NotesPanel(props: { review: Review; onJump: (lineId: string) => void; reload: () => void }) {
   const lines = createMemo(() => new Map(props.review.lines.map((line) => [line.id, line])));
@@ -28,19 +27,13 @@ export function NotesPanel(props: { review: Review; onJump: (lineId: string) => 
       }
     >
       <div class="stack-sm">
-        <List>
-          <For each={notes()} keyed={(note) => note.id}>
-            {(note) => (
-              <NoteRow
-                note={note()}
-                lesson={props.review.lesson}
-                line={lines().get(note().lineId)}
-                onJump={props.onJump}
-                reload={props.reload}
-              />
-            )}
-          </For>
-        </List>
+        <NoteList
+          notes={notes()}
+          lesson={props.review.lesson}
+          lines={lines()}
+          onJump={props.onJump}
+          reload={props.reload}
+        />
         <LessonAnkiExport lessonId={props.review.lesson.id} title={props.review.lesson.title} />
       </div>
     </Show>

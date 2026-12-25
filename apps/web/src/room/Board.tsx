@@ -232,8 +232,10 @@ function AddQuestion(props: { lessonId: string; changed: () => void }) {
   const adding = createTask();
   const add = (event: SubmitEvent) => {
     event.preventDefault();
+    const topic = text().trim();
+    if (!topic) return;
     void adding.run(
-      () => addAgendaItem(props.lessonId, { kind: "topic", text: text().trim() }),
+      () => addAgendaItem(props.lessonId, { kind: "topic", text: topic }),
       () => {
         setText("");
         props.changed();
@@ -252,9 +254,11 @@ function AddQuestion(props: { lessonId: string; changed: () => void }) {
         value={text()}
         onInput={(event) => setText(event.currentTarget.value)}
       />
-      <Button type="submit" size="small" disabled={adding.busy() || text().trim() === ""}>
-        Add
-      </Button>
+      <Show when={text().trim()}>
+        <Button type="submit" size="small" disabled={adding.busy()}>
+          Add
+        </Button>
+      </Show>
       <ErrorText>{adding.error()}</ErrorText>
     </form>
   );

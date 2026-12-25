@@ -183,4 +183,5 @@ left out of the table.
   underlined words. A line-level note contributes the spans it quotes (`'th'`,
   `"much faster"`), which must sit on word boundaries; with no quotes, its own
   text. Terms are lowercased, and edge punctuation is stripped.
-- **Notes.** How many notes the lesson has. Each row links to its lesson.
+- **Notes.** How many notes the lesson has. Each row links to its lesson, newest
+  first.

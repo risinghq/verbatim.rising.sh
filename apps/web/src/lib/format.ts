@@ -16,12 +16,15 @@ export function formatLength(ms: number | null): string | null {
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`;
 }
 
+/** "Mon, 21 Dec", with the year once it is not this one. */
 export function formatDate(ms: number): string {
-  return new Date(ms).toLocaleDateString(undefined, {
+  const date = new Date(ms);
+  const thisYear = date.getFullYear() === new Date().getFullYear();
+  return date.toLocaleDateString(undefined, {
     weekday: "short",
     day: "numeric",
     month: "short",
-    year: "numeric",
+    year: thisYear ? undefined : "numeric",
   });
 }
 

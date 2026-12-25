@@ -126,8 +126,8 @@ only, and counts a word with any of `áéíóúñ¿¡` as Spanish. The language 
 more words wins. A tie, or a line with no telling word, has no language. Nothing
 is stored, so a better detector can replace it without a migration.
 
-The transcript shows `EN` or `ES` on the line where the talk changes language,
-not on every line.
+The transcript names the language beside the speaker where the talk changes
+language, not on every line.
 
 ## Notes
 

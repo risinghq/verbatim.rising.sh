@@ -11,11 +11,14 @@ const ROOM = "/room";
 /** How often a waiting page looks for a lesson the partner opened. */
 export const ROOM_POLL_MS = 10_000;
 
-/** The way into the room. It says so when the lesson there is already on. */
-export function RoomLink() {
+/**
+ * The way into the room. It says so when the lesson there is already on.
+ * It is `second` where the page asks for something else first, unless a lesson is on.
+ */
+export function RoomLink(props: { second?: boolean }) {
   const { me } = useAccount();
   return (
-    <LinkButton href={ROOM} variant="primary">
+    <LinkButton href={ROOM} variant={props.second && !me().roomOpen ? undefined : "primary"}>
       {me().roomOpen ? "Join the lesson" : "Open the room"}
     </LinkButton>
   );

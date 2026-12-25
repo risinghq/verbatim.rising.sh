@@ -58,7 +58,6 @@ function QuestionBank() {
           </Button>
         </Show>
       </PageHeader>
-      <p class="muted">Ask one on the lesson's board, or tag an answer with one afterwards.</p>
       <Show when={editing() === NEW}>
         <QuestionForm onSaved={saved} onCancel={() => setEditing(null)} />
       </Show>
@@ -67,7 +66,7 @@ function QuestionBank() {
           when={questions().length > 0}
           fallback={
             <Empty title="No questions yet">
-              <p class="muted">Write the first question you plan to ask.</p>
+              <p class="muted">Write one, then ask it on the lesson's board or tag an answer with it.</p>
             </Empty>
           }
         >

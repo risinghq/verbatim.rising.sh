@@ -25,7 +25,7 @@
   --radius-list: 8px;
   --radius-overlay: 12px;
 
-  --header-height: 2.4375rem;
+  --header-height: 3rem;
   --notice-height: 0px;
   --sidebar-width: 13.75rem;
   --menu-width: 14rem;
@@ -135,6 +135,6 @@
     --control-sm: 2.75rem;
     --control-lg: 2.75rem;
     --label-size-sm: var(--text-base);
-    --header-height: 3.3125rem;
+    --header-height: 3.75rem;
   }
 }
