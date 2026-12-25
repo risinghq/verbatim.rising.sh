@@ -22,8 +22,8 @@ const questionPatch = question.partial();
 const segmentPatch = segment.partial();
 
 export async function questions() {
-  const { db } = await signedIn();
-  return interview.listQuestions(db);
+  const { db, user } = await signedIn();
+  return interview.listQuestions(db, user);
 }
 
 export async function addQuestion(input: z.input<typeof question>) {

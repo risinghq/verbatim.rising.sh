@@ -182,8 +182,8 @@ can be deleted only by whoever recorded it, and a note's model recording can be
 saved or deleted only by the note's author.
 
 The question bank is outside any lesson. `questions` needs only a signed-in
-user, so a student reads the whole bank. Writing a question calls
-`requireTutor`.
+user, so a student reads the whole bank. Adding a question calls `requireTutor`.
+Only its author can edit or delete it.
 
 The web UI hides controls the Worker would refuse. The Worker's check is the
 rule.

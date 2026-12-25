@@ -12,7 +12,7 @@ import {
 import { requireTutor, tutorLesson, type Lesson } from "../people/access";
 import type { Db } from "../db/client";
 import { agendaItems, lines, questions, segments, users } from "../db/schema";
-import { notFound, Refused } from "../errors";
+import { forbidden, notFound, Refused } from "../errors";
 import type { User } from "../people/users";
 
 const MAX_PROMPT_LENGTH = 2000;
@@ -56,7 +56,7 @@ export const questionView = ({ id, topic, difficulty, prompt, tags }: QuestionVi
 });
 
 /** The shared question bank, newest first, with how many segments cite each. */
-export async function listQuestions(db: Db): Promise<Question[]> {
+export async function listQuestions(db: Db, user: User): Promise<Question[]> {
   const rows = await db
     .select({ question: questions, usageCount: db.$count(segments, eq(segments.questionId, questions.id)) })
     .from(questions)
@@ -66,6 +66,7 @@ export async function listQuestions(db: Db): Promise<Question[]> {
     createdAt: question.createdAt,
     updatedAt: question.updatedAt,
     usageCount,
+    mine: question.createdBy === user.id,
   }));
 }
 
@@ -92,14 +93,21 @@ async function findQuestion(db: Db, questionId: string) {
   return question;
 }
 
+/** A question the user may change. Every tutor asks from the bank, so only the author rewrites it. */
+async function ownQuestion(db: Db, user: User, questionId: string) {
+  requireTutor(user);
+  const question = await findQuestion(db, questionId);
+  if (question.createdBy !== user.id) throw forbidden("Only the author of this question can change it");
+  return question;
+}
+
 export async function updateQuestion(
   db: Db,
   user: User,
   questionId: string,
   patch: Partial<QuestionInput>,
 ): Promise<void> {
-  requireTutor(user);
-  const question = await findQuestion(db, questionId);
+  const question = await ownQuestion(db, user, questionId);
   const changes = {
     ...(patch.topic === undefined ? {} : { topic: patch.topic }),
     ...(patch.difficulty === undefined ? {} : { difficulty: patch.difficulty }),
@@ -115,8 +123,7 @@ export async function updateQuestion(
 
 /** A question a lesson cites stays, so tagged segments keep their meaning. */
 export async function removeQuestion(db: Db, user: User, questionId: string): Promise<void> {
-  requireTutor(user);
-  const question = await findQuestion(db, questionId);
+  const question = await ownQuestion(db, user, questionId);
   const used =
     (await db.select({ n: count() }).from(segments).where(eq(segments.questionId, question.id)).get())?.n ??
     0;

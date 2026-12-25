@@ -115,16 +115,18 @@ function QuestionRow(props: { question: Question; onEdit: () => void }) {
         <ListTitle>{props.question.prompt}</ListTitle>
         <ListDetail>{details()}</ListDetail>
       </ListMain>
-      <ListAction>
-        <Button
-          variant="quiet"
-          size="small"
-          aria-label={`Edit: ${props.question.prompt}`}
-          onClick={() => props.onEdit()}
-        >
-          Edit
-        </Button>
-      </ListAction>
+      <Show when={props.question.mine}>
+        <ListAction>
+          <Button
+            variant="quiet"
+            size="small"
+            aria-label={`Edit: ${props.question.prompt}`}
+            onClick={() => props.onEdit()}
+          >
+            Edit
+          </Button>
+        </ListAction>
+      </Show>
     </ListRow>
   );
 }
