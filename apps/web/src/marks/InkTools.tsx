@@ -1,4 +1,3 @@
-import type { JSX } from "@solidjs/web";
 import { For } from "solid-js";
 import { ANNOTATION_TYPES } from "../shared/notes";
 import { NOTE_TYPES } from "../lib/labels";
@@ -12,9 +11,9 @@ export function DrawButton(props: { ink: InkState }) {
 }
 
 /** What the pen does, shown while drawing in the place of the Draw button. */
-export function InkTools(props: { ink: InkState; class?: JSX.ClassValue }) {
+export function InkTools(props: { ink: InkState }) {
   return (
-    <div class={["row wrap", styles.tools, props.class]} role="toolbar" aria-label="Draw on the transcript">
+    <div class={["row wrap", styles.tools]} role="toolbar" aria-label="Draw on the transcript">
       <Button size="small" onClick={props.ink.stop}>
         Done
       </Button>
