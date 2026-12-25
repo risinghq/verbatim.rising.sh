@@ -1,10 +1,9 @@
 import { createSignal, flush, Match, Show, Switch } from "solid-js";
 import { useLocation } from "@solidjs/router";
-import { counted, formatDateTime, formatLength } from "../lib/format";
+import { formatDateTime, formatLength } from "../lib/format";
 import { createKeys } from "../lib/keys";
 import { isUnderway, LESSON_STATUS } from "../lib/labels";
 import { Badge } from "../ui/Badge";
-import { LinkButton } from "../ui/Button";
 import { Empty } from "../ui/Empty";
 import { ErrorText } from "../ui/ErrorText";
 import { Notice } from "../ui/Notice";
@@ -181,23 +180,30 @@ function HeldHeader(props: LessonViewProps) {
     const { startedAt, endedAt } = lesson();
     return endedAt === null ? null : formatLength(endedAt - startedAt);
   };
+  const planned = () => props.review.agenda.length;
   return (
     <LessonHeader
       review={props.review}
       reload={props.reload}
       scrolls
       wide
-      detail={[formatDateTime(lesson().startedAt), length()].filter(Boolean).join(" · ")}
-    >
-      <Show when={lesson().status === "incomplete" && !isBlank(props.review)}>
-        <Badge tone={LESSON_STATUS[lesson().status].tone}>{LESSON_STATUS[lesson().status].label}</Badge>
-      </Show>
-      <Show when={!lesson().readOnly || props.review.agenda.length > 0}>
-        <LinkButton href={`/lessons/${lesson().id}/plan`}>
-          {counted("Plan", props.review.agenda.length)}
-        </LinkButton>
-      </Show>
-    </LessonHeader>
+      mark={
+        <Show when={lesson().status === "incomplete" && !isBlank(props.review)}>
+          <Badge tone={LESSON_STATUS[lesson().status].tone}>{LESSON_STATUS[lesson().status].label}</Badge>
+        </Show>
+      }
+      detail={
+        <>
+          {[formatDateTime(lesson().startedAt), length()].filter(Boolean).join(" · ")}
+          <Show when={!lesson().readOnly || planned() > 0}>
+            {" · "}
+            <a class="line-link" href={`/lessons/${lesson().id}/plan`}>
+              {planned() > 0 ? `Plan (${planned()})` : "Plan"}
+            </a>
+          </Show>
+        </>
+      }
+    />
   );
 }
 

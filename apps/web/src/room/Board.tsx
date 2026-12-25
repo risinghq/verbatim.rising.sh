@@ -160,7 +160,7 @@ function Agenda(props: PartProps) {
 
   return (
     <section class="stack-sm">
-      <h2>Questions</h2>
+      <h2 class="muted">Questions</h2>
       <Show when={props.board.agenda.length > 0}>
         <List>
           <For each={props.board.agenda} keyed={(entry) => entry.id}>

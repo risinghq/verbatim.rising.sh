@@ -25,7 +25,7 @@ export default function DataPage() {
 function YourData() {
   return (
     <section class="stack-sm">
-      <h2>Download a copy</h2>
+      <h2 class="muted">Download a copy</h2>
       <Panel class="stack-sm">
         <p class="muted">
           One JSON file with your lessons, their agendas, transcripts and notes, your review cards and your
@@ -57,7 +57,7 @@ function DeleteAccount() {
 
   return (
     <section class="stack-sm">
-      <h2>Delete account</h2>
+      <h2 class="muted">Delete account</h2>
       <Panel tone="danger" class="stack-sm">
         <p class="muted">
           This deletes your account now and cannot be undone. Your review cards, takes and model recordings go

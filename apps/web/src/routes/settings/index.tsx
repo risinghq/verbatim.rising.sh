@@ -40,7 +40,7 @@ function Profile() {
 
   return (
     <section class="stack-sm">
-      <h2>Profile</h2>
+      <h2 class="muted">Profile</h2>
       <Panel class="stack">
         <div class={styles.person}>
           <Avatar name={me().name} picture={me().picture} />
@@ -89,7 +89,7 @@ function Partner() {
 
   return (
     <section class="stack-sm">
-      <h2>Partner</h2>
+      <h2 class="muted">Partner</h2>
       <Panel class="stack">
         <Show
           when={me().partner}
@@ -108,11 +108,14 @@ function Partner() {
             <>
               <div class={styles.person}>
                 <Avatar name={partner().name} picture={partner().picture} />
-                <span class="grow">
-                  {me().role === "tutor" ? "You tutor" : "You learn with"} <strong>{partner().name}</strong>.
+                <span class={styles.account}>
+                  <span class={styles.address}>{partner().name}</span>
+                  <span class="muted">{me().role === "tutor" ? "Your student" : "Your tutor"}</span>
                 </span>
                 <Show when={!confirming()}>
-                  <Button onClick={() => setConfirming(true)}>Leave partner</Button>
+                  <Button aria-label="Leave partner" onClick={() => setConfirming(true)}>
+                    Leave
+                  </Button>
                 </Show>
               </div>
               <Show when={confirming()}>

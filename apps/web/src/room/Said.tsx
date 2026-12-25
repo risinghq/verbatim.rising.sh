@@ -36,7 +36,9 @@ export function Said(props: { board: SessionBoard; lessonId: string; changed: ()
     <Show when={props.board.lines.length > 0 || props.board.earlier.length > 0}>
       <div class={props.board.earlier.length > 0 && styles.takes}>
         <div class="stack-sm">
-          <Show when={props.board.earlier[0]}>{(previous) => <h2>Take {previous().number + 1}</h2>}</Show>
+          <Show when={props.board.earlier[0]}>
+            {(previous) => <h2 class="muted">Take {previous().number + 1}</h2>}
+          </Show>
           <Show
             when={props.board.lines.length > 0}
             fallback={
@@ -88,7 +90,7 @@ export function Said(props: { board: SessionBoard; lessonId: string; changed: ()
       <Show when={props.board.answer}>
         {(segment) => (
           <section class="stack-sm">
-            <h2>How the answer went</h2>
+            <h2 class="muted">How the answer went</h2>
             <Show when={props.board.viewerRole === "tutor"} fallback={<RubricView segment={segment()} />}>
               <RubricEditor segment={segment()} reload={props.changed} />
             </Show>
@@ -106,7 +108,7 @@ function EarlierTakes(props: { takes: EarlierTake[]; annotations: AnnotationView
       <For each={props.takes} keyed={(take) => take.turnId}>
         {(take) => (
           <section class="stack-sm">
-            <h2>Take {take().number}</h2>
+            <h2 class="muted">Take {take().number}</h2>
             <Show when={take().lines.length > 0} fallback={<p class="muted">No words heard.</p>}>
               <ol class={styles.said} aria-label={`What was said in take ${take().number}`}>
                 <For each={take().lines} keyed={(line) => line.id}>

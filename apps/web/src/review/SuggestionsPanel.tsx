@@ -53,7 +53,9 @@ export function SuggestedNotes(props: {
       </Show>
       <Show when={props.analysis.suggestions.length > 0}>
         <section class="stack-sm" aria-labelledby="suggested-notes">
-          <h2 id="suggested-notes">Suggested notes</h2>
+          <h2 id="suggested-notes" class="muted">
+            Suggested notes
+          </h2>
           <List>
             <For each={props.analysis.suggestions} keyed={(suggestion) => suggestion.id}>
               {(suggestion) => (

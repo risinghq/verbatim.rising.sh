@@ -43,7 +43,7 @@ function LessonTable(props: { lessons: LessonTrend[] }) {
   const { me } = useAccount();
   return (
     <section class="stack-sm">
-      <h2>
+      <h2 class="muted">
         {me().role === "tutor" ? `${firstName(me().partner?.name ?? "Your student")}’s` : "Your"} English
       </h2>
       <div class={styles.scroll}>
@@ -101,7 +101,7 @@ function LessonTable(props: { lessons: LessonTrend[] }) {
 function Recurring(props: { terms: RecurringTerm[] }) {
   return (
     <section class="stack-sm">
-      <h2>Comes up again</h2>
+      <h2 class="muted">Comes up again</h2>
       <Show
         when={props.terms.length > 0}
         fallback={<p class="muted">No word has been noted more than once yet.</p>}

@@ -25,6 +25,6 @@
 .itemText {
   flex: 1;
   min-width: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   overflow-wrap: anywhere;
 }
