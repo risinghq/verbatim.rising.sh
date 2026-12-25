@@ -10,6 +10,8 @@ import { Notice } from "../ui/Notice";
 import { Tabs } from "../ui/Tabs";
 import { InterviewPanel, type Span } from "./InterviewPanel";
 import { LessonHeader, type LessonViewProps } from "./LessonFrame";
+import { createInk } from "../marks/createInk";
+import { DrawButton, InkTools } from "../marks/InkTools";
 import type { Composer } from "../marks/Notes";
 import { NotesPanel } from "./NotesPanel";
 import { createPanes } from "./panes";
@@ -59,6 +61,12 @@ function LessonPanes(props: LessonViewProps) {
   const [span, setSpan] = createSignal<Span | null>(null);
   const playback = createPlayback(() => props.review, linkedLine);
   const { player } = playback;
+  const ink = createInk({
+    lessonId: () => lesson().id,
+    ink: () => props.review.ink,
+    reload: () => props.reload(),
+  });
+  const drawing = () => ink.mode() !== "off";
   const panes = createPanes({ review: () => props.review, tagging: () => span() !== null, linkedLine });
 
   const jump = (lineId: string) => {
@@ -110,22 +118,34 @@ function LessonPanes(props: LessonViewProps) {
           aria-label="Transcript"
           hidden={panes.transcriptHidden()}
         >
-          <PlayerBar
-            class={styles.player}
-            player={player}
-            lines={props.review.lines}
-            follow={playback.following()}
-            onFollow={playback.follow}
-            onPlay={playback.playOn}
-            onLine={playback.setCurrent}
-          />
+          <div class={styles.pinned} data-drawing={drawing() ? "" : undefined}>
+            <div class={styles.player}>
+              <PlayerBar
+                player={player}
+                lines={props.review.lines}
+                follow={playback.following()}
+                onFollow={playback.follow}
+                onPlay={playback.playOn}
+                onLine={playback.setCurrent}
+              >
+                <Show when={editable() && props.review.lines.length > 0}>
+                  <DrawButton ink={ink} />
+                </Show>
+              </PlayerBar>
+            </div>
+            <Show when={drawing()}>
+              <InkTools ink={ink} class={styles.tools} />
+            </Show>
+          </div>
           <ErrorText>{player.error()}</ErrorText>
+          <ErrorText>{ink.error()}</ErrorText>
           <Transcript
             review={props.review}
             player={player}
             current={playback.current()}
             isTutor={canTag()}
             composer={composer()}
+            ink={ink}
             onPlay={playback.playFromLine}
             onCompose={setComposer}
             onSpan={tagSpan}

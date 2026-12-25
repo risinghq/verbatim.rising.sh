@@ -14,6 +14,7 @@ import type {
 import type { InkPoint } from "../../src/shared/ink.ts";
 import { applyReview, DAY_MS, newCardState, type Grade } from "../../src/shared/scheduling.ts";
 import { durationOf, timed } from "./audio.ts";
+import { people } from "./people.ts";
 import {
   interview,
   interviewNotes,
@@ -165,6 +166,7 @@ function pairOnACall(rows: LessonRows, now: number): void {
     meetUrl: "https://meet.google.com/abc-defg-hij",
   });
   addAgenda(rows, "live", "hugo", now, ["Your week", "Ordering food by phone"]);
+  addLines(rows, "live", pair, smallTalk);
 
   // Reviewed today, so nothing is due.
   rows.lessons.push({
@@ -291,17 +293,19 @@ function addLines(
   spoken: SpokenLine[],
   wordMs?: number,
 ): void {
-  timed(spoken, wordMs).forEach(({ speaker, text, startMs, endMs }, ord) =>
+  timed(spoken, wordMs).forEach(({ speaker, text, startMs, endMs }, ord) => {
+    const speakerId = speaker === "tutor" ? pair.tutorId : pair.studentId;
     rows.lines.push({
       id: lineId(lessonId, ord),
       lessonId,
-      speakerId: speaker === "tutor" ? pair.tutorId : pair.studentId,
+      speakerId,
+      speakerLabel: people.find((person) => person.id === speakerId)?.name,
       text,
       startMs,
       endMs,
       ord,
-    }),
-  );
+    });
+  });
 }
 
 const lineId = (lessonId: string, ord: number) => `${lessonId}-line-${ord}`;

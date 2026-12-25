@@ -8,6 +8,7 @@ import type { Picked } from "../lib/textRange";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { Empty } from "../ui/Empty";
+import type { InkState } from "../marks/createInk";
 import { Ink } from "../marks/Ink";
 import type { Span } from "./InterviewPanel";
 import { type Composer, type Highlight, LineText, NoteComposer, noteHighlights } from "../marks/Notes";
@@ -20,6 +21,7 @@ type TranscriptProps = {
   current: number;
   isTutor: boolean;
   composer: Composer | null;
+  ink: InkState;
   onPlay: (index: number) => void;
   onCompose: (composer: Composer | null) => void;
   onSpan: (span: Span) => void;
@@ -62,22 +64,13 @@ export function Transcript(props: TranscriptProps) {
         />
       }
     >
-      <Ink
-        lessonId={props.review.lesson.id}
-        ink={props.review.ink}
-        editable={!props.review.lesson.readOnly}
-        reload={props.reload}
-        aside={
-          <>
-            <Show when={!props.review.lesson.readOnly && props.review.annotations.length === 0}>
-              <p class="muted">
-                Select words to note them{props.isTutor && ", or select across lines to tag an answer"}.
-              </p>
-            </Show>
-            <Shortcuts {...props} />
-          </>
-        }
-      >
+      <Show when={!props.review.lesson.readOnly && props.review.annotations.length === 0}>
+        <p class="muted">
+          Select words to note them{props.isTutor && ", or select across lines to tag an answer"}.
+        </p>
+      </Show>
+      <Shortcuts {...props} />
+      <Ink ink={props.ink}>
         <Selectable label={label} onPick={pick}>
           <div class={styles.lines}>
             <For each={props.review.lines} keyed={(line) => line.id}>
@@ -174,10 +167,8 @@ function TranscriptLine(
         </button>
         <Show when={startsSpeaker() || props.switchesTo || startsAnswer()}>
           <p class={styles.speaker}>
-            <span>
-              {speakerOf(props.line) ?? "Speaker"}
-              <Show when={props.switchesTo}>{(language) => ` · ${LANGUAGE_NAMES[language()]}`}</Show>
-            </span>
+            <span class={styles.name}>{speakerOf(props.line) ?? "Speaker"}</span>
+            <Show when={props.switchesTo}>{(language) => <span>· {LANGUAGE_NAMES[language()]}</span>}</Show>
             <Show when={startsAnswer()}>
               <Badge tone="purple" title={answer()?.question?.prompt}>
                 Answer

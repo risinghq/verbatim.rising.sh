@@ -32,8 +32,8 @@ export function PlayerBar(props: {
   onFollow: () => void;
   onPlay: (recordingMs: number) => void;
   onLine: (index: number) => void;
-  /** The page places the bar, since it knows what else sticks. */
-  class?: JSX.ClassValue;
+  /** Stands at the end of the bar, and alone when there is no recording. */
+  children?: JSX.Element;
 }) {
   const [positionMs, setPositionMs] = createSignal(0);
   const ready = () => props.player.status() === "ready";
@@ -75,8 +75,11 @@ export function PlayerBar(props: {
   };
 
   return (
-    <Show when={ready() || props.player.status() === "loading"}>
-      <div class={[styles.bar, props.class]} data-player aria-label="Recording">
+    <Show
+      when={ready() || props.player.status() === "loading"}
+      fallback={<div class={styles.alone}>{props.children}</div>}
+    >
+      <div class={styles.bar} data-player aria-label="Recording">
         <PlayButton
           playing={listening()}
           name="recording"
@@ -94,7 +97,8 @@ export function PlayerBar(props: {
           }}
         />
         <span class={["muted", styles.time]}>
-          {formatClock(positionMs())} / {formatClock(lengthMs())}
+          {formatClock(positionMs())}
+          <span class={styles.length}> / {formatClock(lengthMs())}</span>
         </span>
         <Show
           when={listening() && !props.follow}
@@ -114,6 +118,7 @@ export function PlayerBar(props: {
             Follow
           </Button>
         </Show>
+        {props.children}
       </div>
     </Show>
   );

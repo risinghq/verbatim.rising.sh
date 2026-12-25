@@ -83,19 +83,19 @@ export function LessonHeader(
 ) {
   const [renaming, setRenaming] = createSignal(false);
   return (
-    <>
-      <PageHeader
-        title={titleOf(props.review)}
-        detail={props.detail}
-        mark={props.mark}
-        scrolls={props.scrolls}
-        wide={props.wide}
-        onRename={props.review.lesson.readOnly || renaming() ? undefined : () => setRenaming(true)}
-      />
-      <Show when={renaming()}>
-        <TitleEditor review={props.review} reload={props.reload} onClose={() => setRenaming(false)} />
-      </Show>
-    </>
+    <PageHeader
+      title={titleOf(props.review)}
+      detail={props.detail}
+      mark={props.mark}
+      scrolls={props.scrolls}
+      wide={props.wide}
+      onRename={props.review.lesson.readOnly ? undefined : () => setRenaming(true)}
+      editor={
+        renaming() ? (
+          <TitleEditor review={props.review} reload={props.reload} onClose={() => setRenaming(false)} />
+        ) : undefined
+      }
+    />
   );
 }
 

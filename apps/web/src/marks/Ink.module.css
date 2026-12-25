@@ -1,21 +1,3 @@
-/* The draw tools stay one row on a phone, and the colours scroll sideways. */
-@media (max-width: 40rem) {
-  .tools {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .colours {
-    flex: none;
-    flex-wrap: nowrap;
-  }
-
-  .tool {
-    flex: none;
-  }
-}
-
 .surface {
   position: relative;
 }

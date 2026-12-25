@@ -5,12 +5,30 @@
   align-items: start;
 }
 
-.player {
+/* The recording, or the pen while drawing. Both take the same cell, so the lines stay in place. */
+.pinned {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   position: sticky;
   top: calc(var(--notice-height) + var(--header-height) + var(--space-2));
   z-index: 1;
   /* Covers the lines that scroll through the gap above it. */
   box-shadow: 0 calc(-1 * var(--space-2)) 0 var(--surface);
+}
+
+.pinned > * {
+  grid-area: 1 / 1;
+}
+
+.pinned[data-drawing] .player {
+  visibility: hidden;
+}
+
+.tools {
+  padding-inline: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
 }
 
 .side {
@@ -41,7 +59,7 @@
     display: contents;
   }
 
-  .player {
+  .pinned {
     top: calc(var(--page-top) + var(--target) + 1px);
     z-index: var(--layer-overlay);
     box-shadow: none;

@@ -12,6 +12,8 @@ export function PageHeader(props: {
   detail?: JSX.Element;
   /** Makes the title the button that renames what the page shows. */
   onRename?: () => void;
+  /** Takes the place of the title while it is renamed. */
+  editor?: JSX.Element;
   /** A status that stands beside the title. */
   mark?: JSX.Element;
   /** The title is cut where it does not fit, for a bar whose height must hold still. */
@@ -38,14 +40,21 @@ export function PageHeader(props: {
         )}
       </Show>
       <div class={[styles.title, props.oneLine && styles.oneLine]}>
-        <h1 title={props.oneLine ? props.title : undefined}>
-          <Show when={props.onRename} fallback={props.title}>
-            <button type="button" class={styles.rename} title="Rename" onClick={() => props.onRename?.()}>
-              {props.title}
-              <Pencil size={14} aria-hidden="true" />
-            </button>
-          </Show>
-        </h1>
+        <Show
+          when={props.editor}
+          fallback={
+            <h1 title={props.oneLine ? props.title : undefined}>
+              <Show when={props.onRename} fallback={props.title}>
+                <button type="button" class={styles.rename} title="Rename" onClick={() => props.onRename?.()}>
+                  {props.title}
+                  <Pencil size={14} aria-hidden="true" />
+                </button>
+              </Show>
+            </h1>
+          }
+        >
+          {(editor) => <>{editor()}</>}
+        </Show>
         {props.mark}
         <Show when={props.detail}>
           {(detail) => <span class={["muted", styles.detail]}>{detail()}</span>}

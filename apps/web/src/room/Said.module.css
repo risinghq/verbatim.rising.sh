@@ -5,6 +5,11 @@
   overscroll-behavior: contain;
 }
 
+.draw {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .said {
   display: flex;
   flex-direction: column;
