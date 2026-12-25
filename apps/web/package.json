@@ -32,7 +32,7 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.1.1",
     "@cloudflare/vitest-plugin": "^1.12.1",
-    "@risinghq/ui": "^0.0.21",
+    "@risinghq/ui": "^0.0.27",
     "@solidjs/vite-plugin": "^3.0.1",
     "@types/node": "^26.6.6",
     "@types/sql.js": "^1.16.1",
