@@ -12,7 +12,8 @@
   position: sticky;
   top: calc(var(--notice-height) + var(--header-height) + var(--space-2));
   z-index: 1;
-  /* Covers the lines that scroll through the gap above it. */
+  /* The background and the shadow cover the lines that scroll under it and through the gap above it. */
+  background: var(--surface);
   box-shadow: 0 calc(-1 * var(--space-2)) 0 var(--surface);
 }
 
@@ -22,11 +23,6 @@
 
 .pinned[data-drawing] .player {
   visibility: hidden;
-}
-
-/* No card: each tool has its own border. The background covers the lines that scroll under it. */
-.tools {
-  background: var(--surface);
 }
 
 .side {
@@ -40,7 +36,7 @@
   /* One pane at a time. A flex column, because a sticky grid item cannot leave its row. */
   .review {
     /* The tabs, the player under them and a gap. What scrolls into view stops below it. */
-    --pinned-height: calc(var(--page-top) + 2 * var(--target) + var(--space-8));
+    --pinned-height: calc(var(--page-top) + 2 * var(--target) + var(--space-2) + var(--space-8));
 
     display: flex;
     flex-direction: column;
@@ -58,9 +54,8 @@
   }
 
   .pinned {
-    top: calc(var(--page-top) + var(--target) + 1px);
+    top: calc(var(--page-top) + var(--target) + 1px + var(--space-2));
     z-index: var(--layer-overlay);
-    box-shadow: none;
   }
 
   .tabs {
@@ -71,5 +66,7 @@
     z-index: var(--layer-overlay);
     order: -1;
     background: var(--surface);
+    /* The border is a fraction of a pixel on a dense screen, so lines would show under it. */
+    box-shadow: 0 1px 0 var(--surface);
   }
 }

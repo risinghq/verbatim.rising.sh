@@ -134,7 +134,7 @@ function LessonPanes(props: LessonViewProps) {
               </PlayerBar>
             </div>
             <Show when={drawing()}>
-              <InkTools ink={ink} class={styles.tools} />
+              <InkTools ink={ink} />
             </Show>
           </div>
           <ErrorText>{player.error()}</ErrorText>
