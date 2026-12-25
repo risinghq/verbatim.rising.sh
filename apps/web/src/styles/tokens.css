@@ -7,13 +7,11 @@
    heights, motion and the small radii are the kit's own. */
 :root {
   /* Type. The kit's --text-xs is for labels and details under a title, --text-base for the
-     interface, and --text-lg for a page's name and words the student reads or says. */
+     interface, and --text-lg for a passage the student reads. */
   font-family: "Inter Variable", system-ui, sans-serif;
   font-feature-settings: "cv11", "ss01";
-  /* The title of a page outside the app's menu. */
+  /* The title of a page outside the app's menu, and the live words on the room's board. */
   --text-title: 1.5rem;
-  /* The question on the room's board, read from across a call. */
-  --text-display: clamp(1.5rem, 1rem + 2vw, 2.25rem);
   /* The kit sets its controls at --text-sm. Here they match the text around them. */
   --text-sm: var(--text-base);
   --label-size-sm: var(--text-xs);

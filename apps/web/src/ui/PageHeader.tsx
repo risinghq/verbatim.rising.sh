@@ -1,6 +1,6 @@
 import { Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { ChevronLeft } from "@lucide/solid";
+import { ChevronLeft, Pencil } from "@lucide/solid";
 import { LinkButton } from "./Button";
 import styles from "./PageHeader.module.css";
 
@@ -9,7 +9,9 @@ export function PageHeader(props: {
   title: string;
   back?: { href: string; label: string };
   /** Said beside the title, or under it where the bar is narrow. */
-  detail?: string;
+  detail?: JSX.Element;
+  /** Makes the title the button that renames what the page shows. */
+  onRename?: () => void;
   /** A status that stands beside the title. */
   mark?: JSX.Element;
   /** The title is cut where it does not fit, for a bar whose height must hold still. */
@@ -36,9 +38,18 @@ export function PageHeader(props: {
         )}
       </Show>
       <div class={[styles.title, props.oneLine && styles.oneLine]}>
-        <h1 title={props.oneLine ? props.title : undefined}>{props.title}</h1>
+        <h1 title={props.oneLine ? props.title : undefined}>
+          <Show when={props.onRename} fallback={props.title}>
+            <button type="button" class={styles.rename} title="Rename" onClick={() => props.onRename?.()}>
+              {props.title}
+              <Pencil size={14} aria-hidden="true" />
+            </button>
+          </Show>
+        </h1>
         {props.mark}
-        <Show when={props.detail}>{(detail) => <span class="muted">{detail()}</span>}</Show>
+        <Show when={props.detail}>
+          {(detail) => <span class={["muted", styles.detail]}>{detail()}</span>}
+        </Show>
       </div>
       {props.children}
     </header>

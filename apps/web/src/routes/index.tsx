@@ -97,7 +97,7 @@ function LessonsBody(props: { lessons: Read<LessonSummary[]>; planning: Task; on
             <div class="stack-lg">
               <Show when={planned().length > 0}>
                 <section class="stack-sm">
-                  <h2>Up next</h2>
+                  <h2 class="muted">Up next</h2>
                   <Show when={planned().length > 1}>
                     <p class="muted">Your next lesson records into the first plan.</p>
                   </Show>
@@ -107,7 +107,7 @@ function LessonsBody(props: { lessons: Read<LessonSummary[]>; planning: Task; on
               <Show when={past().length > 0}>
                 <section class="stack-sm">
                   <Show when={planned().length > 0}>
-                    <h2>Past lessons</h2>
+                    <h2 class="muted">Past lessons</h2>
                   </Show>
                   <LessonList lessons={past()} />
                 </section>

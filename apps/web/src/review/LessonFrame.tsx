@@ -1,7 +1,15 @@
-import { type Component, createMemo, createSignal, Errored, Loading, refresh, Show } from "solid-js";
+import {
+  type Component,
+  createMemo,
+  createSignal,
+  Errored,
+  Loading,
+  onSettled,
+  refresh,
+  Show,
+} from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useParams } from "@solidjs/router";
-import { Pencil } from "@lucide/solid";
 import { MAX_TITLE_LENGTH } from "../shared/lesson";
 import type { Review } from "../shared/review";
 import { renameLesson, review as loadReview } from "../data/lessons";
@@ -71,7 +79,7 @@ export function titleOf({ lesson }: Review): string {
 
 /** The lesson's title bar. Either side can rename the lesson from it. */
 export function LessonHeader(
-  props: LessonViewProps & { detail?: string; scrolls?: boolean; wide?: boolean; children?: JSX.Element },
+  props: LessonViewProps & { detail?: JSX.Element; mark?: JSX.Element; scrolls?: boolean; wide?: boolean },
 ) {
   const [renaming, setRenaming] = createSignal(false);
   return (
@@ -79,21 +87,11 @@ export function LessonHeader(
       <PageHeader
         title={titleOf(props.review)}
         detail={props.detail}
+        mark={props.mark}
         scrolls={props.scrolls}
         wide={props.wide}
-      >
-        {props.children}
-        <Show when={!props.review.lesson.readOnly && !renaming()}>
-          <Button
-            variant="quiet"
-            aria-label="Rename the lesson"
-            title="Rename the lesson"
-            onClick={() => setRenaming(true)}
-          >
-            <Pencil size={16} aria-hidden="true" />
-          </Button>
-        </Show>
-      </PageHeader>
+        onRename={props.review.lesson.readOnly || renaming() ? undefined : () => setRenaming(true)}
+      />
       <Show when={renaming()}>
         <TitleEditor review={props.review} reload={props.reload} onClose={() => setRenaming(false)} />
       </Show>
@@ -105,6 +103,8 @@ function TitleEditor(props: LessonViewProps & { onClose: () => void }) {
   const saved = createMemo(() => props.review.lesson.title ?? "");
   const [title, setTitle] = createSignal(() => saved());
   const saving = createTask();
+  let field!: HTMLInputElement;
+  onSettled(() => field.focus());
   const save = (event: SubmitEvent) => {
     event.preventDefault();
     const name = title().trim() || null;
@@ -119,6 +119,7 @@ function TitleEditor(props: LessonViewProps & { onClose: () => void }) {
   return (
     <form class="row wrap" onSubmit={save}>
       <input
+        ref={field}
         data-slot="input"
         class="grow"
         aria-label="Lesson title"

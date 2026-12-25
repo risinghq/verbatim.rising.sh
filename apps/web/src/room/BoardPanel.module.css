@@ -6,7 +6,7 @@
 }
 
 .question {
-  font-size: var(--text-display);
+  font-size: var(--text-title);
   line-height: 1.25;
   font-weight: 600;
   text-wrap: balance;
@@ -16,5 +16,5 @@
 .idle {
   margin: auto 0;
   color: var(--fg-muted);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
 }
