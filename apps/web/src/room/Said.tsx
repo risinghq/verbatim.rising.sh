@@ -5,11 +5,14 @@ import type { BoardLine, EarlierTake, SessionBoard } from "../shared/room";
 import { NOTE_TYPES } from "../lib/labels";
 import type { Picked } from "../lib/textRange";
 import { notedText, noteRange, WordDiff } from "../marks/Correction";
+import { createInk } from "../marks/createInk";
 import { Ink } from "../marks/Ink";
+import { DrawButton, InkTools } from "../marks/InkTools";
 import { type Composer, LineText, NoteComposer, noteHighlights } from "../marks/Notes";
 import { RubricEditor, RubricView } from "../marks/Rubric";
 import { Selectable } from "../marks/Selectable";
 import { Badge } from "../ui/Badge";
+import { ErrorText } from "../ui/ErrorText";
 import styles from "./Said.module.css";
 
 /**
@@ -20,6 +23,11 @@ import styles from "./Said.module.css";
 export function Said(props: { board: SessionBoard; lessonId: string; changed: () => void }) {
   const [scroller, setScroller] = createSignal<HTMLDivElement>();
   const [composer, setComposer] = createSignal<Composer | null>(null);
+  const ink = createInk({
+    lessonId: () => props.lessonId,
+    ink: () => props.board.ink,
+    reload: () => props.changed(),
+  });
   const count = createMemo(() => props.board.lines.length);
   createEffect(
     () => ({ node: scroller(), count: count(), writing: composer() !== null }),
@@ -47,9 +55,20 @@ export function Said(props: { board: SessionBoard; lessonId: string; changed: ()
               </p>
             }
           >
+            <Show
+              when={ink.mode() !== "off"}
+              fallback={
+                <div class={styles.draw}>
+                  <DrawButton ink={ink} />
+                </div>
+              }
+            >
+              <InkTools ink={ink} />
+            </Show>
+            <ErrorText>{ink.error()}</ErrorText>
             {/* The scroll sits outside the ink surface, so marks move with the words. */}
             <div class={styles.scroll} ref={setScroller}>
-              <Ink lessonId={props.lessonId} ink={props.board.ink} editable reload={props.changed}>
+              <Ink ink={ink}>
                 <Selectable
                   label={(picked) => (picked.kind === "words" ? "Note these words" : null)}
                   onPick={pick}

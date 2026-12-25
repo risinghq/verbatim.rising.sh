@@ -18,3 +18,19 @@
 .end {
   min-width: 4.5rem;
 }
+
+.alone {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* On a phone the slider needs the room, and it shows how much is left. */
+@media (max-width: 40rem) {
+  .length {
+    display: none;
+  }
+
+  .end {
+    min-width: 3.75rem;
+  }
+}

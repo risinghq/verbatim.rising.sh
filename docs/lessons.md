@@ -177,10 +177,12 @@ A note has one of six types, each with its own highlight colour:
 
 ## Ink
 
-**Draw** above the transcript turns the pointer into a pen
-([`Ink.tsx`](../apps/web/src/marks/Ink.tsx)). A stroke can circle a word,
-underline a syllable or link two words. The colour chips use the note type
-colours, so a red circle means the same thing as a red note.
+**Draw** turns the pointer into a pen
+([`createInk.ts`](../apps/web/src/marks/createInk.ts)). It is in the player on
+the lesson page and above the words in the room. While drawing, the pen's tools
+([`InkTools.tsx`](../apps/web/src/marks/InkTools.tsx)) take its place. A stroke
+can circle a word, underline a syllable or link two words. The colour chips use
+the note type colours, so a red circle means the same thing as a red note.
 
 - A stroke anchors to the transcript word nearest its centre. Its points are
   stored in that word's line heights, measured from the word's top-left corner.
