@@ -13,6 +13,22 @@ Queue run locally in workerd, and their state lives in
 `apps/web/.cloudflare/state`. Delete that folder to start from an empty
 database.
 
+## Seeded people
+
+`bun run --filter @verbatim/web seed` replaces everything in the local database
+with made-up people, one for each state a screen can be in: just signed up, a
+pair with no lessons, a student after months of lessons, a tutor with a call
+open. With the dev server up, open `http://localhost:5173/as`, which lists them,
+and pick one to sign in. Only the dev server has that page.
+
+A new state belongs in [`scripts/seed/`](../apps/web/scripts/seed): the person
+in `people.ts`, what they have in `lessons.ts`. Look at a changed screen as each
+person it can meet, on a phone too.
+
+A lesson room needs `RTK_API_TOKEN`, so the seeded call is a linked one.
+
+## Workers AI
+
 Workers AI has no local runtime. By default the AI binding is not connected, so
 the transcribe job fails and a lesson keeps its earlier lines. To run Whisper
 from a local site, set `CLOUDFLARE_API_TOKEN` and start it with
@@ -69,6 +85,7 @@ In `apps/web`:
 | `bun run build`            | Builds the site and the Worker into `.cloudflare/output`.                    |
 | `bun run db:generate`      | Writes a migration in `drizzle/` from `src/server/db/schema.ts`.             |
 | `bun run db:migrate:local` | Applies migrations to the local D1.                                          |
+| `bun run seed`             | Replaces the local data with [seeded people](#seeded-people).                |
 | `bun run types`            | Writes the binding types to `.cloudflare/types` from `cloudflare.config.ts`. |
 | `bun run typecheck`        | `bun run types`, then tsc.                                                   |
 

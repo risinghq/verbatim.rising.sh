@@ -9,6 +9,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "cf d1 migrations apply e69860a2-3175-4e92-b3cc-4d4988ad5980 --dir drizzle --local",
     "db:migrate:remote": "cf d1 migrations apply e69860a2-3175-4e92-b3cc-4d4988ad5980 --dir drizzle",
+    "seed": "bun scripts/seed/seed.ts",
     "types": "cf workers types",
     "lint": "bun scripts/check-styles.ts",
     "typecheck": "bun run types && tsc -p tsconfig.json",

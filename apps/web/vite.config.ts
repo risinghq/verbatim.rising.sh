@@ -2,6 +2,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import { ui } from "@risinghq/ui/vite";
 import { defineConfig, type Plugin } from "vite";
 import { app } from "./vite.app.ts";
+import { signInAsSeeded } from "./vite.sign-in.ts";
 
 /**
  * The build renders the page shell by loading the `ssr` bundle in Node, which
@@ -22,6 +23,7 @@ export default defineConfig(({ command }) => ({
     ...app,
     ui({ context: "app" }),
     shellWithoutBindings,
+    signInAsSeeded,
     // In dev the Worker is the one server environment, so all server code runs in workerd.
     cloudflare({
       viteEnvironment: { name: command === "build" ? "worker" : "ssr" },

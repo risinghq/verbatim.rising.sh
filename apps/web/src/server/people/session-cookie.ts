@@ -1,4 +1,4 @@
-import { sign } from "../crypto";
+import { sign } from "../crypto.ts";
 
 export const SESSION_COOKIE = "verbatim_session";
 export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
