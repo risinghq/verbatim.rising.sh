@@ -1,17 +1,22 @@
-/* One row at every width, so the words under it stay in place. What does not fit scrolls sideways. */
-.tools {
-  flex-wrap: nowrap;
-  gap: var(--space-1);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
+.tools,
 .colours {
-  flex: none;
-  flex-wrap: nowrap;
   gap: var(--space-1);
 }
 
-.tool {
-  flex: none;
+/* On a phone the tools stay one row, so the words under them stay in place. The colours scroll sideways. */
+@media (max-width: 40rem) {
+  .tools {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .colours {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  .tool {
+    flex: none;
+  }
 }

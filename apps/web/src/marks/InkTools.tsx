@@ -14,7 +14,7 @@ export function DrawButton(props: { ink: InkState }) {
 /** What the pen does, shown while drawing in the place of the Draw button. */
 export function InkTools(props: { ink: InkState; class?: JSX.ClassValue }) {
   return (
-    <div class={["row", styles.tools, props.class]} role="toolbar" aria-label="Draw on the transcript">
+    <div class={["row wrap", styles.tools, props.class]} role="toolbar" aria-label="Draw on the transcript">
       <Button size="small" onClick={props.ink.stop}>
         Done
       </Button>
@@ -29,7 +29,7 @@ export function InkTools(props: { ink: InkState; class?: JSX.ClassValue }) {
       <Chip class={styles.tool} disabled={!props.ink.hasOwn()} onClick={props.ink.undo}>
         Undo
       </Chip>
-      <div class={["row", styles.colours]} role="radiogroup" aria-label="Ink colour">
+      <div class={["row wrap", styles.colours]} role="radiogroup" aria-label="Ink colour">
         <For each={ANNOTATION_TYPES}>
           {(option) => (
             <RadioChip

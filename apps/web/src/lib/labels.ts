@@ -17,13 +17,13 @@ export const NOTE_TYPES: Record<AnnotationType, Label> = {
   },
   grammar: { label: "Grammar", tone: "blue", hint: "Tense, agreement, articles" },
   "word-choice": {
-    label: "Word choice",
+    label: "Wording",
     tone: "green",
     hint: "Understandable, but not what a native speaker would say",
   },
   filler: { label: "Filler", tone: "yellow", hint: "Um, eh, like, you know" },
   "interview-structure": {
-    label: "Interview structure",
+    label: "Structure",
     tone: "orange",
     hint: "How the answer was framed, not the English",
   },
