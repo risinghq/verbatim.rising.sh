@@ -25,6 +25,8 @@
   --radius-list: 8px;
   --radius-overlay: 12px;
 
+  /* The height of a row, tab or menu item that is pressed. */
+  --target: var(--control);
   --header-height: 3rem;
   --notice-height: 0px;
   --sidebar-width: 13.75rem;
@@ -127,14 +129,15 @@
     2px 4px 16px light-dark(oklch(0 0 0 / 0.16), oklch(0 0 0 / 0.45));
 }
 
-/* Every control is 44px on touch. A small button is as tall as the others there, so its
-   words are as large too. */
+/* A finger needs 44px, which rows, tabs and menus take in full. A button is drawn shorter,
+   or a short word stands in a tower, and Button.module.css reaches past its edges. */
 @media (pointer: coarse) {
   :root {
-    --control: 2.75rem;
-    --control-sm: 2.75rem;
+    --target: 2.75rem;
+    --control: 2.25rem;
+    --control-sm: 2rem;
     --control-lg: 2.75rem;
     --label-size-sm: var(--text-base);
-    --header-height: 3.75rem;
+    --header-height: 3.5rem;
   }
 }

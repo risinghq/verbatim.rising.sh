@@ -17,7 +17,7 @@
     }
   }
 
-  /* On touch it is as tall as a button, so its words are as large too. */
+  /* On touch it is as large as a small button. */
   @media (pointer: coarse) {
     .chip {
       font-size: var(--text-base);

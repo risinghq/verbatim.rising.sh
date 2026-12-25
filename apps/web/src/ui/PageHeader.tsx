@@ -10,6 +10,10 @@ export function PageHeader(props: {
   back?: { href: string; label: string };
   /** Said beside the title, or under it where the bar is narrow. */
   detail?: string;
+  /** A status that stands beside the title. */
+  mark?: JSX.Element;
+  /** The title is cut where it does not fit, for a bar whose height must hold still. */
+  oneLine?: boolean;
   /** On a narrow screen the bar scrolls away, for a page that keeps a bar of its own in reach. */
   scrolls?: boolean;
   /** The page has panes side by side, so it takes the whole width. */
@@ -31,8 +35,9 @@ export function PageHeader(props: {
           </LinkButton>
         )}
       </Show>
-      <div class={styles.title}>
-        <h1>{props.title}</h1>
+      <div class={[styles.title, props.oneLine && styles.oneLine]}>
+        <h1 title={props.oneLine ? props.title : undefined}>{props.title}</h1>
+        {props.mark}
         <Show when={props.detail}>{(detail) => <span class="muted">{detail()}</span>}</Show>
       </div>
       {props.children}

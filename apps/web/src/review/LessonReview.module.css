@@ -9,6 +9,8 @@
   position: sticky;
   top: calc(var(--notice-height) + var(--header-height) + var(--space-2));
   z-index: 1;
+  /* Covers the lines that scroll through the gap above it. */
+  box-shadow: 0 calc(-1 * var(--space-2)) 0 var(--surface);
 }
 
 .side {
@@ -22,7 +24,7 @@
   /* One pane at a time. A flex column, because a sticky grid item cannot leave its row. */
   .review {
     /* The tabs, the player under them and a gap. What scrolls into view stops below it. */
-    --pinned-height: calc(var(--page-top) + 2 * var(--control) + var(--space-8));
+    --pinned-height: calc(var(--page-top) + 2 * var(--target) + var(--space-8));
 
     display: flex;
     flex-direction: column;
@@ -40,12 +42,13 @@
   }
 
   .player {
-    top: calc(var(--page-top) + var(--control) + 1px);
+    top: calc(var(--page-top) + var(--target) + 1px);
     z-index: var(--layer-overlay);
+    box-shadow: none;
   }
 
   .tabs {
-    --tab-height: var(--control);
+    --tab-height: var(--target);
 
     position: sticky;
     top: var(--page-top);

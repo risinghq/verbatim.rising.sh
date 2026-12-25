@@ -13,7 +13,7 @@
 @media (pointer: coarse) {
   .check {
     align-items: center;
-    min-height: var(--control);
+    min-height: var(--target);
   }
 
   .check input {

@@ -134,10 +134,12 @@ function TranscriptLine(
   const startsSpeaker = () => props.index === 0 || speakerOf(previous()) !== speakerOf(props.line);
   const playable = () => props.player.status() === "ready" && props.player.available(props.line);
   const isPlaying = () => props.player.playing() && props.player.activeKey() === props.line.id;
-  const isAnswer = () =>
-    props.review.segments.some(
+  const answer = createMemo(() =>
+    props.review.segments.find(
       (segment) => segment.startOrder <= props.line.order && props.line.order <= segment.endOrder,
-    );
+    ),
+  );
+  const startsAnswer = () => answer()?.startOrder === props.line.order;
   const lineNotes = createMemo(() =>
     props.review.annotations.filter((note) => note.lineId === props.line.id && note.charStart === null),
   );
@@ -154,19 +156,12 @@ function TranscriptLine(
   );
 
   return (
-    <div>
-      <Show when={startsSpeaker() || props.switchesTo}>
-        <p class={styles.speaker}>
-          {speakerOf(props.line) ?? "Speaker"}
-          <Show when={props.switchesTo}>{(language) => ` · ${LANGUAGE_NAMES[language()]}`}</Show>
-        </p>
-      </Show>
+    <div class={styles.entry} data-answer={answer() ? (startsAnswer() ? "start" : "on") : undefined}>
       <div
         class={styles.line}
         ref={setRow}
         data-current={isCurrent() ? "true" : undefined}
         data-playing={isPlaying() ? "true" : undefined}
-        data-answer={isAnswer() ? "true" : undefined}
       >
         <button
           type="button"
@@ -177,6 +172,19 @@ function TranscriptLine(
         >
           {formatClock(props.line.startMs)}
         </button>
+        <Show when={startsSpeaker() || props.switchesTo || startsAnswer()}>
+          <p class={styles.speaker}>
+            <span>
+              {speakerOf(props.line) ?? "Speaker"}
+              <Show when={props.switchesTo}>{(language) => ` · ${LANGUAGE_NAMES[language()]}`}</Show>
+            </span>
+            <Show when={startsAnswer()}>
+              <Badge tone="purple" title={answer()?.question?.prompt}>
+                Answer
+              </Badge>
+            </Show>
+          </p>
+        </Show>
         <LineText line={props.line} highlights={highlightsOf(props.review, props.line.id)} />
         <span class={styles.tools}>
           <For each={lineNotes()} keyed={(note) => note.id}>

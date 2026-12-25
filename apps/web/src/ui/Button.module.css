@@ -25,6 +25,20 @@
     color: inherit;
   }
 
+  /* On touch the press reaches 44px, past the edges of what is drawn. */
+  @media (pointer: coarse) {
+    .button {
+      position: relative;
+    }
+
+    .button::after {
+      position: absolute;
+      inset-block: min(0px, (100% - 2.75rem) / 2);
+      inset-inline: min(0px, (100% - 2.75rem) / 2);
+      content: "";
+    }
+  }
+
   /* A touch screen has no keys to show. */
   @media (hover: none) {
     .button kbd {

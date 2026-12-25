@@ -37,8 +37,8 @@ page. The writes are in
 2. Pick the question in the select, then **Tag answer**. The button stays
    disabled until a question is picked. With an empty bank, the tab links to
    `/questions` instead.
-3. The tagged lines carry an accent rule on their left, and the **Answers**
-   tab's count goes up
+3. The first tagged line gets an **Answer** label, one rule runs beside the
+   words to the last line, and the **Answers** tab's count goes up
    ([`InterviewPanel.tsx`](../apps/web/src/review/InterviewPanel.tsx)).
 
 Segments cannot overlap, because one run of lines answers one question. A tag
