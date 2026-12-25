@@ -85,7 +85,7 @@
   .count {
     position: absolute;
     top: 2px;
-    left: calc(50% + 6px);
+    left: calc(50% + 10px);
     margin: 0;
   }
 }

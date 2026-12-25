@@ -22,9 +22,6 @@ export function Practice() {
   return (
     <>
       <PageHeader title="Questions" />
-      <p class="muted">
-        Answer aloud, then listen back. Your recording stays in this browser and is not saved.
-      </p>
       <Ready>
         <QuestionList questions={[...(bank() ?? []), ...STARTER_QUESTIONS]} />
       </Ready>
@@ -111,6 +108,7 @@ function AnswerRecorder() {
         <Show when={!recorder.recording() && recorder.take()}>
           {(take) => <Clip src={take().url} durationMs={take().durationMs} name="answer" />}
         </Show>
+        <span class="muted">Stays in this browser, not saved.</span>
       </div>
       <ErrorText>{recorder.error()}</ErrorText>
     </Show>

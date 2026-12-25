@@ -50,7 +50,7 @@ export function TakeRecorder(props: {
                   fallback={
                     <>
                       <Mic size={14} aria-hidden="true" />
-                      {props.label}
+                      <span>{props.label}</span>
                     </>
                   }
                 >

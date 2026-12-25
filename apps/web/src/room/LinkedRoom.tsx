@@ -11,7 +11,7 @@ import { Steps } from "../ui/Steps";
 import { Board } from "./Board";
 import { canShare, createCapture, NO_SHARING } from "./capture";
 import { createEnd, EndButton } from "./leave";
-import { roomTitle } from "./title";
+import { callTitle } from "./title";
 
 type LinkedCall = { lessonId: string; url: string; app: CallApp };
 
@@ -32,7 +32,7 @@ function MeetRoom(props: { call: LinkedCall }) {
   const { ending, end, follow } = createEnd(() => props.call.lessonId);
   return (
     <>
-      <PageHeader title={roomTitle(me().partner)} wide>
+      <PageHeader title={callTitle(me().partner)} wide>
         <RecMark title="The notes bot records this call" />
         <LinkButton href={props.call.url} target="_blank" rel="noopener">
           Open Meet
@@ -59,7 +59,7 @@ function ZoomRoom(props: { call: LinkedCall }) {
   const partner = () => me().partner?.name ?? "your student";
   return (
     <>
-      <PageHeader title={roomTitle(me().partner)} wide>
+      <PageHeader title={callTitle(me().partner)} wide>
         <Show when={capture.state() === "on"}>
           <RecMark title="This page hears the call" />
         </Show>

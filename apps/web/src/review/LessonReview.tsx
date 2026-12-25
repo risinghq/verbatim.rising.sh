@@ -5,6 +5,7 @@ import { createKeys } from "../lib/keys";
 import { isUnderway, LESSON_STATUS } from "../lib/labels";
 import { Badge } from "../ui/Badge";
 import { LinkButton } from "../ui/Button";
+import { Empty } from "../ui/Empty";
 import { ErrorText } from "../ui/ErrorText";
 import { Notice } from "../ui/Notice";
 import { Tabs } from "../ui/Tabs";
@@ -21,8 +22,32 @@ import { Transcript } from "./Transcript";
 import { TurnsPanel } from "./TurnsPanel";
 import styles from "./LessonReview.module.css";
 
-/** A lesson that was held: its transcript and recording, beside what the pair made of them. */
+/** Nothing was caught of the lesson yet, so there is nothing to read, play or note. */
+const isBlank = ({ audio, lines, annotations, turns, segments }: LessonViewProps["review"]) =>
+  audio === null && lines.length + annotations.length + turns.length + segments.length === 0;
+
+/** A lesson that was held. */
 export function LessonReview(props: LessonViewProps) {
+  return (
+    <>
+      <HeldHeader {...props} />
+      <LessonNotices lesson={props.review.lesson} />
+      <Show
+        when={!isBlank(props.review)}
+        fallback={
+          <Show when={!isUnderway(props.review.lesson.status)}>
+            <Empty title="Nothing was recorded" />
+          </Show>
+        }
+      >
+        <LessonPanes {...props} />
+      </Show>
+    </>
+  );
+}
+
+/** The transcript and recording, beside what the pair made of them. */
+function LessonPanes(props: LessonViewProps) {
   const lesson = () => props.review.lesson;
   const editable = () => !lesson().readOnly;
   const canTag = () => lesson().viewerRole === "tutor" && editable();
@@ -79,8 +104,6 @@ export function LessonReview(props: LessonViewProps) {
 
   return (
     <>
-      <HeldHeader {...props} />
-      <LessonNotices lesson={lesson()} />
       <audio ref={player.attach} preload="auto" hidden />
       <div class={styles.review} ref={panes.attach}>
         <section
@@ -166,7 +189,7 @@ function HeldHeader(props: LessonViewProps) {
       wide
       detail={[formatDateTime(lesson().startedAt), length()].filter(Boolean).join(" · ")}
     >
-      <Show when={lesson().status !== "ready" && !isUnderway(lesson().status)}>
+      <Show when={lesson().status === "incomplete" && !isBlank(props.review)}>
         <Badge tone={LESSON_STATUS[lesson().status].tone}>{LESSON_STATUS[lesson().status].label}</Badge>
       </Show>
       <Show when={!lesson().readOnly || props.review.agenda.length > 0}>

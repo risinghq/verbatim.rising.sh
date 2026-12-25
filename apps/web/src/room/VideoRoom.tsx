@@ -10,7 +10,7 @@ import { type Call, createCall } from "./call";
 import { CallPanel } from "./CallPanel";
 import { createEnd, EndButton } from "./leave";
 import { createRecording } from "./recording";
-import { roomTitle } from "./title";
+import { callTitle } from "./title";
 import { RoomLayout } from "./RoomLayout";
 
 /** What a person needs to join the room's call. */
@@ -42,7 +42,7 @@ export function VideoRoom(props: { entry: Entry }) {
 
   return (
     <>
-      <PageHeader title={roomTitle(me().partner)} wide>
+      <PageHeader title={callTitle(me().partner)} wide>
         <Show when={recording.on()}>
           <RecMark title="This room is being recorded" />
         </Show>

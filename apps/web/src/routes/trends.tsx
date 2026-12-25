@@ -1,8 +1,9 @@
 import { For, Show } from "solid-js";
 import type { LessonTrend, RecurringTerm } from "../shared/trends";
 import { trends as loadTrends } from "../data/lessons";
+import { useAccount } from "../lib/account";
 import { createRead } from "../lib/data";
-import { count, formatDate, formatDay } from "../lib/format";
+import { count, firstName, formatDate, formatDay } from "../lib/format";
 import { NOTE_TYPES } from "../lib/labels";
 import { Empty } from "../ui/Empty";
 import { List, ListDetail, ListItem, ListSummary, ListTitle } from "../ui/List";
@@ -37,11 +38,14 @@ export default function TrendsPage() {
   );
 }
 
+/** How the student spoke in each lesson, the newest first. */
 function LessonTable(props: { lessons: LessonTrend[] }) {
+  const { me } = useAccount();
   return (
     <section class="stack-sm">
-      <h2>Lesson by lesson</h2>
-      <p class="muted">English, pace and fillers count only what the student says.</p>
+      <h2>
+        {me().role === "tutor" ? `${firstName(me().partner?.name ?? "Your student")}’s` : "Your"} English
+      </h2>
       <div class={styles.scroll}>
         <table class={styles.table}>
           <thead>
@@ -62,7 +66,7 @@ function LessonTable(props: { lessons: LessonTrend[] }) {
             </tr>
           </thead>
           <tbody>
-            <For each={props.lessons}>
+            <For each={props.lessons.toReversed()}>
               {(lesson) => (
                 <tr>
                   <th scope="row">

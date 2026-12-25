@@ -9,11 +9,29 @@
     align-items: center;
     gap: var(--space-2) var(--space-3);
     min-height: var(--header-height);
-    margin: 0 calc(-1 * var(--page-pad)) var(--space-2);
-    padding: var(--space-1) var(--page-pad);
-    border-bottom: 1px solid var(--line);
+    margin: 0 calc(-1 * var(--page-pad));
+    padding: var(--space-2) var(--page-pad);
     border-radius: var(--page-radius) var(--page-radius) 0 0;
     background: var(--surface);
+  }
+
+  /* The line parts the bar from what scrolls under it, so at the top of the page there is none. */
+  @supports (animation-timeline: scroll()) {
+    .header {
+      animation: part linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 var(--space-2);
+    }
+  }
+
+  @keyframes part {
+    from {
+      box-shadow: inset 0 -1px transparent;
+    }
+
+    to {
+      box-shadow: inset 0 -1px var(--line);
+    }
   }
 
   .header h1 {

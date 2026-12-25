@@ -217,7 +217,7 @@
     *::before,
     *::after {
       transition-duration: 0ms !important;
-      animation-duration: 0ms !important;
+      animation-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
   }

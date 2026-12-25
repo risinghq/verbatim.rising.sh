@@ -26,11 +26,23 @@ export function NoteRow(props: {
   note: AnnotationView;
   lesson: Review["lesson"];
   line: LineView | undefined;
+  /** The note above is on this line too and quotes all of it. */
+  sameLine: boolean;
   onJump: (lineId: string) => void;
   reload: () => void;
 }) {
   const [editing, setEditing] = createSignal(false);
   const label = () => NOTE_TYPES[props.note.type];
+  /** The line, or only the noted words under a note that already quotes it. */
+  const quote = () => {
+    const { note, line } = props;
+    if (!line) return null;
+    if (!props.sameLine) return { text: line.text, start: note.charStart, end: note.charEnd };
+    // A correction and the syllables both spell out the noted words themselves.
+    const range = noteRange(note);
+    if (!range || note.correction || note.syllables) return null;
+    return { text: notedText(line, range), start: null, end: null };
+  };
   const saved = () => {
     setEditing(false);
     props.reload();
@@ -55,13 +67,13 @@ export function NoteRow(props: {
           </Button>
         </Show>
       </div>
-      <Show when={props.line}>
-        {(line) => (
+      <Show when={quote()}>
+        {(quoted) => (
           <Quote
-            text={line().text}
-            start={props.note.charStart}
-            end={props.note.charEnd}
-            onClick={() => props.onJump(line().id)}
+            text={quoted().text}
+            start={quoted().start}
+            end={quoted().end}
+            onClick={() => props.onJump(props.note.lineId)}
           />
         )}
       </Show>

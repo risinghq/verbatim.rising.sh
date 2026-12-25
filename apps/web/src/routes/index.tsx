@@ -46,7 +46,7 @@ export default function LessonsPage() {
           </Show>
           {/* With a plan and no recording yet, the next step below holds this link. */}
           <Show when={me().partner && (lessons().length === 0 || lessons().some(isPast))}>
-            <RoomLink />
+            <RoomLink second={lessons().length === 0} />
           </Show>
         </WhenLoaded>
       </PageHeader>
@@ -140,8 +140,9 @@ function LessonRow(props: { lesson: LessonSummary }) {
   const planned = () => props.lesson.status === "planned";
   const date = () => formatDate(props.lesson.startedAt);
   const details = () => {
-    const { title, startedAt, audioDurationMs, annotationCount } = props.lesson;
-    const when = planned() ? `Planned ${date()}` : `${title ? `${date()} · ` : ""}${formatTime(startedAt)}`;
+    const { title, startedAt, audioDurationMs, annotationCount, agenda } = props.lesson;
+    if (planned()) return agenda.length > 0 ? null : "Nothing on it yet";
+    const when = `${title ? `${date()} · ` : ""}${formatTime(startedAt)}`;
     const length = formatLength(audioDurationMs);
     const notes = annotationCount > 0 && count(annotationCount, "note");
     return [when, length, notes].filter(Boolean).join(" · ");
@@ -152,7 +153,7 @@ function LessonRow(props: { lesson: LessonSummary }) {
     <ListLink href={`/lessons/${props.lesson.id}`}>
       <ListMain>
         <ListTitle>{props.lesson.title ?? (planned() ? "Next lesson" : date())}</ListTitle>
-        <ListDetail>{details()}</ListDetail>
+        <Show when={details()}>{(text) => <ListDetail>{text()}</ListDetail>}</Show>
         <Show when={props.lesson.agenda.length > 0}>
           <ListDetail class={styles.agenda}>{props.lesson.agenda.join(" · ")}</ListDetail>
         </Show>
