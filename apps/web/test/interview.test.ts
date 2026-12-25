@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addQuestion,
   addSegment,
+  editQuestion,
   questions,
   removeQuestion,
   removeSegment,
@@ -58,5 +59,26 @@ describe("interview practice", () => {
     await tutor.run(removeSegment, segmentId);
     await tutor.run(removeQuestion, questionId);
     expect(await tutor.run(questions)).toEqual([]);
+  });
+
+  it("lets only a question's author change it", async () => {
+    const { tutor: author } = await pair();
+    const { tutor: colleague } = await pair();
+    const { id: questionId } = await author.run(addQuestion, {
+      topic: "behavioral",
+      difficulty: "easy",
+      prompt: "Tell me about your week.",
+    });
+
+    expect(await colleague.refused(editQuestion, questionId, { prompt: "Mine now" })).toBe(403);
+    expect(await colleague.refused(removeQuestion, questionId)).toBe(403);
+    expect(await colleague.run(questions)).toEqual([
+      expect.objectContaining({ prompt: "Tell me about your week.", mine: false }),
+    ]);
+
+    await author.run(editQuestion, questionId, { prompt: "Tell me about your job." });
+    expect(await author.run(questions)).toEqual([
+      expect.objectContaining({ prompt: "Tell me about your job.", mine: true }),
+    ]);
   });
 });

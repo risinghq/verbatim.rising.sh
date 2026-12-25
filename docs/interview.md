@@ -9,8 +9,9 @@ write structured feedback on that answer. None of it needs a microphone.
 `/questions` lists every question, newest first, with the number of tagged
 answers that cite it
 ([`routes/questions.tsx`](../apps/web/src/routes/questions.tsx)). A field
-filters a list longer than five by text, tag or topic. The tutor can create,
-edit and delete questions. The student gets the questions
+filters a list longer than five by text, tag or topic. All tutors share the
+bank. A tutor can add questions, and edit or delete the ones they wrote. The
+student gets the questions
 [to practise aloud](study-loop.md#practising-questions) instead.
 
 | Field        | Values                                                                |
@@ -26,7 +27,7 @@ segments use it; untag them first. The server functions are `questions`,
 [`data/interview.ts`](../apps/web/src/data/interview.ts) with the others on this
 page. The writes are in
 [`interview.ts`](../apps/web/src/server/review/interview.ts) and require
-`role === "tutor"`.
+`role === "tutor"`. An edit or a delete also requires the question's author.
 
 ## Tagging an answer
 
@@ -78,7 +79,8 @@ sees every segment and every dimension read-only, or "Not scored yet."
 | Operation                                   | Who                                                                              |
 | ------------------------------------------- | -------------------------------------------------------------------------------- |
 | Read the bank, segments and rubrics         | Any signed-in user for the bank. Members of the lesson for segments and rubrics. |
-| Write questions                             | A signed-in user whose role is `tutor` (`requireTutor`).                         |
+| Add a question                              | A signed-in user whose role is `tutor` (`requireTutor`).                         |
+| Edit or delete a question                   | The tutor who wrote it.                                                          |
 | Tag, retag, untag, write or remove a rubric | The lesson's tutor (`tutorLesson`).                                              |
 
 See [auth.md](auth.md#who-can-read-and-write-what).

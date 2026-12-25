@@ -22,7 +22,13 @@ export type QuestionView = {
   tags: string[];
 };
 
-export type Question = QuestionView & { createdAt: number; updatedAt: number; usageCount: number };
+export type Question = QuestionView & {
+  createdAt: number;
+  updatedAt: number;
+  usageCount: number;
+  /** The reader wrote it, so they may edit or delete it. */
+  mine: boolean;
+};
 
 export type SegmentView = {
   id: string;

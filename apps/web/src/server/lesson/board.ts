@@ -32,7 +32,7 @@ export async function sessionBoard(db: Db, user: User, lessonId: string): Promis
   const [agenda, turns, bank, due] = await Promise.all([
     agendaOf(db, user, lesson.id, true),
     lessonTurns(db, lesson.id),
-    isTutor ? listQuestions(db) : [],
+    isTutor ? listQuestions(db, user) : [],
     isTutor ? dueChoices(db, lesson) : [],
   ]);
 

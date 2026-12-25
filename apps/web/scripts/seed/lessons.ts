@@ -239,13 +239,14 @@ const QUESTIONS: Omit<LessonRows["questions"][number], "id" | "createdBy" | "cre
   },
 ];
 
+/** Every third question is another tutor's, so the bank shows ones the reader cannot edit. */
 function addQuestions(rows: LessonRows, now: number): void {
   QUESTIONS.forEach((question, index) => {
     const createdAt = now - (30 - index) * DAY_MS;
     rows.questions.push({
       ...question,
       id: `question-${index}`,
-      createdBy: "elena",
+      createdBy: index % 3 === 2 ? "hugo" : "elena",
       createdAt,
       updatedAt: createdAt,
     });
