@@ -14,24 +14,45 @@
 }
 
 .lines {
+  --time-width: 3.5rem;
+
   display: flex;
   flex-direction: column;
-  gap: 1px;
 }
 
-.speaker {
-  margin-top: var(--space-3);
-  padding-left: var(--space-2);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-strong);
-  color: var(--fg-muted);
+/* The gap before a new speaker is the entry's own, so the rule of an answer runs through it. */
+.entry {
+  --turn-gap: var(--space-3);
+
+  position: relative;
 }
 
+.entry:has(.speaker) {
+  padding-top: var(--turn-gap);
+}
+
+/* One rule beside the words, from the first line of a tagged answer to its last. */
+.entry[data-answer]::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--space-2) + var(--time-width));
+  width: 2px;
+  background: var(--label-purple-text);
+  opacity: 0.5;
+  content: "";
+  pointer-events: none;
+}
+
+.entry[data-answer="start"]::before {
+  top: var(--turn-gap);
+}
+
+/* A speaker's name and words share a column, and the time stands beside both. */
 .line {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: var(--time-width) minmax(0, 1fr) auto;
   align-items: start;
-  gap: var(--space-2);
+  column-gap: var(--space-3);
   padding: 2px var(--space-2);
   border-radius: var(--radius-md);
   scroll-margin-block: var(--pinned-height, calc(var(--header-height) + var(--space-8)))
@@ -56,14 +77,25 @@
   color: var(--fg-muted);
 }
 
-/* A rule on the left marks the lines a tagged interview answer covers. */
-.line[data-answer] {
-  box-shadow: inset 2px 0 0 var(--label-purple-text);
+.speaker {
+  display: flex;
+  grid-column: 2 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  padding-top: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-strong);
+  color: var(--fg-muted);
 }
 
+/* As tall as the name, the words and the tools together, to be easy to press. */
 .time {
-  min-width: 3.5rem;
-  padding: var(--space-1);
+  display: flex;
+  grid-row: 1 / span 3;
+  align-items: flex-start;
+  align-self: stretch;
+  padding: 6px 0 0;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -72,18 +104,13 @@
   color: var(--fg-subtle);
 }
 
-/* The time stays level with the first line of text. */
-@media (pointer: coarse) {
-  .time {
-    display: flex;
-    align-items: flex-start;
-    min-height: var(--control);
-  }
+/* Level with the name, which is smaller than the words. */
+.line:has(.speaker) .time {
+  padding-top: var(--space-1);
 }
 
 @media (hover: hover) {
   .time:hover:not(:disabled) {
-    background: var(--surface-hover);
     color: var(--fg);
   }
 }
@@ -113,13 +140,12 @@
 }
 
 @media (max-width: 40rem) {
-  .line {
-    grid-template-columns: auto minmax(0, 1fr);
+  .lines {
+    --time-width: 3rem;
   }
 
-  /* The time is tall for touch, so it spans the text and the tools under it. */
-  .time {
-    grid-row: 1 / span 2;
+  .line {
+    grid-template-columns: var(--time-width) minmax(0, 1fr);
   }
 
   .tools {

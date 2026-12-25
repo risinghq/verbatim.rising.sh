@@ -149,11 +149,15 @@ function GuestRoom(props: { entry: Entry; tutorName: string; onEnded: () => void
   );
   return (
     <div class={styles.room}>
-      <PageHeader title={`${props.tutorName}’s lesson`}>
-        <Show when={room().recording}>
-          <RecMark title="This room is being recorded" />
-        </Show>
-      </PageHeader>
+      <PageHeader
+        title={`${props.tutorName}’s lesson`}
+        mark={
+          <Show when={room().recording}>
+            <RecMark title="This room is being recorded" />
+          </Show>
+        }
+        oneLine
+      />
       <ErrorText>{call.error()}</ErrorText>
       <RoomLayout call={<CallPanel meeting={call.meeting()} joining={call.joining()} />}>
         <Ready>

@@ -4,7 +4,7 @@
 
     flex: 1 1 6rem;
     min-width: 3rem;
-    height: var(--control);
+    height: var(--target);
     appearance: none;
     background: transparent;
     cursor: pointer;

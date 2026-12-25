@@ -32,8 +32,12 @@ function MeetRoom(props: { call: LinkedCall }) {
   const { ending, end, follow } = createEnd(() => props.call.lessonId);
   return (
     <>
-      <PageHeader title={callTitle(me().partner)} wide>
-        <RecMark title="The notes bot records this call" />
+      <PageHeader
+        title={callTitle(me().partner)}
+        mark={<RecMark title="The notes bot records this call" />}
+        oneLine
+        wide
+      >
         <LinkButton href={props.call.url} target="_blank" rel="noopener">
           Open Meet
         </LinkButton>
@@ -59,10 +63,16 @@ function ZoomRoom(props: { call: LinkedCall }) {
   const partner = () => me().partner?.name ?? "your student";
   return (
     <>
-      <PageHeader title={callTitle(me().partner)} wide>
-        <Show when={capture.state() === "on"}>
-          <RecMark title="This page hears the call" />
-        </Show>
+      <PageHeader
+        title={callTitle(me().partner)}
+        mark={
+          <Show when={capture.state() === "on"}>
+            <RecMark title="This page hears the call" />
+          </Show>
+        }
+        oneLine
+        wide
+      >
         <LinkButton href={props.call.url} target="_blank" rel="noopener">
           Open Zoom
         </LinkButton>

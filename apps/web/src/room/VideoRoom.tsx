@@ -42,10 +42,16 @@ export function VideoRoom(props: { entry: Entry }) {
 
   return (
     <>
-      <PageHeader title={callTitle(me().partner)} wide>
-        <Show when={recording.on()}>
-          <RecMark title="This room is being recorded" />
-        </Show>
+      <PageHeader
+        title={callTitle(me().partner)}
+        mark={
+          <Show when={recording.on()}>
+            <RecMark title="This room is being recorded" />
+          </Show>
+        }
+        oneLine
+        wide
+      >
         <EndButton busy={ending.busy()} onEnd={end} />
       </PageHeader>
       <ErrorText>{ending.error() ?? call.error() ?? recording.error()}</ErrorText>

@@ -67,7 +67,7 @@
 /* Under the top bar that a tablet gets. */
 @media (min-width: 40.01rem) and (max-width: 48rem) {
   .page {
-    --page-top: calc(var(--notice-height) + var(--control) + var(--space-4) + 1px);
+    --page-top: calc(var(--notice-height) + var(--target) + var(--space-4) + 1px);
   }
 }
 

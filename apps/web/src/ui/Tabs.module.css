@@ -24,7 +24,7 @@
 
   @media (pointer: coarse) {
     .tab {
-      min-height: var(--control);
+      min-height: var(--target);
     }
   }
 

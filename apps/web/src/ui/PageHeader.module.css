@@ -48,7 +48,18 @@
     flex-wrap: wrap;
     align-items: baseline;
     column-gap: var(--space-3);
+    min-width: 0;
     margin-right: auto;
+  }
+
+  .oneLine {
+    flex-wrap: nowrap;
+  }
+
+  .oneLine h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   @media (max-width: 64rem) {
@@ -60,6 +71,8 @@
   @media (max-width: 40rem) {
     .header {
       --button-padding: var(--space-2);
+
+      column-gap: var(--space-2);
     }
 
     /* A long title wraps before the buttons do, so they stay together. Wrapped, it still

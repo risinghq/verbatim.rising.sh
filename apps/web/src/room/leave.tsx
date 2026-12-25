@@ -49,7 +49,7 @@ export function EndButton(props: { busy: boolean; onEnd: () => void }) {
   };
   return (
     <Show when={me().role === "tutor"}>
-      <Button variant="danger" disabled={props.busy} onClick={end}>
+      <Button variant="quiet-danger" disabled={props.busy} onClick={end}>
         End lesson
       </Button>
     </Show>
