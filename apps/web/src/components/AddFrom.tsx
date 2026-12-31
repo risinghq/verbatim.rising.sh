@@ -1,9 +1,9 @@
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
+import { Select } from "@risinghq/ui/solid/select";
 import type { AgendaItemView } from "../shared/agenda";
 import { createTask } from "../lib/data";
 import { Button } from "../ui/Button";
 import { ErrorText } from "../ui/ErrorText";
-import { Select } from "../ui/Select";
 
 type Choice = { id: string; text: string };
 
@@ -45,13 +45,12 @@ export function AddFrom(props: Props) {
           class="grow"
           aria-label={props.label}
           value={chosen()}
-          onChange={(event) => setChosen(event.currentTarget.value)}
-        >
-          <option value="">{props.label}…</option>
-          <For each={props.choices} keyed={(choice) => choice.id}>
-            {(choice) => <option value={choice().id}>{choice().text}</option>}
-          </For>
-        </Select>
+          onValueChange={setChosen}
+          options={[
+            { value: "", label: `${props.label}…` },
+            ...props.choices.map(({ id, text }) => ({ value: id, label: text })),
+          ]}
+        />
         <Show when={chosen()}>
           <Button type="submit" size="small" disabled={adding.busy()}>
             Add

@@ -1,4 +1,4 @@
-@layer ui {
+@layer components {
   .notice {
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-card);

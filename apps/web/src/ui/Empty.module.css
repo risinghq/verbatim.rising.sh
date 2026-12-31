@@ -1,4 +1,4 @@
-@layer ui {
+@layer components {
   .empty {
     display: flex;
     flex-direction: column;

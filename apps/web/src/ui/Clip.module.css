@@ -1,4 +1,4 @@
-@layer ui {
+@layer components {
   .clip {
     display: inline-flex;
     flex-wrap: wrap;

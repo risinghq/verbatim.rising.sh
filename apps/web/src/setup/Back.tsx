@@ -1,4 +1,4 @@
-import { ChevronLeft } from "@lucide/solid";
+import ChevronLeft from "@lucide/solid/icons/chevron-left";
 import styles from "./Back.module.css";
 
 export function Back(props: { href: string }) {

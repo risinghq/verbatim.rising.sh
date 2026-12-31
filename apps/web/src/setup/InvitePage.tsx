@@ -1,4 +1,5 @@
 import { createMemo, Show } from "solid-js";
+import { Input } from "@risinghq/ui/solid/field";
 import type { Role } from "../shared/people";
 import { createInvite } from "../data/account";
 import { useAccount } from "../lib/account";
@@ -49,8 +50,7 @@ function InviteLink(props: { code: string }) {
   return (
     <div class="stack-sm">
       <div class={styles.link}>
-        <input
-          data-slot="input"
+        <Input
           class={styles.address}
           readonly
           value={link()}

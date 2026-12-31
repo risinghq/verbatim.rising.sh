@@ -1,4 +1,6 @@
 import { createMemo, createSignal, For, refresh, Show } from "solid-js";
+import { Select } from "@risinghq/ui/solid/select";
+import { Input } from "@risinghq/ui/solid/field";
 import { ANNOTATION_TYPES, type AnnotationType } from "../shared/notes";
 import { cardStage } from "../shared/scheduling";
 import type { CardDeck, DeckCard } from "../shared/study";
@@ -14,7 +16,6 @@ import { List, ListDetail, ListItem, ListSummary, ListTitle } from "../ui/List";
 import { MarkedLine } from "../ui/MarkedLine";
 import { PageHeader } from "../ui/PageHeader";
 import { Ready, WhenLoaded } from "../ui/Ready";
-import { Select } from "../ui/Select";
 import styles from "./DeckPanel.module.css";
 
 /** A deck this short is quicker to look through than to filter. */
@@ -87,35 +88,37 @@ function DeckPanel(props: { deck: CardDeck; onReset: () => void }) {
       <section class="stack">
         <Show when={props.deck.cards.length > SCANNABLE}>
           <div class={styles.filters}>
-            <input
-              data-slot="input"
+            <Input
               type="search"
               aria-label="Search cards"
               placeholder="Search cards"
               value={query()}
-              onInput={(event) => setQuery(event.currentTarget.value)}
+              onValueChange={setQuery}
             />
             <Select
               aria-label="Filter by schedule"
               value={status()}
-              onChange={(event) => setStatus(event.currentTarget.value as StatusFilter)}
-            >
-              <option value="all">All cards ({props.deck.counts.total})</option>
-              <option value="due">Due now ({props.deck.counts.due})</option>
-              <option value="upcoming">Due later ({props.deck.counts.total - props.deck.counts.due})</option>
-              <option value="new">New ({props.deck.counts.newCards})</option>
-              <option value="mature">Known well ({props.deck.counts.mature})</option>
-            </Select>
+              onValueChange={(value) => setStatus(value as StatusFilter)}
+              options={[
+                { value: "all", label: `All cards (${props.deck.counts.total})` },
+                { value: "due", label: `Due now (${props.deck.counts.due})` },
+                {
+                  value: "upcoming",
+                  label: `Due later (${props.deck.counts.total - props.deck.counts.due})`,
+                },
+                { value: "new", label: `New (${props.deck.counts.newCards})` },
+                { value: "mature", label: `Known well (${props.deck.counts.mature})` },
+              ]}
+            />
             <Select
               aria-label="Filter by note type"
               value={typeFilter()}
-              onChange={(event) => setTypeFilter(event.currentTarget.value as AnnotationType | "all")}
-            >
-              <option value="all">All types</option>
-              <For each={ANNOTATION_TYPES}>
-                {(type) => <option value={type}>{NOTE_TYPES[type].label}</option>}
-              </For>
-            </Select>
+              onValueChange={(value) => setTypeFilter(value as AnnotationType | "all")}
+              options={[
+                { value: "all", label: "All types" },
+                ...ANNOTATION_TYPES.map((value) => ({ value, label: NOTE_TYPES[value].label })),
+              ]}
+            />
           </div>
         </Show>
 

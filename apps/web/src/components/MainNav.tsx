@@ -1,6 +1,10 @@
 import { For, Show } from "solid-js";
 import { useLocation } from "@solidjs/router";
-import { AudioLines, Layers, MessageCircleQuestionMark, Settings, TrendingUp } from "@lucide/solid";
+import AudioLines from "@lucide/solid/icons/audio-lines";
+import Layers from "@lucide/solid/icons/layers";
+import MessageCircleQuestionMark from "@lucide/solid/icons/message-circle-question-mark";
+import Settings from "@lucide/solid/icons/settings";
+import TrendingUp from "@lucide/solid/icons/trending-up";
 import { useAccount } from "../lib/account";
 import styles from "./MainNav.module.css";
 

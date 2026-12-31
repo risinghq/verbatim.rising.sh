@@ -1,4 +1,6 @@
 import { createMemo, createSignal, createStore, For, onSettled, refresh, Show, snapshot } from "solid-js";
+import { Select } from "@risinghq/ui/solid/select";
+import { Input, Textarea } from "@risinghq/ui/solid/field";
 import { DIFFICULTIES, TOPICS, type Difficulty, type Question, type Topic } from "../shared/interview";
 import { addQuestion, editQuestion, questions as loadQuestions, removeQuestion } from "../data/interview";
 import { useAccount } from "../lib/account";
@@ -14,7 +16,6 @@ import { List, ListAction, ListDetail, ListMain, ListRow, ListTitle } from "../u
 import { PageHeader } from "../ui/PageHeader";
 import { Panel } from "../ui/Panel";
 import { Ready } from "../ui/Ready";
-import { Select } from "../ui/Select";
 
 const NEW = "new";
 
@@ -71,11 +72,10 @@ function QuestionBank() {
           }
         >
           <Show when={questions().length > FILTER_ABOVE}>
-            <input
-              data-slot="input"
+            <Input
               type="search"
               value={filter()}
-              onInput={(event) => setFilter(event.currentTarget.value)}
+              onValueChange={setFilter}
               placeholder="Filter by text, tag or topic"
               aria-label="Filter questions"
             />
@@ -184,59 +184,47 @@ function QuestionForm(props: { question?: Question; onSaved: () => void; onCance
   return (
     <Panel as="form" class="stack-sm" onSubmit={submit}>
       <Field label="Question">
-        <textarea
-          data-slot="textarea"
+        <Textarea
           ref={prompt}
           rows={3}
           value={draft.prompt}
-          onInput={(event) => {
-            const { value } = event.currentTarget;
+          onValueChange={(value) =>
             setDraft((d) => {
               d.prompt = value;
-            });
-          }}
+            })
+          }
           required
         />
       </Field>
       <div class="row wrap">
-        <Field label="Topic">
-          <Select
-            value={draft.topic}
-            onChange={(event) => {
-              const value = event.currentTarget.value as Topic;
-              setDraft((d) => {
-                d.topic = value;
-              });
-            }}
-          >
-            <For each={TOPICS}>{(topic) => <option value={topic}>{TOPIC[topic].label}</option>}</For>
-          </Select>
-        </Field>
-        <Field label="Difficulty">
-          <Select
-            value={draft.difficulty}
-            onChange={(event) => {
-              const value = event.currentTarget.value as Difficulty;
-              setDraft((d) => {
-                d.difficulty = value;
-              });
-            }}
-          >
-            <For each={DIFFICULTIES}>
-              {(difficulty) => <option value={difficulty}>{DIFFICULTY[difficulty].label}</option>}
-            </For>
-          </Select>
-        </Field>
+        <Select
+          label="Topic"
+          value={draft.topic}
+          onValueChange={(value) =>
+            setDraft((d) => {
+              d.topic = value as Topic;
+            })
+          }
+          options={TOPICS.map((value) => ({ value, label: TOPIC[value].label }))}
+        />
+        <Select
+          label="Difficulty"
+          value={draft.difficulty}
+          onValueChange={(value) =>
+            setDraft((d) => {
+              d.difficulty = value as Difficulty;
+            })
+          }
+          options={DIFFICULTIES.map((value) => ({ value, label: DIFFICULTY[value].label }))}
+        />
         <Field grow label="Tags, separated by commas">
-          <input
-            data-slot="input"
+          <Input
             value={draft.tags}
-            onInput={(event) => {
-              const { value } = event.currentTarget;
+            onValueChange={(value) =>
               setDraft((d) => {
                 d.tags = value;
-              });
-            }}
+              })
+            }
             placeholder="graphs, caching"
           />
         </Field>

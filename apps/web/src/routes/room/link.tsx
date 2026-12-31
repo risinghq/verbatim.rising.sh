@@ -1,5 +1,6 @@
 import { useNavigate } from "@solidjs/router";
 import { createSignal, Match, Show, Switch } from "solid-js";
+import { Input } from "@risinghq/ui/solid/field";
 import { NoPartner } from "../../components/NextStep";
 import { RecordingNotice } from "../../components/RecordingNotice";
 import { startCall } from "../../data/rooms";
@@ -47,15 +48,14 @@ function LinkForm() {
   return (
     <Panel as="form" class="stack" onSubmit={start}>
       <Field label="Link of the call">
-        <input
-          data-slot="input"
+        <Input
           type="url"
           required
           autocomplete="off"
           enterkeyhint="go"
           placeholder="https://meet.google.com/…"
           value={url()}
-          onInput={(event) => setUrl(event.currentTarget.value)}
+          onValueChange={setUrl}
         />
       </Field>
       <Switch>

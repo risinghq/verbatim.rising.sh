@@ -1,4 +1,5 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
+import { Select } from "@risinghq/ui/solid/select";
 import type { Topic } from "../shared/interview";
 import { MAX_PRACTICE_MS } from "../shared/takes";
 import { questions } from "../data/interview";
@@ -12,7 +13,6 @@ import { ErrorText } from "../ui/ErrorText";
 import { List, ListAction, ListDetail, ListMain, ListRow, ListTitle } from "../ui/List";
 import { PageHeader } from "../ui/PageHeader";
 import { Ready } from "../ui/Ready";
-import { Select } from "../ui/Select";
 import { STARTER_QUESTIONS, type PracticeQuestion } from "./starters";
 import styles from "./Practice.module.css";
 
@@ -41,11 +41,12 @@ function QuestionList(props: { questions: PracticeQuestion[] }) {
         class={styles.filter}
         aria-label="Filter by topic"
         value={topic()}
-        onChange={(event) => setTopic(event.currentTarget.value as Topic | "all")}
-      >
-        <option value="all">All topics</option>
-        <For each={topics()}>{(option) => <option value={option}>{TOPIC[option].label}</option>}</For>
-      </Select>
+        onValueChange={(value) => setTopic(value as Topic | "all")}
+        options={[
+          { value: "all", label: "All topics" },
+          ...topics().map((value) => ({ value, label: TOPIC[value].label })),
+        ]}
+      />
       <List>
         <For each={shown()} keyed={(question) => question.id}>
           {(question) => (

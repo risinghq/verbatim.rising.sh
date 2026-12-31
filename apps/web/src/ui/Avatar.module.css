@@ -1,4 +1,4 @@
-@layer ui {
+@layer components {
   .avatar {
     display: grid;
     flex: none;

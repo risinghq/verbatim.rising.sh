@@ -10,6 +10,7 @@ import {
 } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useParams } from "@solidjs/router";
+import { Input } from "@risinghq/ui/solid/field";
 import { MAX_TITLE_LENGTH } from "../shared/lesson";
 import type { Review } from "../shared/review";
 import { renameLesson, review as loadReview } from "../data/lessons";
@@ -118,15 +119,14 @@ function TitleEditor(props: LessonViewProps & { onClose: () => void }) {
   };
   return (
     <form class="row wrap" onSubmit={save}>
-      <input
+      <Input
         ref={field}
-        data-slot="input"
         class="grow"
         aria-label="Lesson title"
         placeholder="Name this lesson, such as “Countries”"
         maxlength={MAX_TITLE_LENGTH}
         value={title()}
-        onInput={(event) => setTitle(event.currentTarget.value)}
+        onValueChange={setTitle}
       />
       <Button type="submit" disabled={saving.busy()}>
         Save

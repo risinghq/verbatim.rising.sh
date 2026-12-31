@@ -1,4 +1,5 @@
 import { For, Show } from "solid-js";
+import { Textarea } from "@risinghq/ui/solid/field";
 import { MAX_CORRECTION_LENGTH, type AnnotationView } from "../shared/notes";
 import { wordDiff } from "../lib/wordDiff";
 import { Field } from "../ui/Field";
@@ -22,12 +23,11 @@ export function CorrectionField(props: { noted: string; value: string; onInput: 
   return (
     <div class="stack-sm">
       <Field label="Better wording">
-        <textarea
-          data-slot="textarea"
+        <Textarea
           rows={2}
           maxlength={MAX_CORRECTION_LENGTH}
           value={props.value}
-          onInput={(event) => props.onInput(event.currentTarget.value)}
+          onValueChange={(value) => props.onInput(value)}
         />
       </Field>
       <Show

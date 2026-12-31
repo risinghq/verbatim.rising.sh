@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js";
-import { Mic, Trash2 } from "@lucide/solid";
+import Mic from "@lucide/solid/icons/mic";
+import Trash from "@lucide/solid/icons/trash";
 import type { TakeView } from "../shared/takes";
 import { removeTake } from "../data/study";
 import { createTask } from "../lib/data";
@@ -152,7 +153,7 @@ function TakeRow(props: { take: TakeView; canDelete: boolean; onRemoved: () => v
             disabled={removing.busy()}
             onClick={remove}
           >
-            <Trash2 size={16} aria-hidden="true" />
+            <Trash size={16} aria-hidden="true" />
           </Button>
         </Show>
       </div>

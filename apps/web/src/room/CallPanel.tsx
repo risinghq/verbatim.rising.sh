@@ -1,6 +1,9 @@
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
-import { Mic, MicOff, Video, VideoOff } from "@lucide/solid";
+import Mic from "@lucide/solid/icons/mic";
+import MicOff from "@lucide/solid/icons/mic-off";
+import Video from "@lucide/solid/icons/video";
+import VideoOff from "@lucide/solid/icons/video-off";
 import { createTask } from "../lib/data";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";

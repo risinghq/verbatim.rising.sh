@@ -1,12 +1,12 @@
+import { FormField } from "@risinghq/ui/solid/field";
 import type { JSX } from "@solidjs/web";
 import styles from "./Field.module.css";
 
-/** A control under its label. */
+/** A control of the kit under its label. */
 export function Field(props: { label: string; grow?: boolean; children: JSX.Element }) {
   return (
-    <label data-slot="field" class={[styles.field, props.grow && styles.grow]}>
-      <span data-slot="field-label">{props.label}</span>
+    <FormField label={props.label} class={props.grow ? styles.grow : undefined}>
       {props.children}
-    </label>
+    </FormField>
   );
 }

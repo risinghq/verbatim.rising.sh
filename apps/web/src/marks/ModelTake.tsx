@@ -1,5 +1,5 @@
 import { Show } from "solid-js";
-import { Mic } from "@lucide/solid";
+import Mic from "@lucide/solid/icons/mic";
 import { MAX_MODEL_TAKE_MS, type AnnotationView } from "../shared/notes";
 import { removeModelTake } from "../data/study";
 import { saveModelTake } from "../lib/api";

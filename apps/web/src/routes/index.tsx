@@ -1,5 +1,6 @@
 import { createSignal, For, onCleanup, refresh, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
+import { Input } from "@risinghq/ui/solid/field";
 import type { LessonSummary } from "../shared/lesson";
 import { NextStep } from "../components/NextStep";
 import { ROOM_POLL_MS, RoomLink } from "../components/RoomLink";
@@ -82,13 +83,12 @@ function LessonsBody(props: { lessons: Read<LessonSummary[]>; planning: Task; on
       />
       {/* With no lessons the next step above is the whole page: nothing to search or list. */}
       <Show when={props.lessons().length > 0}>
-        <input
-          data-slot="input"
+        <Input
           type="search"
           placeholder="Search what was said, notes and plans"
           aria-label="Search lessons"
           value={query()}
-          onInput={(event) => setQuery(event.currentTarget.value)}
+          onValueChange={setQuery}
         />
         <Show
           when={wanted().length >= MIN_QUERY_LENGTH && wanted()}

@@ -1,4 +1,5 @@
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import { Select } from "@risinghq/ui/solid/select";
 import type { Question, SegmentView } from "../shared/interview";
 import type { Review } from "../shared/review";
 import { addSegment, editSegment, questions as loadQuestions, removeSegment } from "../data/interview";
@@ -9,7 +10,6 @@ import { Button } from "../ui/Button";
 import { ErrorText } from "../ui/ErrorText";
 import { Panel } from "../ui/Panel";
 import { Ready } from "../ui/Ready";
-import { Select } from "../ui/Select";
 import { RubricEditor, RubricView } from "../marks/Rubric";
 import styles from "./InterviewPanel.module.css";
 
@@ -77,18 +77,12 @@ function Answers(props: PanelProps & { questions: Question[] }) {
 function QuestionSelect(props: { questions: Question[]; value: string; onPick: (id: string) => void }) {
   return (
     <Select
+      aria-label="Question"
+      placeholder="Pick a question"
       value={props.value}
-      onChange={(event) => {
-        const picked = event.currentTarget.value;
-        event.currentTarget.value = props.value;
-        props.onPick(picked);
-      }}
-    >
-      <option value="" disabled>
-        Pick a question
-      </option>
-      <For each={props.questions}>{(question) => <option value={question.id}>{question.prompt}</option>}</For>
-    </Select>
+      onValueChange={(id) => props.onPick(id)}
+      options={props.questions.map(({ id, prompt }) => ({ value: id, label: prompt }))}
+    />
   );
 }
 

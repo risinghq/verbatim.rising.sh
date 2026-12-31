@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
+import { Textarea } from "@risinghq/ui/solid/field";
 import { ANNOTATION_TYPES, type AnnotationType, type AnnotationView } from "../shared/notes";
 import { addNote } from "../data/study";
 import { createTask } from "../lib/data";
@@ -137,13 +138,12 @@ export function NoteComposer(props: {
           )}
         </For>
       </div>
-      <textarea
-        data-slot="textarea"
+      <Textarea
         ref={noteField}
         rows={2}
         placeholder="What to work on (optional)"
         value={note()}
-        onInput={(event) => setNote(event.currentTarget.value)}
+        onValueChange={setNote}
         onKeyDown={(event) => {
           if (event.key === "Escape") props.onClose();
           if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) save();

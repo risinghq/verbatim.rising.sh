@@ -6,6 +6,7 @@ import {
   type RubricEntry,
   type SegmentView,
 } from "../shared/interview";
+import { Input } from "@risinghq/ui/solid/field";
 import { removeRubric, saveRubric } from "../data/interview";
 import { createTask } from "../lib/data";
 import { DIMENSION, RATING } from "../lib/labels";
@@ -51,8 +52,7 @@ export function RubricEditor(props: { segment: SegmentView; reload: () => void }
                 }}
               </For>
             </div>
-            <input
-              data-slot="input"
+            <Input
               placeholder="Note (optional)"
               value={draft()[dimension]?.note ?? ""}
               onInput={(event) => update(dimension, { note: event.currentTarget.value })}

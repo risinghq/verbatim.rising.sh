@@ -1,4 +1,5 @@
 import { createSignal, Show } from "solid-js";
+import { Input } from "@risinghq/ui/solid/field";
 import { MAX_NAME_LENGTH } from "../../shared/people";
 import { leavePartner, rename } from "../../data/account";
 import { useAccount } from "../../lib/account";
@@ -55,13 +56,12 @@ function Profile() {
         <form class="stack-sm" onSubmit={save}>
           <div class={styles.name}>
             <Field label="Name" grow>
-              <input
-                data-slot="input"
+              <Input
                 value={name()}
                 maxlength={MAX_NAME_LENGTH}
                 autocomplete="name"
                 aria-describedby="name-hint"
-                onInput={(event) => setName(event.currentTarget.value)}
+                onValueChange={setName}
               />
             </Field>
             <Button
