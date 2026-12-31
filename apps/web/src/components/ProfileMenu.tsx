@@ -1,4 +1,6 @@
-import { ChevronsUpDown, LogOut, Settings } from "@lucide/solid";
+import ChevronsUpDown from "@lucide/solid/icons/chevrons-up-down";
+import LogOut from "@lucide/solid/icons/log-out";
+import Settings from "@lucide/solid/icons/settings";
 import type { Me } from "../shared/people";
 import { useAccount } from "../lib/account";
 import { Avatar } from "../ui/Avatar";

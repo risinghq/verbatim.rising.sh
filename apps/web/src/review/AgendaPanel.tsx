@@ -1,4 +1,5 @@
 import { createSignal, For, Show } from "solid-js";
+import { Input, Textarea } from "@risinghq/ui/solid/field";
 import { MAX_READING_LENGTH, MAX_TOPIC_LENGTH, type AgendaItemView, type AgendaKind } from "../shared/agenda";
 import type { Review } from "../shared/review";
 import { AddFrom, bankChoices } from "../components/AddFrom";
@@ -244,23 +245,21 @@ function AgendaFields(props: {
   const isReading = () => props.kind === "reading";
   return (
     <>
-      <input
-        data-slot="input"
+      <Input
         aria-label={isReading() ? "Reading title" : "Topic"}
         placeholder={isReading() ? "Title, such as “Countries of South America”" : "What to talk about"}
         maxlength={MAX_TOPIC_LENGTH}
         value={props.text}
-        onInput={(event) => props.onText(event.currentTarget.value)}
+        onValueChange={(value) => props.onText(value)}
       />
       <Show when={isReading()}>
-        <textarea
-          data-slot="textarea"
+        <Textarea
           rows={6}
           aria-label="Passage"
           placeholder="Paste the text the student reads aloud"
           maxlength={MAX_READING_LENGTH}
           value={props.body}
-          onInput={(event) => props.onBody(event.currentTarget.value)}
+          onValueChange={(value) => props.onBody(value)}
         />
       </Show>
     </>

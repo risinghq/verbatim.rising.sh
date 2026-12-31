@@ -15,6 +15,8 @@
   /* The kit sets its controls at --text-sm. Here they match the text around them. */
   --text-sm: var(--text-base);
   --label-size-sm: var(--text-xs);
+  /* The rows of a form are 8px apart, so a label stands nearer than that to its control. */
+  --field-gap: var(--space-1);
   --leading: 1.5;
   --leading-tight: 1.25;
 

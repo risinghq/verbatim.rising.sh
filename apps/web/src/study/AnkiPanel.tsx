@@ -1,4 +1,5 @@
 import { createSignal, Show } from "solid-js";
+import { Input } from "@risinghq/ui/solid/field";
 import type { CardDeck } from "../shared/study";
 import { DEFAULT_ANKI_DECK } from "../anki/format";
 import { errorMessage } from "../lib/api";
@@ -87,8 +88,7 @@ export function AnkiPanel(props: { deck: CardDeck }) {
           <summary>Options</summary>
           <div class={["stack-sm", styles.options]}>
             <Field label="Deck name">
-              <input
-                data-slot="input"
+              <Input
                 class={styles.name}
                 value={typedName()}
                 maxlength={120}

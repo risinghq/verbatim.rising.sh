@@ -1,4 +1,6 @@
-import { createSignal, For, Show, untrack } from "solid-js";
+import { createSignal, Show, untrack } from "solid-js";
+import { Select } from "@risinghq/ui/solid/select";
+import { Textarea } from "@risinghq/ui/solid/field";
 import type { LineView } from "../shared/lesson";
 import type { Review } from "../shared/review";
 import {
@@ -18,7 +20,6 @@ import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { ErrorText } from "../ui/ErrorText";
 import { ListItem } from "../ui/List";
-import { Select } from "../ui/Select";
 import { Quote } from "./Quote";
 
 /** One note, which its author can edit in place. */
@@ -154,17 +155,13 @@ function NoteForm(props: {
   return (
     <>
       <div class="stack-sm">
-        <Select value={type()} onChange={(event) => setType(event.currentTarget.value as AnnotationType)}>
-          <For each={ANNOTATION_TYPES}>
-            {(option) => <option value={option}>{NOTE_TYPES[option].label}</option>}
-          </For>
-        </Select>
-        <textarea
-          data-slot="textarea"
-          rows={2}
-          value={text()}
-          onInput={(event) => setText(event.currentTarget.value)}
+        <Select
+          aria-label="Type of note"
+          value={type()}
+          onValueChange={(value) => setType(value as AnnotationType)}
+          options={ANNOTATION_TYPES.map((value) => ({ value, label: NOTE_TYPES[value].label }))}
         />
+        <Textarea rows={2} value={text()} onValueChange={setText} />
         <Show when={type() === "pronunciation"}>
           <SyllablesField value={syllables()} tone={NOTE_TYPES.pronunciation.tone} onInput={setSyllables} />
         </Show>

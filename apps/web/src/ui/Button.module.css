@@ -1,5 +1,5 @@
 /* The kit draws the button. These are the looks it does not have. */
-@layer ui {
+@layer components {
   .quietDanger {
     color: var(--danger);
   }

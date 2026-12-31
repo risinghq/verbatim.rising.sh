@@ -1,6 +1,7 @@
 import { useParams } from "@solidjs/router";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, Errored, refresh, Show } from "solid-js";
+import { Input } from "@risinghq/ui/solid/field";
 import { MAX_NAME_LENGTH } from "../../shared/people";
 import { guestInvite, guestRoom, joinAsGuest } from "../../data/guests";
 import { errorMessage, saveGuestPiece } from "../../lib/api";
@@ -104,14 +105,7 @@ function JoinForm(props: { code: string; tutorName: string; onJoined: (entry: En
     <Notice title={`Join ${props.tutorName}’s lesson`}>
       <form class="stack" onSubmit={join}>
         <Field label="Your name">
-          <input
-            data-slot="input"
-            name="name"
-            required
-            maxlength={MAX_NAME_LENGTH}
-            autocomplete="name"
-            enterkeyhint="go"
-          />
+          <Input name="name" required maxlength={MAX_NAME_LENGTH} autocomplete="name" enterkeyhint="go" />
         </Field>
         <h2>This lesson is recorded</h2>
         <p>

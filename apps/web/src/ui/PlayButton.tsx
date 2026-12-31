@@ -1,6 +1,7 @@
 import { Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Pause, Play } from "@lucide/solid";
+import Pause from "@lucide/solid/icons/pause";
+import Play from "@lucide/solid/icons/play";
 import { Button } from "./Button";
 
 /** Plays or pauses one recording. Its children are read beside the icon. */

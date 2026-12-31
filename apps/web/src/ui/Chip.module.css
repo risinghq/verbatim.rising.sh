@@ -1,4 +1,4 @@
-@layer ui {
+@layer components {
   .chip {
     min-height: var(--control-sm);
     padding: 0 var(--space-2);

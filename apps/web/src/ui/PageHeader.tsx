@@ -1,6 +1,7 @@
 import { Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { ChevronLeft, Pencil } from "@lucide/solid";
+import ChevronLeft from "@lucide/solid/icons/chevron-left";
+import Pencil from "@lucide/solid/icons/pencil";
 import { LinkButton } from "./Button";
 import styles from "./PageHeader.module.css";
 

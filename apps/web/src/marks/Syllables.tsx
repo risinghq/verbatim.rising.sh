@@ -1,4 +1,5 @@
 import { For, Show, createMemo } from "solid-js";
+import { Input } from "@risinghq/ui/solid/field";
 import { formatSyllables, MAX_SYLLABLES_LENGTH, parseSyllables } from "../shared/notes";
 import type { Tone } from "../lib/labels";
 import { Chip } from "../ui/Chip";
@@ -41,15 +42,14 @@ export function SyllablesField(props: { value: string; tone: Tone; onInput: (val
   return (
     <div class="stack-sm">
       <Field label="Syllables">
-        <input
-          data-slot="input"
+        <Input
           maxlength={MAX_SYLLABLES_LENGTH}
           placeholder="li-brar-y"
           autocapitalize="none"
           autocorrect="off"
           spellcheck="false"
           value={props.value}
-          onInput={(event) => props.onInput(event.currentTarget.value)}
+          onValueChange={(value) => props.onInput(value)}
         />
       </Field>
       <Show when={syllables().parts.length > 1}>

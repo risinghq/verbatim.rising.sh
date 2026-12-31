@@ -1,4 +1,5 @@
 import { createSignal, Show } from "solid-js";
+import { Input } from "@risinghq/ui/solid/field";
 import { acceptInvite } from "../data/account";
 import { useAccount } from "../lib/account";
 import { createTask } from "../lib/data";
@@ -39,8 +40,7 @@ export function CodePage() {
           <Show when={invalid() && entered().length !== CODE_LENGTH}>
             <ErrorText>Enter all six letters and numbers of the code.</ErrorText>
           </Show>
-          <input
-            data-slot="input"
+          <Input
             id="invite-code"
             class={styles.code}
             value={code()}

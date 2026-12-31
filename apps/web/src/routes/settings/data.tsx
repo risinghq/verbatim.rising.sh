@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import { Input } from "@risinghq/ui/solid/field";
 import { deleteAccount } from "../../data/account";
 import { useAccount } from "../../lib/account";
 import { EXPORT_URL } from "../../lib/api";
@@ -68,13 +69,12 @@ function DeleteAccount() {
         </p>
         <form class="stack-sm" onSubmit={submit}>
           <Field label={`Type ${me().email} to confirm`}>
-            <input
-              data-slot="input"
+            <Input
               type="email"
               value={typed()}
               autocomplete="off"
               spellcheck="false"
-              onInput={(event) => setTyped(event.currentTarget.value)}
+              onValueChange={setTyped}
             />
           </Field>
           <ErrorText>{deleting.error()}</ErrorText>

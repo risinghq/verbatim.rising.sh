@@ -73,9 +73,10 @@ for (const sheet of ["styles/global.css", "styles/tokens.css"]) {
     problems.push(`${sheet}: ".${name}" belongs in its component's module`);
 }
 
-// The kit reads the tokens this app sets for it.
-const kit = ["tokens", "components"].map((sheet) =>
-  readFileSync(new URL(import.meta.resolve(`@risinghq/ui/theme/${sheet}.css`)), "utf8"),
+// The sheets of the kit read the tokens this app sets for it.
+const kitTheme = new URL(".", import.meta.resolve("@risinghq/ui/theme/tokens.css"));
+const kit = globSync("*.css", { cwd: kitTheme }).map((sheet) =>
+  readFileSync(new URL(sheet, kitTheme), "utf8"),
 );
 const everything = [
   ...sources.map(({ code }) => code),

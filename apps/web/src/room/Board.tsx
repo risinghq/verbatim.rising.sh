@@ -1,4 +1,5 @@
 import { createEffect, createMemo, createSignal, For, refresh, Show } from "solid-js";
+import { Input } from "@risinghq/ui/solid/field";
 import { MAX_TOPIC_LENGTH, type AgendaItemView } from "../shared/agenda";
 import type { SessionBoard, TurnView } from "../shared/room";
 import { AddFrom, bankChoices } from "../components/AddFrom";
@@ -244,15 +245,14 @@ function AddQuestion(props: { lessonId: string; changed: () => void }) {
   };
   return (
     <form class="row" onSubmit={add}>
-      <input
-        data-slot="input"
+      <Input
         type="text"
         aria-label="New question"
         placeholder="Ask something new"
         maxlength={MAX_TOPIC_LENGTH}
         enterkeyhint="done"
         value={text()}
-        onInput={(event) => setText(event.currentTarget.value)}
+        onValueChange={setText}
       />
       <Show when={text().trim()}>
         <Button type="submit" size="small" disabled={adding.busy()}>
