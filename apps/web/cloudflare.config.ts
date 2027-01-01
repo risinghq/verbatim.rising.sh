@@ -44,6 +44,6 @@ export default defineConfig(({ mode }) => ({
       GOOGLE_CLIENT_SECRET: bindings.secret(),
       ...(mode === "development" ? optionalSecrets : {}),
     },
-    observability: { enabled: true },
+    observability: { enabled: true, redactQueryString: true, issues: { enabled: true } },
   },
 }));
